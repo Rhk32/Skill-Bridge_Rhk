@@ -1,5 +1,7 @@
 # AI and contribution provenance record v0.1
 
+> **Older record from October 2026.** It describes the first data analyst prototype and is kept as project history. For the current version, see the [main README](../README.md), the [prompt library](../docs/prompt-library.md) and the [evaluation page](../docs/evaluation.md).
+
 **Project:** SkillBridge  
 **Record date:** October 22, 2026  
 **Purpose:** Working disclosure for the International AI Builders Congress. Update this record whenever the team adds an AI model, dataset, generated content, coding assistant, automation, mentor, or other external contribution.

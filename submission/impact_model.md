@@ -1,5 +1,7 @@
 # SkillBridge impact model v0.2
 
+> **Older record from October 2026.** It describes the first data analyst prototype and is kept as project history. For the current version, see the [main README](../README.md), the [prompt library](../docs/prompt-library.md) and the [evaluation page](../docs/evaluation.md).
+
 **Status:** Hypothesis and measurement plan; no learner or employment outcomes have been collected.
 
 ## The change we hope to make

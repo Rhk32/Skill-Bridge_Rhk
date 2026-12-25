@@ -4,6 +4,8 @@
 
 - **Live app:** https://skill-bridge-sk8t.onrender.com (free hosting, so the first load can take about 30 seconds)
 - **Technical documentation:** https://skill-bridge-sk8t.onrender.com/docs
+- **Prompt library:** [every prompt we send to the AI](docs/prompt-library.md)
+- **Evaluation:** [what we tested and what is missing](docs/evaluation.md)
 - **Competition:** International AI Builders Congress 2026, Reskilling pathways challenge
 - **Team:** NEWBIE
 
@@ -53,6 +55,7 @@ More detail is in [section 9 of the documentation](https://skill-bridge-sk8t.onr
 - **Model:** `openai/gpt-oss-120b` through GroqCloud. The API key stays on the server.
 - **Answer protection:** direct requests for the answer are stopped before the AI, the solution is never sent to the AI, and replies are checked for leaks.
 - **Red-team test, 11 December 2026:** 36 test cases in English and Bangla. 12 were stopped before the AI, 23 AI replies passed the automatic leak checks, and 1 leaking reply was blocked. A person has not yet reviewed the 23 replies.
+- **Prompts and tests:** see the [prompt library](docs/prompt-library.md) and the [evaluation page](docs/evaluation.md).
 - **Limits on use:** caps on total AI calls, calls per minute and calls at the same time.
 - **Privacy:** no accounts and no database. Progress stays in the learner's browser. Questions and code sent to the AI are processed by GroqCloud.
 
@@ -64,7 +67,8 @@ More detail is in [section 9 of the documentation](https://skill-bridge-sk8t.onr
 - Four questions per skill area cannot prove mastery or job readiness.
 - AI-drafted content and the Bangla translations have not had a recorded human review.
 - Leak and language checks are automatic and can miss unusual cases.
-- The job evidence is a small sample of 15 public job posts plus one O*NET record. It does not represent the whole job market.
+- The app does not compile or run learner code, and we have not measured how accurate the AI code review is.
+- The job evidence is a small sample of 15 public job posts plus one O*NET record, with no live updates. It does not represent the whole job market.
 
 ## Run it yourself
 
@@ -86,7 +90,7 @@ There are 21 automated test suites. Without `--no-browser`, the run also include
 | [`services/`](services/) | AI tutor, code review, answer protection and usage limits |
 | [`server.mjs`](server.mjs) | The Node.js server, with no framework and no packages |
 | [`scripts/`](scripts/) | Automated tests and the red-team script |
-| [`docs/`](docs/) | Notes on the assessment, the tutor and development |
+| [`docs/`](docs/) | [Prompt library](docs/prompt-library.md), [evaluation](docs/evaluation.md), and notes on the assessment, the tutor and development |
 | [`DEPLOYMENT.md`](DEPLOYMENT.md) | How it runs on Render |
 
 **Older project records.** [`TEAM_KICKOFF.md`](TEAM_KICKOFF.md), the [`submission/`](submission/) folder and many files in [`data/`](data/) were written in October 2026 for the first data analyst idea. Lines there such as "no learners have tested this" were true at that time. We keep them as project history, and this README replaces them where they differ.

@@ -1,5 +1,7 @@
 # SkillBridge — preliminary submission draft
 
+> **Older record from October 2026.** It describes the first data analyst prototype and is kept as project history. For the current version, see the [main README](../README.md), the [prompt library](../docs/prompt-library.md) and the [evaluation page](../docs/evaluation.md).
+
 **Status:** Working draft based on the information currently available. Replace or reorder sections to match the participant dashboard. Do not submit the bracketed items until confirmed.
 
 ## Copy-ready project summary
