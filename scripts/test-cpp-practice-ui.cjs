@@ -91,7 +91,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             await evaluate(`for(let i=0;i<8;i++)document.querySelector('#generate-cpp-ai-plan').click()`);
             await until(async()=>/View My/.test(await text('#generate-cpp-ai-plan')),'Generation failed');
             assert.equal(requests,1);
-            await pause(700); assert.ok(await evaluate(`document.querySelector('#cpp-ai-plan-output').getBoundingClientRect().top >= document.querySelector('.sticky-platform-header').getBoundingClientRect().bottom && document.querySelector('#cpp-ai-plan-output').getBoundingClientRect().top < innerHeight`),'Exercises visible below sticky header');
+            await pause(700); assert.ok(await evaluate(`((h,o)=>h.right<=o.left||o.top>=h.bottom)(document.querySelector('.sticky-platform-header').getBoundingClientRect(),document.querySelector('#cpp-ai-plan-output').getBoundingClientRect()) && document.querySelector('#cpp-ai-plan-output').getBoundingClientRect().top < innerHeight`),'Exercises visible below sticky header');
             assert.equal(await evaluate(`document.activeElement.id`),'cpp-ai-plan-output');
             await click('#generate-cpp-ai-plan');assert.equal(requests,1);
         });
@@ -605,7 +605,7 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
             for(const theme of ['dark','light']){
                 if(await evaluate(`document.documentElement.dataset.cppTheme`)!==theme)await click('.theme-toggle');
                 for(const page of ['/cpp-roadmap.html','/cpp.html','/cpp-lesson.html?skill=cpp_basics','/journey.html#impact']){await load(origin+page);assert.equal(await evaluate(`document.documentElement.dataset.cppTheme`),theme,page);
-                    assert.equal(await evaluate(`getComputedStyle(document.body).backgroundColor`),theme==='dark'?'rgb(12, 20, 34)':'rgb(245, 245, 239)',page);}
+                    assert.equal(await evaluate(`getComputedStyle(document.body).backgroundColor`),theme==='dark'?'rgb(18, 18, 20)':'rgb(255, 255, 255)',page);}
             }
         });
         await test('one shared menu on every page reaches both the career journey and the learning pages, with the current page marked',async()=>{

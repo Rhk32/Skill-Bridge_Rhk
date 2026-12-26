@@ -9,7 +9,7 @@
 .sector-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
 .sector-card { display:flex; flex-direction:column; gap:8px; padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--ink); text-decoration:none; }
 .sector-card:hover { border-color:var(--accent); }
-.sector-card strong { font:700 18px/1.35 'Manrope','Nirmala UI','Noto Sans Bengali',sans-serif; }
+.sector-card strong { font:700 18px/1.35 'Funnel Display','Nirmala UI','Noto Sans Bengali',sans-serif; }
 .sector-line { color:var(--ink-soft); line-height:1.55; }
 .sector-count { margin-top:auto; padding-top:6px; color:var(--green-dark); font-size:14px; font-weight:600; }
 .sector-back { display:inline-block; padding:10px 0; margin-bottom:6px; font-weight:600; }

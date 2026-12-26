@@ -28,7 +28,7 @@
 #journey-content .journey-note { color:var(--ink); }
 /* Bangla: use a font with Bengali glyphs and a little more line height so marks don't clip. */
 html[lang="bn"] .cpp-platform { font-family:'DM Sans','Nirmala UI','Noto Sans Bengali','Hind Siliguri','Vrinda',sans-serif; }
-html[lang="bn"] .cpp-platform h1,html[lang="bn"] .cpp-platform h2,html[lang="bn"] .cpp-platform h3 { font-family:'Manrope','Nirmala UI','Noto Sans Bengali','Hind Siliguri','Vrinda',sans-serif; line-height:1.35; letter-spacing:0; }
+html[lang="bn"] .cpp-platform h1,html[lang="bn"] .cpp-platform h2,html[lang="bn"] .cpp-platform h3 { font-family:'Funnel Display','Nirmala UI','Noto Sans Bengali','Hind Siliguri','Vrinda',sans-serif; line-height:1.35; letter-spacing:0; }
 @media(max-width:600px){.journey-card{padding:16px;}#journey-content h1{font-size:28px}.journey-controls{display:block}.journey-controls label{margin-block:12px}#journey-content th,#journey-content td{padding:8px;font-size:14px}}
 .industry-sample-posting { border-top:1px solid var(--line);padding-top:12px;margin-top:12px; }
 .industry-sample-posting h3 { margin:0 0 4px;font-size:16px; }

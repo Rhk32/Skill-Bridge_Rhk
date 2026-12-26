@@ -118,7 +118,7 @@ async function start(env={}) {
             for(const path of ['/'+links[0][1],'/'+links[0][1]+'?v=0000000000000000'])assert.equal((await s.get(path)).headers.get('cache-control'),'no-cache',path);
             for(const value of [tag,'W/'+tag])assert.equal((await s.get('/cpp.html',{headers:{'If-None-Match':value}})).status,304);
             assert.equal((await s.get('/cpp.html',{headers:{'If-None-Match':'"old"'}})).status,200);
-            const font=await s.get('/fonts/manrope-latin.woff2');assert.equal(font.status,200);assert.equal(font.headers.get('content-type'),'font/woff2');
+            const font=await s.get('/fonts/funnel-display-latin.woff2');assert.equal(font.status,200);assert.equal(font.headers.get('content-type'),'font/woff2');
             assert.doesNotMatch(await (await s.get('/styles.css')).text(),/fonts\.googleapis/);
             assert.equal((await s.get('/server.mjs?v=0000000000000000')).status,404);
         }finally{await s.close();}

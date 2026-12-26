@@ -6,35 +6,51 @@
 <title>SkillBridge documentation: architecture, data flow, AI and evals</title>
 <meta name="description" content="How SkillBridge is built: architecture, data flow, features, AI usage (GroqCloud openai/gpt-oss-120b), guardrails, token optimization, evaluations and Responsible AI.">
 <style>
-:root{color-scheme:light dark;--bg:#fbfbfa;--fg:#1d1f22;--muted:#5b616b;--line:#d9dce1;--card:#fff;--accent:#1f5fbf;--ok:#1d7a46;--warn:#9a5b00;--code:#f1f2f4}
-@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8eaed;--muted:#a3a9b3;--line:#30343a;--card:#1c1f23;--accent:#7fb0ff;--ok:#6fd39b;--warn:#f0b45a;--code:#24282e}}
+@font-face{font-family:'Funnel Display';font-weight:300 800;font-display:swap;src:url(/fonts/funnel-display-latin.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:400 700;font-display:swap;src:url(/fonts/dm-sans-latin.woff2) format('woff2')}
+@font-face{font-family:'Geist Mono';font-weight:100 900;font-display:swap;src:url(/fonts/geist-mono-latin.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:#fff;--fg:#17171a;--muted:#5d5c61;--line:#e5e3df;--card:#f7f6f4;--accent:#b33006;--hot:#ff5a1f;--mint:#fff0e9;--ok:#0b7a54;--warn:#8a5800;--code:#f2f0ec}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--fg:#f4f3f0;--muted:#aeaca7;--line:#35353b;--card:#1b1b1f;--accent:#ff9f7d;--hot:#ff6a35;--mint:#33211a;--ok:#4bd0a0;--warn:#f5bb3d;--code:#26262b}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
-header,main,footer{max-width:960px;margin:0 auto;padding:0 20px}
-header{padding-top:32px}
-h1{font-size:1.9rem;line-height:1.25;margin:0 0 8px}
-h2{font-size:1.35rem;margin:40px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
-h3{font-size:1.05rem;margin:22px 0 6px}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 'DM Sans',system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 28px}
+header{padding-top:28px}
+h1,h2,h3{font-family:'Funnel Display','Segoe UI',sans-serif;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,66px);line-height:1.02;letter-spacing:-.035em;margin:26px 0 18px;max-width:14ch}
+h2{font-size:clamp(25px,3vw,36px);line-height:1.15;margin:64px 0 16px}
+h3{font-size:20px;margin:30px 0 8px}
 p,li{max-width:75ch}
-a{color:var(--accent)}
-.lead{color:var(--muted);font-size:1.05rem;margin:0}
-nav.toc{margin:20px 0 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
-@media (max-width:640px){nav.toc ol{columns:1}}
-table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.95rem}
-th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
-th{background:var(--card)}
-.table-wrap{overflow-x:auto}
-code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
-pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:.85rem;line-height:1.45}
-pre code{background:none;padding:0}
-.card{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px 16px;margin:12px 0}
-.limit{border-left:4px solid var(--warn)}
-#live dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+.lead{color:var(--muted);font-size:19px;margin:0}
+nav.toc{margin:34px 0 0;padding:24px 28px;border-radius:24px;background:var(--mint)}
+nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px}
+nav.toc li{padding:4px 0}
+nav.toc a{color:var(--fg);text-decoration:none;font-weight:500}
+nav.toc a:hover{color:var(--accent);text-decoration:underline}
+@media (max-width:640px){nav.toc ol{columns:1}header,main,footer{padding-inline:18px}}
+table{border-collapse:collapse;width:100%;margin:0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:13px 16px;text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .2s}
+tbody tr:hover{background:var(--mint)}
+th{font-weight:600;color:var(--muted)}
+.table-wrap{overflow-x:auto;margin:16px 0;border-radius:22px;background:var(--card);padding:6px}
+code{background:var(--code);padding:2px 6px;border-radius:6px;font:.88em 'Geist Mono',ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:#1c1c21;color:#f3f1ec;padding:22px 24px;border-radius:20px;overflow-x:auto;font-size:13px;line-height:1.5}
+pre code{background:none;padding:0;font-family:ui-monospace,'Cascadia Mono',Consolas,'DejaVu Sans Mono',monospace;overflow-wrap:normal}
+.card{background:var(--card);border-radius:22px;padding:22px 26px;margin:16px 0}
+.limit{border-left:6px solid var(--hot)}
+#live dl{display:grid;grid-template-columns:max-content 1fr;gap:9px 24px;margin:4px 0}
 #live dt{color:var(--muted)}
-#live dd{margin:0}
+#live dd{margin:0;font-weight:500}
+@media (max-width:560px){#live dl{grid-template-columns:1fr;gap:0}#live dd{margin-bottom:10px}}
 .ok{color:var(--ok)}.warn{color:var(--warn)}
-footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>

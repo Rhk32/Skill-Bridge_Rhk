@@ -1,6 +1,6 @@
-/* Loaded only on C++ pages. The Data Analyst stylesheet and pages are unchanged. */
-html[data-cpp-theme="light"] { color-scheme:light; --paper:#f5f5ef;--card:#fff;--ink:#19382f;--ink-soft:#435f56;--muted:#586e65;--line:#d9e3da;--green:#267767;--green-dark:#175f55;--mint:#e9f3ec;--accent:#267767;--surface:#eef2eb;--code:#152c29;--code-ink:#e5f5ed; }
-html[data-cpp-theme="dark"] { color-scheme:dark;--paper:#0c1422;--card:#142136;--ink:#e8f1fb;--ink-soft:#bdcde0;--muted:#a0b4cd;--line:#30425c;--green:#6cc9f0;--green-dark:#8edbfa;--mint:#1b3549;--accent:#71cfff;--surface:#192b42;--code:#09111f;--code-ink:#cbeafa;--shadow:0 16px 45px #0003; }
+/* Shared colours and base layout. The look on top of this (sidebar, cards, motion) is in ui.css. */
+html[data-cpp-theme="light"] { color-scheme:light;--paper:#ffffff;--card:#f7f6f4;--ink:#17171a;--ink-soft:#4a4a50;--muted:#69686d;--line:#e5e3df;--green:#d63c0a;--green-dark:#b33006;--mint:#fff0e9;--accent:#ff5a1f;--surface:#ffffff;--code:#1c1c21;--code-ink:#f3f1ec;--shadow:none;--on-go:#fff;--ok:#0b7a54;--ok-soft:#e6f7ef;--lift:0 18px 40px -18px #17171a33; }
+html[data-cpp-theme="dark"] { color-scheme:dark;--paper:#121214;--card:#1b1b1f;--ink:#f4f3f0;--ink-soft:#c6c4bf;--muted:#a09e99;--line:#35353b;--green:#ff7a4d;--green-dark:#ff9f7d;--mint:#2c1e18;--accent:#ff6a35;--surface:#26262b;--code:#0a0a0c;--code-ink:#f0eee9;--shadow:none;--on-go:#1c0d06;--ok:#4bd0a0;--ok-soft:#14291f;--lift:0 18px 40px -16px #000c; }
 .cpp-platform { background:var(--paper);color:var(--ink); }
 .cpp-platform .page-shell { width:min(900px,calc(100% - 48px)); }
 .cpp-platform .topbar { border-color:var(--line);height:80px;gap:16px; }
