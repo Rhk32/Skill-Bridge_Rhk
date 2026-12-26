@@ -2,7 +2,7 @@
 (() => {
     const legacy=document.querySelector('#cpp-assessment-form').closest('section');
     const details=document.createElement('details');details.id='fixed-diagnostic';
-    const summary=document.createElement('summary');summary.textContent='Previous fixed diagnostic — for matched follow-up comparisons';
+    const summary=document.createElement('summary');summary.textContent='Optional: the fixed check, for measuring before and after';
     details.append(summary);while(legacy.firstChild)details.append(legacy.firstChild);
     legacy.append(details);
     const root=document.createElement('div');root.id='adaptive-assessment';legacy.prepend(root);
@@ -21,39 +21,75 @@
     }
     function result(record){
         const evidence=CppAdaptive.evidence(record),box=el('div',undefined);box.id='adaptive-results';
-        el('h3',t(`Raw accuracy: ${record.score}/16`,`সরাসরি সঠিক উত্তর: ${record.score}/16`),box);
-        el('p',t('Adaptive questions differ in difficulty. This score is not comparable to fixed or previous adaptive scores as learning improvement. Four items per competency are limited evidence, not mastery or job readiness.','প্রশ্নের কঠিনতা বদলায়। এই স্কোরকে পুরোনো বা অন্য adaptive পরীক্ষার স্কোরের সঙ্গে শেখার উন্নতির প্রমাণ হিসেবে তুলনা করবেন না। প্রতি দক্ষতায় চারটি প্রশ্ন সীমিত প্রমাণ; পূর্ণ দক্ষতা বা চাকরির প্রস্তুতির নিশ্চয়তা নয়।'),box);
+        el('h3',t(`You answered ${record.score} of 16 correctly`,`সরাসরি সঠিক উত্তর: ${record.score}/16`),box);
+        el('p',t('The questions get harder or easier as you answer, so this score is not comparable with an earlier attempt. Four questions per skill give a first idea, not proof of mastery or job readiness.','প্রশ্নের কঠিনতা বদলায়। এই স্কোরকে পুরোনো বা অন্য adaptive পরীক্ষার স্কোরের সঙ্গে শেখার উন্নতির প্রমাণ হিসেবে তুলনা করবেন না। প্রতি দক্ষতায় চারটি প্রশ্ন সীমিত প্রমাণ; পূর্ণ দক্ষতা বা চাকরির প্রস্তুতির নিশ্চয়তা নয়।'),box);
+        const go=el('a',t('Open my roadmap','আমার roadmap খুলুন'),box);go.href='cpp-roadmap.html';go.className='button button-primary';
+        const words=tag=>tag.replace(/-/g,' ');
+        el('h3',t('Skill by skill','দক্ষতা অনুযায়ী'),box);
+        const grid=el('div',undefined,box);grid.className='result-grid';
         for(const c of evidence.competencies){
-            const card=el('article',undefined,box);card.className='skill-card';
+            const card=el('article',undefined,grid);card.className='skill-card';
             el('h4',CppAdaptive.catalog.competencies.find(s=>s.id===c.id).title,card);
-            el('p',t(`Observed: ${c.correct}/4 correct. Confidence: ${CppAdaptive.confidence[c.confidence]}.`,`সঠিক: ${c.correct}/4। নিজের আত্মবিশ্বাসের রেটিং: ${c.confidence}/3।`),card);
-            const list=el('ul',undefined,card);for(const tier of CppAdaptive.tiers){const count=c.byTier[tier];el('li',t(`${labelTier(tier)}: ${count.correct}/${count.attempted} correct`,`${labelTier(tier)}: ${count.correct}/${count.attempted} সঠিক`),list);}
-            el('p',t(`Highest successful tier: ${labelTier(c.highestSuccessfulTier)}. Suggested learning start: ${labelTier(c.recommendedLevel)} (tentative).`,`সঠিক উত্তরের সর্বোচ্চ স্তর: ${labelTier(c.highestSuccessfulTier)}। শেখা শুরুর প্রস্তাবিত স্তর: ${labelTier(c.recommendedLevel)} (প্রাথমিক অনুমান)।`),card);
-            el('p',t('Observed strengths: ','দেখা শক্তির দিক: ')+(c.strengths.join(', ')||t('No correct items observed','কোনো সঠিক উত্তর পাওয়া যায়নি')),card);
-            el('p',t('Observed gaps: ','দেখা ঘাটতি: ')+(c.gaps.map(g=>g.tag+' ('+labelTier(g.difficulty)+')').join(', ')||t('None in sampled items; unseen topics remain unassessed','নমুনা প্রশ্নে নেই; না আসা বিষয় মূল্যায়িত হয়নি')),card);
-            if(c.confidence===3&&c.correct<2)el('p',t('Your confidence was high; these answers suggest checking the sampled concepts. This does not describe all your ability.','আপনার আত্মবিশ্বাস বেশি ছিল; এই উত্তরগুলো দেখে আসা ধারণাগুলো যাচাই করা উপকারী হবে। এটি আপনার সব সক্ষমতার মূল্যায়ন নয়।'),card);
+            el('p',t(`${c.correct} of 4 correct`,`৪টির মধ্যে ${c.correct}টি সঠিক`),card).className='result-score';
+            const meter=el('progress',undefined,card);meter.max=4;meter.value=c.correct;meter.setAttribute('aria-label',t('Correct answers','সঠিক উত্তর'));
+            const line=(label,text)=>{const p=el('p',undefined,card);el('strong',label,p);p.append(text);};
+            if(c.strengths.length)line(t('You got right: ','যা পেরেছেন: '),c.strengths.map(words).join(', '));
+            if(c.gaps.length)line(t('To learn: ','যা শিখবেন: '),c.gaps.map(g=>words(g.tag)).join(', '));
+            line(t('Suggested starting level: ','শুরুর প্রস্তাবিত স্তর: '),labelTier(c.recommendedLevel));
+            if(c.confidence===3&&c.correct<2)el('p',t('You rated yourself high here, but these answers suggest a quick revision. Four questions cannot show everything you know.','এখানে নিজেকে উঁচু রেটিং দিয়েছেন, তবে উত্তর দেখে মনে হয় একবার ঝালিয়ে নেওয়া ভালো। চারটি প্রশ্ন আপনার সব জ্ঞান দেখাতে পারে না।'),card);
+            const more=el('details',undefined,card);el('summary',t('Results by difficulty','কঠিনতা অনুযায়ী ফল'),more);const list=el('ul',undefined,more);
+            for(const tier of CppAdaptive.tiers){const count=c.byTier[tier];if(count.attempted)el('li',t(`${labelTier(tier)}: ${count.correct} of ${count.attempted} correct`,`${labelTier(tier)}: ${count.attempted}টির মধ্যে ${count.correct}টি সঠিক`),list);}
         }
-        el('h3',t('Recommended next steps','পরবর্তী শেখার পরামর্শ'),box);
+        el('h3',t('Study these first','আগে এগুলো শিখুন'),box);
         const ranked=CppAdaptive.recommendations(record);
         const priorities=ranked.filter(r=>r.priority);
         const shown=priorities.length?priorities:ranked.filter(r=>!r.lessonId);
-        for(const r of shown){const p=el('p',undefined,box);el('strong',r.title+': ',p);el('span',r.reason,p);if(!r.lessonId)el('span',t(' Planned content; use independent study or practice. No lesson is available yet.',' পরিকল্পিত বিষয়; নিজে পড়া বা অনুশীলন করুন। এখনো পাঠ তৈরি হয়নি।'),p);}
-        if(!priorities.length)el('p',t('No gaps were observed in these sampled items. Explore planned advanced topics and project milestones for independent practice; they are not implemented assignments.','এই নমুনা প্রশ্নে ঘাটতি দেখা যায়নি। নিজে অনুশীলনের জন্য পরিকল্পিত উন্নত বিষয় ও project milestone দেখুন; সেগুলো এখনো প্রস্তুত assignment নয়।'),box);
-        const a=el('a',t('Explore My Personalized Learning Roadmap','আমার ব্যক্তিগত শেখার রোডম্যাপ দেখুন'),box);a.href='cpp-roadmap.html';a.className='button button-primary';
+        const topics=el('ol',undefined,box);topics.className='result-topics';
+        for(const r of shown){const li=el('li',undefined,topics);
+            if(r.lessonId){const link=el('a',r.title,li);link.href='cpp-lesson.html?skill='+encodeURIComponent(r.lessonId)+'&topic='+encodeURIComponent(r.id);}else el('strong',r.title,li);
+            el('span',priorities.length?t(` (you missed ${r.total-r.correct} of ${r.total})`,` (${r.total}টির মধ্যে ${r.total-r.correct}টি ভুল)`):'',li);
+            if(!r.lessonId)el('span',t(' No lesson yet: study this one on your own.',' এখনো পাঠ নেই: এটি নিজে পড়ুন।'),li);}
+        if(!priorities.length)el('p',t('You made no mistakes in these questions. The topics above are ideas for going further on your own.','এই প্রশ্নগুলোতে কোনো ভুল হয়নি। ওপরের বিষয়গুলো নিজে আরও এগোনোর জন্য।'),box);
         const feedback=el('details',undefined,box);el('summary',t('Review answers after completion','শেষ করার পরে উত্তর দেখুন'),feedback);
-        for(const r of record.results){const q=CppAdaptive.bank.items.find(q=>q.id===r.questionId);el('h4',q[lang].question,feedback);el('p',t('Your answer: ','আপনার উত্তর: ')+q[lang].options[r.answerIndex],feedback);el('p',t('Correct answer: ','সঠিক উত্তর: ')+q[lang].options[q.correctIndex],feedback);el('p',q[lang].explanation,feedback);}
+        for(const r of record.results){const q=CppAdaptive.bank.items.find(q=>q.id===r.questionId);el('h4',q[lang].question,feedback);el('p',t('Your answer: ','আপনার উত্তর: ')+q[lang].options[r.answerIndex],feedback);el('p',t('Correct answer: ','সঠিক উত্তর: ')+q[lang].options[q.correctIndex],feedback);el('p',q[lang].explanation,feedback);
+            if(r.answerIndex!==q.correctIndex&&typeof CppMistakeHelp!=='undefined')CppMistakeHelp.mount(feedback,{key:'skills:'+q.id+':'+r.answerIndex,language:()=>lang,request:()=>({lessonId:q.competencyId,activityId:'skills-check',interaction:{type:'check',questionId:q.id,answer:r.answerIndex}})});}
+    }
+    // Point at the first skill without a rating instead of only saying "save your ratings".
+    function showMissingRatings(){
+        const cards=[...document.querySelectorAll('#cpp-skills-list .skill-card')],missing=cards.filter(c=>!c.querySelector('input:checked'));
+        cards.forEach(c=>c.classList.toggle('needs-rating',missing.includes(c)));
+        if(!missing.length)return false;
+        document.querySelector('#cpp-rating-status').textContent=t(`Choose one box for each skill first. ${missing.length} left.`,`আগে প্রতিটি দক্ষতায় একটি ঘর বাছুন। বাকি ${missing.length}টি।`);
+        missing[0].scrollIntoView({block:'center'});missing[0].querySelector('input').focus({preventScroll:true});return true;
+    }
+    document.querySelector('#cpp-skills-list').addEventListener('change',event=>event.target.closest('.skill-card')?.classList.remove('needs-rating'));
+    // Part 1 follows the same language switch as Part 2.
+    const levels=[['Not tried','yet','চেষ্টা করিনি','এখনো'],['Learning','the basics','শিখছি','মূল বিষয়গুলো'],['Can do','with help','পারি','সাহায্য নিয়ে'],['Can show','my own work','করে দেখাতে পারি','নিজের কাজ']];
+    function localizeRatings(){
+        const set=(node,text)=>{if(node)node.textContent=text;};
+        set(document.querySelector('#skill-check-title'),t('Check your skills','দক্ষতা যাচাই করুন'));
+        set(document.querySelector('#skill-check-help'),t('First rate yourself, then answer 16 questions. At the end you get a roadmap that starts at the right place for you.','আগে নিজেকে রেটিং দিন, তারপর ১৬টি প্রশ্নের উত্তর দিন। শেষে আপনার জন্য সঠিক জায়গা থেকে শুরু হওয়া একটি roadmap পাবেন।'));
+        set(document.querySelector('#save-cpp-ratings'),t('Save my ratings','রেটিং সংরক্ষণ করুন'));
+        set(document.querySelector('#skill-ratings-title'),state?.status==='completed'?t('Change your ratings before another try','আবার যাচাইয়ের আগে রেটিং বদলান'):t('Part 1: Rate yourself','অংশ ১: নিজেকে রেটিং দিন'));
+        set(document.querySelector('#skill-ratings-help'),t('Choose what is true for you today. There is no wrong answer: it only decides how hard your first questions are.','আজ আপনার জন্য যা সত্যি তা বাছুন। ভুল উত্তর বলে কিছু নেই: এটি শুধু প্রথম প্রশ্নগুলো কত কঠিন হবে তা ঠিক করে।'));
+        document.querySelectorAll('#cpp-skills-list .rating-option').forEach(option=>{const l=levels[option.querySelector('input').value];set(option.querySelector('strong'),t(l[0],l[2]));set(option.querySelector('small'),t(l[1],l[3]));});
     }
     function render(focus=false){
+        document.body.dataset.assessment=!state?'idle':state.status==='completed'?'done':'running';
+        // After the check, results come first and the ratings move below them.
+        const ratings=document.querySelector('#skill-ratings');
+        if(state?.status==='completed')legacy.after(ratings);else legacy.before(ratings);
+        localizeRatings();
         const selectedBefore=root.querySelector('input:checked')?.value;
         root.replaceChildren();
-        el('h2',t('Adaptive Software Engineering Diagnostic','অভিযোজিত সফটওয়্যার ইঞ্জিনিয়ারিং মূল্যায়ন'));
+        el('h2',state?.status==='completed'?t('Your results','আপনার ফল'):t('Part 2: Answer 16 questions','অংশ ২: ১৬টি প্রশ্নের উত্তর দিন'));
         const controls=el('div');controls.className='adaptive-language';controls.setAttribute('role','group');controls.setAttribute('aria-label','Assessment language / মূল্যায়নের ভাষা');
         for(const [id,title] of [['en','English'],['bn','বাংলা']]){const b=button(title,()=>{try{localStorage.setItem(languageKey,id);lang=id;render();root.querySelector(`[data-language="${id}"]`).focus();}catch{warning='Language preference could not be saved.';render();}},controls);b.dataset.language=id;b.setAttribute('aria-pressed',String(lang===id));}
         const status=el('p',warning);status.id='adaptive-status';status.setAttribute('role','status');
         if(warning)return;
         if(!state){
-            el('p',t('16 questions, four per competency (about 15–20 minutes). Save your four confidence ratings above, then start. Difficulty adapts after each answer. Submitted answers are locked; refreshing resumes your attempt.','১৬টি প্রশ্ন, প্রতি দক্ষতায় চারটি (প্রায় ১৫–২০ মিনিট)। ওপরে চারটি আত্মবিশ্বাসের রেটিং সংরক্ষণ করে শুরু করুন। প্রতিটি উত্তরের পরে কঠিনতা বদলাবে। জমা দেওয়া উত্তর বদলানো যাবে না; refresh করলে সেখান থেকেই চলবে।'));
-            button(t('Start adaptive assessment','অভিযোজিত মূল্যায়ন শুরু'),()=>{try{const r=JSON.parse(localStorage.getItem('skillbridge.cpp.ratings.v1'));persist(CppAdaptive.create(r?.ratings));render(true);}catch{status.textContent=t('Save all four confidence ratings first. If storage is unavailable, your assessment cannot be saved.','আগে চারটি আত্মবিশ্বাসের রেটিং সংরক্ষণ করুন। storage বন্ধ থাকলে মূল্যায়ন সংরক্ষণ সম্ভব নয়।');}});
+            el('p',t('It takes about 15–20 minutes: four questions for each skill you rated above. Questions get harder or easier as you answer. You cannot change an answer after you submit it, but you can close the page and continue later.','সময় লাগে প্রায় ১৫–২০ মিনিট: ওপরের প্রতিটি দক্ষতায় চারটি প্রশ্ন। উত্তর অনুযায়ী প্রশ্ন সহজ বা কঠিন হয়। জমা দেওয়া উত্তর বদলানো যায় না, তবে পাতা বন্ধ করে পরে চালিয়ে যেতে পারবেন।'));
+            const start=button(t('Start the 16 questions','১৬টি প্রশ্ন শুরু করুন'),()=>{try{const r=JSON.parse(localStorage.getItem('skillbridge.cpp.ratings.v1'));persist(CppAdaptive.create(r?.ratings));render(true);}catch{if(!showMissingRatings())status.textContent=t('Your ratings could not be saved in this browser. Turn off private mode or allow site storage, then try again.','এই browser-এ রেটিং সংরক্ষণ করা যায়নি। private mode বন্ধ করুন বা site storage চালু করে আবার চেষ্টা করুন।');}});start.classList.replace('button-secondary','button-primary');
             const latest=CppAdaptive.latest();if(latest)result(latest);
             return;
         }
@@ -61,7 +97,7 @@
             status.textContent=t('Assessment completed and saved.','মূল্যায়ন শেষ হয়েছে ও সংরক্ষিত আছে।');
             result(state);
             if(focus){const heading=root.querySelector('#adaptive-results h3');heading.tabIndex=-1;heading.focus();}
-            button(t('Start a separate new attempt','আলাদা নতুন চেষ্টা শুরু'),()=>{try{const r=JSON.parse(localStorage.getItem('skillbridge.cpp.ratings.v1'));persist(CppAdaptive.create(r?.ratings));render(true);}catch{status.textContent=t('Save all four ratings before starting again. History was preserved.','আবার শুরুর আগে চারটি রেটিং সংরক্ষণ করুন। ইতিহাস অক্ষত আছে।');}});
+            button(t('Take the check again','আবার যাচাই করুন'),()=>{try{const r=JSON.parse(localStorage.getItem('skillbridge.cpp.ratings.v1'));persist(CppAdaptive.create(r?.ratings));render(true);}catch{status.textContent=t('Save all four ratings before starting again. History was preserved.','আবার শুরুর আগে চারটি রেটিং সংরক্ষণ করুন। ইতিহাস অক্ষত আছে।');}});
             return;
         }
         const q=CppAdaptive.next(state),number=state.results.length+1;

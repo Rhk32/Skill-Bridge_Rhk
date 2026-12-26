@@ -218,3 +218,41 @@ html[lang="bn"] .nav-group-label { letter-spacing:0;text-transform:none;font-siz
 #next-lesson{margin-top:.75rem}
 .check-not-passed-note{border-left:3px solid #b7791f;padding:.4rem .75rem;margin:.75rem 0}
 .followup-gate{border:1px solid currentColor;border-radius:10px;padding:1rem 1.25rem;margin:1rem 0}
+/* "Explain my mistake" under a wrong answer or a practice attempt. */
+.cpp-platform .mistake-help { margin: 10px 0 22px; min-width: 0; overflow-wrap: anywhere; }
+.cpp-platform .mistake-help .mistake-log { margin: 12px 0; padding: 4px 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.cpp-platform .mistake-help article { padding: 12px 0; }
+.cpp-platform .mistake-help article + article { border-top: 1px solid var(--line); }
+.cpp-platform .page-shell .mistake-help form textarea, .cpp-platform .mistake-help form textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 12px; min-height: 72px; resize: vertical; }
+.cpp-platform .mistake-status:empty { display: none; }
+.cpp-platform .lesson-tutor-msg :is(h4,h5,h6) { font-size: 1rem; margin: 16px 0 6px; }
+.cpp-platform .tutor-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.cpp-platform .tutor-quick > p { flex-basis: 100%; margin: 0; }
+.cpp-platform .tutor-quick .button { margin: 0; text-align: left; white-space: normal; }
+/* AI review of the learner's work: verdict, mistakes, every line explained, weak points. */
+.cpp-platform .code-review { margin: 16px 0; min-width: 0; overflow-wrap: anywhere; }
+.cpp-platform .code-review h4 { font-size: 1.05rem; margin: 24px 0 8px; }
+.cpp-platform .code-review p,.cpp-platform .code-review li,.cpp-platform .code-review dd { line-height: 1.6; }
+.cpp-platform .code-review pre { margin: 6px 0; padding: 8px 12px; border-radius: 8px; background: var(--code); color: var(--code-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cpp-platform .code-review :not(pre) > code { background: var(--code); color: var(--code-ink); border-radius: 4px; padding: 1px 4px; }
+.cpp-platform .code-review-top { padding: 14px 16px; border: 1px solid var(--line); border-left: 5px solid #b7791f; border-radius: 10px; background: var(--surface); }
+.cpp-platform .code-review-top.is-correct { border-left-color: #2f855a; }
+.cpp-platform .code-review-top.is-has_mistakes { border-left-color: #c53030; }
+.cpp-platform .code-review-top p { margin: 6px 0 0; }
+.cpp-platform .code-review-mistakes > li { margin: 0 0 18px; }
+.cpp-platform .code-review-mistakes p { margin: 6px 0; }
+.cpp-platform .code-review-where > span { font-weight: 700; }
+.cpp-platform .code-review-asked { list-style: none; padding: 0; }
+.cpp-platform .code-review-asked li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.cpp-platform .code-review-asked li > strong { flex: 0 0 9rem; }
+.cpp-platform .code-review-asked li > span { flex: 1 1 14rem; }
+.cpp-platform .code-review-lines { list-style: none; padding: 0; }
+.cpp-platform .code-review-lines > li { padding: 10px 0 10px 12px; border-left: 3px solid var(--line); margin: 0 0 6px; }
+.cpp-platform .code-review-lines > li.is-weak { border-left-color: #b7791f; }
+.cpp-platform .code-review-lines > li.is-mistake { border-left-color: #c53030; }
+.cpp-platform .code-review-lines p { margin: 4px 0 0; }
+.cpp-platform .code-review-line-head { display: flex; gap: 12px; font-size: .85rem; color: var(--muted); }
+.cpp-platform .code-review-line-head strong { color: var(--ink); }
+.cpp-platform .code-review-test dt { font-weight: 700; }
+.cpp-platform .code-review-test dd { margin: 0 0 8px; }
+.storage-warning { margin:0; padding:12px 20px; border-bottom:3px solid #d08a1c; background:#fff4d6; color:#3d2c00; font-size:.95rem; line-height:1.5; } .storage-warning span { display:block; }

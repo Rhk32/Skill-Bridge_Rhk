@@ -1,0 +1,90 @@
+/* Next-step bar, clear "why is this locked" notes, and the friendlier look. Uses only the shared cpp-platform colours. */
+.cpp-platform [hidden] { display:none!important; }
+.sr-only { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+
+/* Next-step bar */
+.next-step-bar { margin:18px 0 6px;padding:16px 20px;background:var(--card);border:1px solid var(--line);border-radius:16px; }
+.next-step-list { list-style:none;margin:0 0 14px;padding:0;display:flex;gap:8px; }
+.next-step-list li { flex:1;display:flex;align-items:center;gap:9px;min-width:0;font-size:13px;line-height:1.3!important;color:var(--muted);padding-top:12px;border-top:4px solid var(--line); }
+.next-step-list li[data-state="done"] { border-color:var(--green); }
+.next-step-list li[data-state="current"] { border-color:var(--accent);color:var(--ink);font-weight:700; }
+.next-step-dot { flex:0 0 24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--surface);font-size:12px;font-weight:700; }
+[data-state="done"] .next-step-dot { background:var(--mint);color:var(--green-dark); }
+[data-state="current"] .next-step-dot { background:var(--accent);color:var(--paper); }
+.next-step-action { display:flex;align-items:center;justify-content:space-between;gap:10px 20px; }
+.next-step-action p { margin:0; }
+.cpp-platform .next-step-button { flex:none;margin:0; }
+
+/* Clear messages where a page is waiting for the learner */
+.guide-note { background:var(--mint);border-radius:14px;padding:20px 22px;margin:18px 0;color:var(--ink); }
+.guide-note h3 { margin:0 0 6px; }
+.guide-note p { margin:0 0 12px; }
+.guide-actions { display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px; }
+.cpp-platform .guide-actions .button { margin:0; }
+
+/* Buttons: as wide as their text, not the whole page */
+.cpp-platform .button-primary { width:auto;padding-inline:24px; }
+.cpp-platform .button-primary:hover { background:var(--green-dark); }
+html[data-cpp-theme="dark"] .cpp-platform .button-primary { color:#0c1422; }
+.cpp-platform .button:disabled,html[data-cpp-theme] .cpp-platform .button-primary:disabled,.cpp-platform fieldset:disabled .button-primary.button-primary { background:var(--surface);color:var(--muted);border:1px solid var(--line); }
+
+/* Panels no longer start with an empty gap */
+.cpp-platform .panel > h2:first-child,.cpp-platform .panel > div > h2:first-child { margin-top:0; }
+
+/* Career home */
+.home-lead { font-size:18px;max-width:620px;color:var(--ink-soft); }
+.home-choices { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:28px 0; }
+.home-choices .journey-card { margin:0;display:flex;flex-direction:column;align-items:flex-start;transition:transform .15s ease,border-color .15s ease; }
+.home-choices .journey-card:hover { transform:translateY(-3px);border-color:var(--accent); }
+.home-choices .journey-card h2 { margin:16px 0 6px;font-size:21px; }
+.home-choices .journey-card p { flex:1;margin-bottom:18px;color:var(--ink-soft); }
+.home-icon { width:52px;height:52px;padding:12px;border-radius:14px;background:var(--mint);color:var(--green-dark);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+.home-choices .journey-card:nth-child(2) .home-icon { background:var(--green);color:var(--paper); }
+.home-choices .journey-card:nth-child(3) .home-icon { background:var(--code);color:var(--code-ink); }
+
+/* Career profile: the main action first, facts in two columns */
+.career-actions { display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:20px 0 26px; }
+.cpp-platform .career-actions .button { margin:0; }
+.career-fact-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px; }
+.career-fact-grid .journey-card { margin:0;padding:20px 22px;box-shadow:none; }
+.career-fact-grid .journey-card h2 { font-size:17px;margin:0 0 6px; }
+.career-fact-grid .journey-card p { margin:0;color:var(--ink-soft); }
+#journey-content .card-actions .card-link { background:var(--green);color:var(--paper);border-radius:10px;padding:12px 20px;text-decoration:none;font-size:14px;font-weight:800; }
+html[data-cpp-theme="light"] #journey-content .card-actions .card-link { color:#fff; }
+
+/* Skills check */
+.cpp-platform .rating-option span { min-height:58px;padding:8px 10px; }
+.cpp-platform .rating-option strong { font-size:14px;line-height:1.3; }
+.cpp-platform .rating-option small { display:block;font-size:12px;line-height:1.35;margin-top:3px; }
+.cpp-platform .skill-title p { font-size:14px; }
+.cpp-platform .skills-list .skill-card { margin:12px 0; }
+.cpp-platform .skill-card.needs-rating { border-color:var(--accent);box-shadow:0 0 0 2px var(--accent); }
+/* While questions are being answered, the finished rating part steps out of the way. */
+.cpp-platform[data-assessment="running"] #skill-ratings,.cpp-platform[data-assessment="running"] .intro,.cpp-platform[data-assessment="done"] .intro { display:none; }
+
+/* Results */
+.result-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0 26px; }
+.cpp-platform .result-grid .skill-card { margin:0;padding:20px 22px; }
+.cpp-platform .result-grid h4 { margin:0 0 4px;font-size:17px; }
+.cpp-platform .result-grid p { margin:10px 0; }
+.cpp-platform .result-grid .result-score { margin:0;color:var(--ink-soft); }
+.career-fact-grid + * { margin-top:30px; }
+.result-topics li { margin:6px 0; }
+.cpp-platform a.button-primary + h3 { margin-top:28px; }
+
+/* Lessons */
+.cpp-platform .lesson-options label,.cpp-platform .lesson-options label span { font-size:15px; }
+.cpp-platform fieldset legend { font-size:16px; }
+.answers-missing { color:var(--ink);font-weight:700;margin:10px 0; }
+.cpp-platform .lesson-block p { font-size:16px;color:var(--ink); }
+.cpp-platform .lesson-block li { font-size:16px; }
+
+@media(max-width:760px) {
+ .home-choices,.career-fact-grid,.result-grid { grid-template-columns:1fr; }
+ .next-step-list li > span:not(.next-step-dot) { display:none; }
+ .next-step-list li[data-state="current"] { flex:4; }
+ .next-step-list li[data-state="current"] > span:not(.next-step-dot) { display:inline; }
+ .next-step-action { flex-direction:column;align-items:flex-start; }
+}
+@media(max-width:420px) { .cpp-platform .rating-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(prefers-reduced-motion:reduce) { .home-choices .journey-card:hover { transform:none; } }

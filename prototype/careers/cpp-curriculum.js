@@ -71,9 +71,9 @@ CPP_CURRICULUM.careerPath = {
     subtitle: 'Programming, Problem Solving & Software Development',
     phases: [
         {id:'foundations',title:'Programming and Development Foundations',period:'Approx. 2–3 months',description:'Learn programming, object-oriented concepts and everyday development tools.',subjectIds:['cpp-language','java-oop','version-control','linux']},
-        {id:'algorithms-design',title:'Problem Solving and Program Design',period:'Approx. 2–4 months of practice',description:'Choose data structures, reason about algorithms and debug programs carefully.',subjectIds:['algorithms','quality']},
-        {id:'data-networking',title:'Data and Connected Systems',period:'Approx. 1–3 months',description:'Understand relational data, networking and how software components communicate.',subjectIds:['sql','networking','db-design']},
-        {id:'reliable-development',title:'Software Engineering Practices',period:'Develop throughout project work',description:'Design maintainable software, test its behavior and learn repeatable release workflows.',subjectIds:['engineering-design','general-testing','release-engineering']},
+        {id:'algorithms-design',title:'Problem Solving and Program Design',period:'Approx. 2–4 months of practice',description:'Choose data structures, reason about algorithms and debug programs carefully.',subjectIds:['algorithms','discrete-maths','quality']},
+        {id:'data-networking',title:'Data and Connected Systems',period:'Approx. 1–3 months',description:'Understand relational data, networking, web pages, operating systems and how software components communicate.',subjectIds:['sql','networking','db-design','web-basics','rest-basics','operating-systems']},
+        {id:'reliable-development',title:'Software Engineering Practices',period:'Develop throughout project work',description:'Design maintainable software, test its behavior and learn repeatable release workflows.',subjectIds:['engineering-design','general-testing','security-basics','release-engineering','teamwork','ai-basics']},
         {id:'career',title:'Projects and Career Preparation',period:'Throughout the journey',description:'Build practical projects, document decisions and prepare to explain your work.',subjectIds:['portfolio','interviews','open-source']}
     ],
     optionalPaths: [
@@ -84,6 +84,10 @@ CPP_CURRICULUM.careerPath = {
 };
 const CPP_PLANNED_SUBJECTS = [
     ['engineering-design','Software Design and Maintainability','reliable-development'],['general-testing','Software Testing','reliable-development'],['release-engineering','Build and Release Workflows','reliable-development'],
+    ['rest-basics','REST API Basics','data-networking'],['web-basics','Web Page Basics','data-networking'],
+    ['discrete-maths','Discrete Maths for Programmers','algorithms-design'],['security-basics','Web Security Basics','reliable-development'],
+    ['teamwork','Teamwork and Agile','reliable-development'],['ai-basics','AI for Software Engineers','reliable-development'],
+    ['operating-systems','Operating System Basics','data-networking'],
     ['java-oop','Java and Object-Oriented Programming','foundations'],['linux','Linux and Bash','foundations'],
     ['spring','Java Spring Boot','backend'],['auth','Authentication and Authorization','backend'],['db-design','Relational Database Design','backend'],['orm','ORM Concepts','backend'],['service-testing','Backend Testing','backend'],['docker','Docker','backend'],
     ['cloud','Cloud Fundamentals and AWS Basics','reliable-development'],['cicd','CI/CD','reliable-development'],['redis','Redis and Caching','reliable-development'],['observability','Logging and Monitoring','reliable-development'],['system-design','Introductory System Design','reliable-development'],
@@ -98,6 +102,27 @@ const CPP_PATH_TOPICS = [
     ['engineering.modularity','engineering-design','Modularity and maintainable design','Separate responsibilities and explain the tradeoffs of a design.'],
     ['testing.general','general-testing','Tests, assertions and regression checks','Choose tests from requirements and preserve expected behavior when changing code.'],
     ['delivery.releases','release-engineering','Builds, releases and reproducibility','Understand how source code becomes a tested, versioned software release.'],
+    ['api.rest-basics','rest-basics','Design and build a small REST API','Name resources, choose methods and status codes, and check input on the server.'],
+    ['os.basics','operating-systems','Processes, threads and memory','Compare processes and threads, avoid race conditions, and explain stack, heap and virtual memory.'],
+    ['cpp.recursion','cpp-language','Recursion','Solve a problem by solving a smaller version of it.'],
+    ['cpp.inheritance','cpp-language','Inheritance and polymorphism','Use one interface for many types with virtual functions.'],
+    ['dsa.stack-dfs','algorithms','Stacks and depth-first search','Match nested items and explore a graph path by path.'],
+    ['dsa.dynamic','algorithms','Dynamic programming','Save the answers to smaller problems and reuse them.'],
+    ['math.basics','discrete-maths','Logic, counting and remainders','Simplify conditions, count cases and use remainders safely.'],
+    ['data.transactions','sql','Subqueries and transactions','Compare rows with calculated values and keep related changes together.'],
+    ['network.transport','networking','TCP, UDP and network layers','Choose a transport and find where a connection fails.'],
+    ['web.basics','web-basics','HTML, CSS and JavaScript','Build a small page that works on a phone.'],
+    ['web.react','web-basics','React components, state and data','Split a page into components and handle loading and errors.'],
+    ['api.auth-testing','rest-basics','Login, permissions and API tests','Store passwords safely and check who may do what.'],
+    ['security.basics','security-basics','Common web security holes','Recognize injection, cross-site scripting and broken access control.'],
+    ['os.scheduling','operating-systems','Scheduling, paging and files','Compare schedulers and explain pages and inodes.'],
+    ['engineering.solid','engineering-design','SOLID principles and design patterns','Add new behavior without editing working code.'],
+    ['engineering.system-design','engineering-design','System design basics','Go from needs and numbers to a simple design and its weak points.'],
+    ['delivery.docker-ci','release-engineering','Docker and continuous integration','Package an app and test every change automatically.'],
+    ['delivery.cloud','release-engineering','Where an app runs in the cloud','Choose a way to host an app and release it with care.'],
+    ['team.agile','teamwork','Requirements, Agile and teamwork','Write clear stories and plan a short sprint.'],
+    ['ai.engineering','ai-basics','Using and checking AI','Use AI help safely and check model output.'],
+    ['career.hr','interviews','HR and behavioral interviews','Introduce yourself and answer with real stories.'],
     ['cpp.variables','cpp-language','Variables and data types','Read and update typed values.'],
     ['cpp.functions','cpp-language','Functions and decomposition','Break a program into reusable functions.'],
     ['java.objects','java-oop','Java classes and objects','Model state and behavior with classes.'],
@@ -128,6 +153,13 @@ CPP_CURRICULUM.pathPrerequisites = {
     'engineering.modularity':['cpp.functions'], 'testing.general':['debug.tests'], 'delivery.releases':['git.snapshots','testing.general'],
     'cpp.functions':['cpp.flow'], 'java.collections':['java.objects'], 'linux.bash':['linux.shell'],
     'spring.services':['java.objects','data.sql','network.http'], 'auth.identity':['backend.rest'],
+    'api.rest-basics':['network.http','data.sql'], 'os.basics':['cpp.functions'],
+    'cpp.recursion':['cpp.functions'], 'cpp.inheritance':['cpp.oop'], 'dsa.stack-dfs':['dsa.graphs','cpp.recursion'], 'dsa.dynamic':['cpp.recursion','dsa.collections'],
+    'math.basics':['cpp.flow'], 'data.transactions':['data.sql'], 'network.transport':['network.http'], 'web.react':['web.basics','network.http'],
+    'api.auth-testing':['api.rest-basics'], 'security.basics':['api.auth-testing','web.basics'], 'os.scheduling':['os.basics'],
+    'engineering.solid':['cpp.inheritance','engineering.modularity'], 'engineering.system-design':['api.rest-basics','data.sql'],
+    'delivery.docker-ci':['delivery.releases','linux.shell','api.rest-basics'], 'delivery.cloud':['delivery.docker-ci'],
+    'team.agile':['git.snapshots'], 'ai.engineering':['testing.general'], 'career.hr':['career.portfolio'],
     'db.schema':['data.sql'], 'orm.mapping':['db.schema','java.objects'], 'testing.integration':['debug.tests','backend.rest'],
     'docker.containers':['linux.shell','backend.rest'], 'cloud.aws':['network.http'],
     'delivery.pipelines':['docker.containers','git.branches'], 'scaling.cache':['backend.rest'],
@@ -138,7 +170,7 @@ CPP_CURRICULUM.pathPrerequisites = {
 // Add prerequisite metadata only to the new topics; the existing relationships stay unchanged.
 CPP_CURRICULUM.futureTopics.forEach(topic=>{if(CPP_CURRICULUM.pathPrerequisites[topic.id])topic.prerequisites=CPP_CURRICULUM.pathPrerequisites[topic.id];});
 CPP_CURRICULUM.subjectTopicIds = {
-    'cpp-language':['cpp.variables','cpp.flow','cpp.functions','cpp.references','cpp.pointers','cpp.oop'],
+    'cpp-language':['cpp.variables','cpp.flow','cpp.functions','cpp.recursion','cpp.references','cpp.pointers','cpp.oop','cpp.inheritance'],
     'java-oop':['java.objects','java.collections']
 };
 CPP_CURRICULUM.projectSubjects = {'project.console':'cpp-language','project.task-manager':'java-oop','project.search':'algorithms','project.database':'sql','project.backend':'spring','project.capstone':'portfolio'};
@@ -166,6 +198,12 @@ CPP_CURRICULUM.topicLessons = {
     'java.objects':'java_objects','java.collections':'java_collections','linux.shell':'linux_shell','linux.bash':'linux_bash',
     'dsa.collections':'dsa_collections','dsa.graphs':'dsa_graphs','testing.general':'testing_general',
     'data.sql':'sql_basics','db.schema':'db_schema','network.http':'http_basics',
+    'api.rest-basics':'rest_api_basics','os.basics':'os_basics',
+    'cpp.recursion':'cpp_recursion','cpp.inheritance':'cpp_inheritance','dsa.stack-dfs':'dsa_stack_dfs','dsa.dynamic':'dsa_dynamic',
+    'math.basics':'math_basics','data.transactions':'sql_transactions','network.transport':'net_transport','web.basics':'web_basics',
+    'web.react':'web_react','api.auth-testing':'rest_auth_testing','security.basics':'security_basics','os.scheduling':'os_scheduling',
+    'engineering.solid':'design_solid','engineering.system-design':'design_system','delivery.docker-ci':'delivery_docker_ci','delivery.cloud':'delivery_cloud',
+    'team.agile':'team_agile','ai.engineering':'ai_engineering','career.hr':'career_hr',
     'engineering.modularity':'engineering_modularity','delivery.releases':'delivery_releases',
     'career.portfolio':'career_portfolio','career.interviews':'career_interviews','career.contribute':'career_contribute'
 };
@@ -175,6 +213,6 @@ CPP_CURRICULUM.topicLessons = {
 });
 // Partially covered core topics point to the topic lesson that teaches the rest.
 CPP_CURRICULUM.relatedTopics = {'dsa.structures':'dsa.collections','debug.tests':'testing.general','git.branches':'career.contribute'};
-['oop','sql','networking','java-oop','linux','db-design','engineering-design','general-testing','release-engineering','portfolio','interviews','open-source']
+['oop','sql','networking','java-oop','linux','db-design','discrete-maths','web-basics','rest-basics','operating-systems','engineering-design','general-testing','security-basics','release-engineering','teamwork','ai-basics','portfolio','interviews','open-source']
     .forEach(id=>{const subject=CPP_CURRICULUM.subjects.find(s=>s.id===id);if(subject)subject.availability='implemented';});
 if (typeof module !== 'undefined') module.exports = CPP_CURRICULUM;

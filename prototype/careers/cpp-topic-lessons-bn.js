@@ -400,6 +400,426 @@ const CPP_TOPIC_LESSONS_BN = {
             detail: "Interview-এর মতো করে সমাধান করুন এবং আপনার যুক্তি comment হিসেবে লিখুন।\nসমস্যা: একটি string-এ যে অক্ষর প্রথম দ্বিতীয়বার আসে তা ফেরত দিন, কোনো অক্ষর পুনরাবৃত্ত না হলে '\\0'। উদাহরণ: \"swiss\" → 's', কারণ scan করার সময় index 3-এর 's'-ই প্রথম পাওয়া পুনরাবৃত্তি।\n\nধাপ ১ — আপনার স্পষ্টীকরণের প্রশ্ন এবং দুটি edge case লিখুন।\nধাপ ২ — একটি brute-force পদ্ধতি ও তার complexity বর্ণনা করুন।\nধাপ ৩ — একটি set বা 256 element-এর bool array দিয়ে C++-এ O(n) সমাধান লিখুন।\nধাপ ৪ — পরীক্ষা করুন \"swiss\" → 's', \"abc\" → '\\0', \"\" → '\\0' এবং \"abba\" → 'b', এবং time ও space complexity লিখুন।",
             proof: "আপনার comment, C++ কোড, পরীক্ষা ও complexity বিশ্লেষণ পেস্ট করুন।"
         }
+    },
+    rest_api_basics: {
+        title: "REST API-র ভিত্তি: নকশা, তৈরি ও যাচাই",
+        objectives: ["ছোট app-এর জন্য স্পষ্ট REST endpoint নকশা করতে পারবেন: resource, method ও status code।", "Input যাচাই করে এমন ছোট API বানাতে এবং তা কীভাবে নিরাপদ রাখা যায় ব্যাখ্যা করতে পারবেন।"],
+        blocks: [
+            { title: "কাজ নয়, জিনিস ধরে নকশা করুন", text: "API হলো এমন চুক্তি যা দিয়ে একটি প্রোগ্রাম আরেকটিকে ব্যবহার করে। REST ধাঁচের API-তে URL একটি জিনিসের নাম বলে (resource, সাধারণত বহুবচন বিশেষ্য), আর HTTP method বলে তা দিয়ে কী করতে হবে। তাই /deleteCourse?id=7-এর চেয়ে DELETE দিয়ে /courses/7 বেশি স্পষ্ট। Response-এ থাকে status code এবং সাধারণত JSON। সব জায়গায় একই ধরনের নাম ও error-এর গঠন রাখুন, যাতে অন্য developer পরের endpoint কেমন হবে তা অনুমান করতে পারেন।" },
+            { title: "একটি ছোট, চালানো যায় এমন API", text: "এই server শুধু Node.js ব্যবহার করে, কোনো framework নেই। এটি JavaScript-এ লেখা, তবে Java, Python বা C#-এও ধাপ একই: method ও path মেলানো, body পড়া, যাচাই করা, কাজ করা, তারপর উত্তর দেওয়া। লক্ষ করুন, ভুল input পেলে 400 যায় এবং কিছুই সংরক্ষণ হয় না। তালিকাটি memory-তে থাকে, তাই server আবার চালু করলে নতুন কোর্সগুলো থাকে না; আসল API database-এ data রাখে। এটি শেখার উদাহরণ: সবার জন্য খোলা API কত বড় body নেবে তারও সীমা রাখে।" },
+            { title: "নিরাপদ রাখুন", text: "Client-কে কখনো অন্ধভাবে বিশ্বাস করবেন না। Browser-এর যাচাই ব্যবহারকারীকে সাহায্য করে, কিন্তু যে কেউ সরাসরি API call করতে পারে, তাই server-কে আবার যাচাই করতে হবে। Database-এ মান parameter হিসেবে পাঠান, SQL লেখার সঙ্গে জোড়া দিয়ে নয়; জোড়া দিলে SQL injection হতে পারে। কে call করছে দেখুন (অচেনা হলে 401) এবং তার এই কাজের অনুমতি আছে কি না দেখুন (না থাকলে 403)। Server-এর ত্রুটি হলে বিস্তারিত নিজেদের log-এ রাখুন, আর password, ফাইলের path বা SQL ছাড়া একটি সহজ 500 বার্তা পাঠান।" }
+        ],
+        mistakes: ["ভেতরে error বার্তা রেখে 200 পাঠানো, ফলে অন্য প্রোগ্রাম ভাবে কাজটি হয়েছে।", "শুধু browser-এ input যাচাই করা এবং server-এ যা আসে তা বিশ্বাস করা।", "Parameter ব্যবহার না করে লেখা জোড়া দিয়ে SQL বানানো।"],
+        takeaways: ["URL resource-এর নাম বলে, method কাজটি বলে, আর status code ফল জানায়।", "Server প্রতিটি request যাচাই করে: input কি সঠিক, কে call করছে, আর তার কি অনুমতি আছে?"],
+        questions: [
+            { prompt: "Client খালি title দিয়ে POST /courses পাঠাল। সবচেয়ে ভালো response কোনটি?", options: ["খালি কোর্সসহ 200", "স্পষ্ট বার্তাসহ 400, আর কিছু সংরক্ষণ না করা", "500, কারণ server এগোতে পারেনি"], explanation: "Request-টি সঠিক নয়, তাই এটি client-এর ভুল। 500 দিলে ভুলভাবে বোঝাবে যে server নষ্ট।" },
+            { prompt: "৭ নম্বর কোর্স মুছতে REST ধাঁচের API-তে কোন request সবচেয়ে মানানসই?", options: ["DELETE /courses/7", "GET /deleteCourse?id=7", "POST /courses/remove-now"], explanation: "URL resource-এর নাম বলে আর DELETE কাজটি বলে। GET দিয়ে data বদলানো উচিত নয়, কারণ cache ও link preview তা আবার চালাতে পারে।" }
+        ],
+        exercise: {
+            title: "কোর্স API-টি বাড়ান",
+            detail: "Node.js লাগবে। Windows-এ Command Prompt, অথবা macOS বা Linux-এ terminal ব্যবহার করুন।\n\nধাপ ১ — এই lesson-এর server-টি server.mjs নামে রাখুন, node server.mjs চালান, আর আরেকটি window-তে curl -i localhost:3000/courses চালান।\nধাপ ২ — curl -i -X POST localhost:3000/courses -d \"{\\\"title\\\":\\\"Git\\\"}\" দিয়ে একটি কোর্স তৈরি করুন এবং 201 পেলেন কি না দেখুন।\nধাপ ৩ — GET /courses/{id} যোগ করুন। কোর্সটি ফেরত দিন, আর id না থাকলে 404 দিন।\nধাপ ৪ — চারটি ভুল অবস্থা পরীক্ষা করুন: খালি title, JSON নয় এমন লেখা, অচেনা id ও অচেনা path। প্রতিটির প্রত্যাশিত ও পাওয়া status code লিখুন।",
+            proof: "আপনার নতুন কোড, status code-সহ curl command, এবং আসল ব্যবহারকারীর আগে এই API-তে কী যোগ করতেন তা এক বাক্যে পেস্ট করুন।"
+        }
+    },
+    os_basics: {
+        title: "Operating system-এর ভিত্তি: process, thread ও memory",
+        objectives: ["Process ও thread তুলনা করতে এবং কোনটি কখন ব্যবহার হয় বলতে পারবেন।", "Race condition, deadlock এবং stack ও heap memory-র পার্থক্য ব্যাখ্যা করতে পারবেন।"],
+        blocks: [
+            { title: "Process ও thread", text: "Operating system অল্প কয়েকটি processor core-এ অনেক প্রোগ্রাম চালায়। সে প্রতিটি core-কে অল্প সময়ের জন্য একটি thread চালাতে দেয়, তারপর আরেকটিতে যায়; এই বদলকে context switch বলে। Process হলো চলমান প্রোগ্রাম, যার নিজের memory আছে, তাই একটি crash করলে সাধারণত অন্যটির ক্ষতি হয় না। Thread একটি process-এর ভেতরে চলে এবং তার memory ভাগ করে। এতে data ভাগ করা সহজ ও দ্রুত, কিন্তু এক thread অন্যটির data এলোমেলোও করতে পারে।" },
+            { title: "Race condition, lock ও deadlock", text: "++counter আসলে তিনটি ধাপ: পড়া, এক যোগ করা, লেখা। Lock না থাকলে দুটি thread একই পুরোনো মান পড়তে পারে, আর একটি যোগ হারিয়ে যায়। এটি race condition: ফল নির্ভর করে সময়ের ওপর। C++-এ এমন অরক্ষিত ব্যবহার undefined behavior। Lock (mutex) একবারে একটি thread-কে ঢুকতে দেয়। তবে lock নতুন ঝুঁকিও আনে: thread A যদি lock 1 ধরে lock 2-এর অপেক্ষা করে, আর thread B lock 2 ধরে lock 1-এর অপেক্ষা করে, দুজনই চিরকাল অপেক্ষা করবে। এটি deadlock। সব জায়গায় একই ক্রমে lock নিলে এটি ঠেকানো যায়।" },
+            { title: "Stack, heap ও virtual memory", text: "প্রতিটি thread-এর function call ও local variable-এর জন্য একটি stack থাকে। এটি দ্রুত কিন্তু ছোট, তাই শেষ না হওয়া recursion একে ভরে ফেলে: একে stack overflow বলে। Heap-এ থাকে এমন data যার আকার বা আয়ু প্রোগ্রাম চলার সময় ঠিক হয়। যে memory কখনো ছাড়া হয় না তা হলো leak। প্রোগ্রাম সরাসরি আসল memory-র address ব্যবহার করে না: operating system ও processor প্রতিটি process-কে নিজস্ব virtual address দেয় এবং page নামের নির্দিষ্ট আকারের খণ্ডে তা আসল memory-র সঙ্গে মেলায়। এতে process-গুলো আলাদা থাকে।" }
+        ],
+        mistakes: ["Thread ও process একই জিনিস বলা।", "কয়েকবার পরীক্ষায় ঠিক চলেছে বলে lock ছাড়া thread-এর মধ্যে data ভাগ করা।", "আলাদা function-এ আলাদা ক্রমে দুটি lock নেওয়া।"],
+        takeaways: ["Process-এর memory আলাদা; একই process-এর thread memory ভাগ করে।", "ভাগ করা data lock দিয়ে রক্ষা করুন, আর একাধিক lock সবসময় একই ক্রমে নিন।"],
+        questions: [
+            { prompt: "দুটি thread lock ছাড়া একই bank balance বদলায়, আর মাঝে মাঝে টাকা হারিয়ে যায়। একে কী বলে?", options: ["Stack overflow", "Race condition", "Context switch"], explanation: "দুটি thread একই পুরোনো balance পড়তে পারে, তাই একটি update হারিয়ে যায়। ফল নির্ভর করে সময়ের ওপর।" },
+            { prompt: "একটি প্রোগ্রাম crash করলেও অন্যটি সাধারণত চলতে থাকে কেন?", options: ["সব প্রোগ্রাম একটি stack ভাগ করে", "দ্বিতীয় প্রোগ্রামে thread বেশি", "প্রতিটি process-এর নিজস্ব আলাদা memory আছে"], explanation: "Operating system process-গুলোর memory আলাদা রাখে, তাই একটি process সাধারণত অন্যটির ক্ষতি করতে পারে না।" }
+        ],
+        exercise: {
+            title: "টিকিট কাউন্টারকে নিরাপদ করুন",
+            detail: "দুটি কাউন্টার একই শো-র টিকিট বিক্রি করে। C++-এ লিখুন এবং g++ -std=c++17 -pthread tickets.cpp দিয়ে compile করুন।\n\nধাপ ১ — int tickets = 1000 এবং একটি function sell() দিয়ে শুরু করুন, যা ৬০০ বার loop চালায় এবং tickets শূন্যের বেশি হলেই কেবল ১ কমায়।\nধাপ ২ — একটি std::mutex দিয়ে যাচাই ও পরিবর্তন দুটোকে একসঙ্গে রক্ষা করুন। শুধু পরিবর্তনের চারপাশে lock দেওয়া কেন যথেষ্ট নয় তা comment-এ লিখুন।\nধাপ ৩ — দুটি thread-এ sell() চালান, দুটিকেই join করুন এবং কত টিকিট বাকি তা print করুন। দুটি thread মোট ১২০০ বার বিক্রির চেষ্টা করে, তাই উত্তর 0 হতে হবে, কখনো ঋণাত্মক নয়।\nধাপ ৪ — deadlock হতে পারে এমন দুই lock-এর একটি উদাহরণ comment-এ লিখুন এবং কীভাবে ঠেকাবেন তা বলুন।",
+            proof: "আপনার C++ কোড, তিনবার চালানোর output ও দুটি comment পেস্ট করুন।"
+        }
+    },
+    cpp_recursion: {
+        title: "Recursion: যে function নিজেকে call করে",
+        objectives: ["base case এবং তার দিকে এগোনো একটি ধাপসহ recursive function লিখতে পারবেন।", "কাগজে call-গুলো অনুসরণ করতে এবং কখন loop ভালো তা বলতে পারবেন।"],
+        blocks: [
+            { title: "একটি base case ও একটি ছোট সমস্যা", text: "Recursive function একটি সমস্যা সমাধান করতে নিজেকেই একই সমস্যার ছোট রূপ সমাধান করতে বলে। এর দুটি অংশ লাগে। Base case সবচেয়ে ছোট সমস্যার উত্তর সরাসরি দেয়, আর কোনো call ছাড়াই। Recursive ধাপ সমস্যাটিকে ছোট করে, তাই call-গুলো সবসময় base case-এর দিকে এগোয়। যেকোনো একটি অংশ ভুল হলে call আর থামে না।" },
+            { title: "Call-গুলো অনুসরণ করুন", text: "প্রতিটি call তার ভেতরের call ফেরত না আসা পর্যন্ত অপেক্ষা করে, আর অপেক্ষায় থাকা প্রতিটি call stack-এ নিজের parameter রাখে। তারপর উত্তরগুলো উল্টো ক্রমে ফিরে আসে। ভুল খুঁজে পাওয়ার সবচেয়ে সহজ উপায় হলো এই সিঁড়িটি আঁকা, আর interview-তেও প্রায়ই মুখে বলে এটি করতে বলা হয়। খুব গভীর recursion অনেক stack memory নেয় এবং প্রোগ্রাম crash করাতে পারে।" },
+            { title: "কখন recursion স্বাভাবিক পছন্দ", text: "সংখ্যার তালিকা যোগ করার মতো সহজ পুনরাবৃত্তিতে loop ব্যবহার করুন। Data-র ভেতরে যখন তার নিজেরই ছোট রূপ থাকে, তখন recursion বেশি পরিষ্কার: একটি tree-র বাম ও ডান পাশে আরও tree থাকে, আর folder-এর ভেতরে folder থাকে। Merge sort, depth-first search ও dynamic programming-এর ভিত্তিও এটি। সেগুলো এই সিলেবাসে পরে আসবে।" }
+        ],
+        mistakes: ["Base case ভুলে যাওয়া, অথবা এমন base case লেখা যেখানে কিছু input কখনো পৌঁছায় না; যেমন n ঋণাত্মক হতে পারে, অথচ শুধু n == 0 দেখা।", "একই মান দিয়ে আবার call করা, ফলে সমস্যা কখনো ছোট হয় না।", "খুব লম্বা সহজ গণনায় recursion ব্যবহার করা, যেখানে loop বেশি নিরাপদ।"],
+        takeaways: ["প্রতিটি recursive function-এ একটি base case ও তার দিকে এগোনো একটি ধাপ লাগে।", "কোড চালানোর আগে 0, 1 ও 3-এর মতো ছোট input কাগজে অনুসরণ করুন।"],
+        questions: [
+            { prompt: "n == 0 হলে f(n) যদি 1 ফেরত দেয়, আর না হলে n * f(n - 1) দেয়, তবে f(3) কত?", options: ["3", "6", "এটি কখনো থামে না"], explanation: "f(3) = 3 * 2 * 1 * f(0) = 6। এই function factorial হিসাব করে।" },
+            { prompt: "একটি recursive function 5-এর জন্য কাজ করে, কিন্তু -1 দিলে crash করে। সবচেয়ে সম্ভাব্য কারণ কী?", options: ["ঋণাত্মক সংখ্যার জন্য base case-এ কখনো পৌঁছায় না", "Recursion int ফেরত দিতে পারে না", "Compiler function-টি মুছে ফেলেছে"], explanation: "Base case শুধু n == 0 দেখলে -1 থেকে -2, -3 হতে থাকে, যতক্ষণ না stack ভরে যায়।" }
+        ],
+        exercise: {
+            title: "তিন ধাপে recursion অনুশীলন",
+            detail: "প্রতিটি function C++-এ loop ছাড়া লিখুন।\n\nধাপ ১ — exp >= 0-এর জন্য power(base, exp) লিখুন। পরীক্ষা: power(2, 5) হবে 32 এবং power(7, 0) হবে 1।\nধাপ ২ — isPalindrome(text, left, right) লিখুন, যা দুই প্রান্ত মিলিয়ে ভেতরের দিকে এগোয়। \"level\" (true), \"hello\" (false) ও \"\" (true) পরীক্ষা করুন।\nধাপ ৩ — power(2, 3)-এর call-গুলো comment-এ সিঁড়ির মতো আঁকুন।\nধাপ ৪ — বাস্তব কাজে দুটির কোনটি loop দিয়ে লিখতেন এবং কেন, এক বাক্যে বলুন।",
+            proof: "আপনার C++ কোড, পরীক্ষার output, সিঁড়ি ও বাক্যটি পেস্ট করুন।"
+        }
+    },
+    cpp_inheritance: {
+        title: "Inheritance ও polymorphism",
+        objectives: ["Base class ও virtual function দিয়ে একই কোডকে অনেক type-এর সঙ্গে কাজ করাতে পারবেন।", "একটি উদাহরণ দিয়ে encapsulation, inheritance, polymorphism ও abstraction ব্যাখ্যা করতে পারবেন।"],
+        blocks: [
+            { title: "একটি interface, অনেক type", text: "Payment বলে প্রতিটি payment কী করতে পারে, কিন্তু কীভাবে করে তা বলে না। virtual লেখা এবং = 0 দেওয়া function-এর এখানে কোনো body নেই, তাই Payment abstract; শুধু Payment-এর object বানানো যায় না। CardPayment ও WalletPayment এর থেকে inherit করে এবং প্রত্যেকে pay-এর নিজস্ব রূপ দেয়। override শব্দটি compiler-কে যাচাই করতে বলে যে function-টি সত্যিই base class-এর কোনো function-এর সঙ্গে মেলে।" },
+            { title: "Polymorphism-এর ব্যবহার", text: "Loop-টি শুধু Payment type চেনে, তবু প্রতিটি object-এর জন্য সঠিক pay চলে। প্রোগ্রাম চলার সময় object-এর আসল type দেখে এই বাছাই হয়। একে runtime polymorphism বলে। কাল তৃতীয় একটি payment type যোগ করলেও এই loop বদলাতে হবে না। Payment pointer দিয়ে object মুছলে virtual destructor নিশ্চিত করে যে সেটি ঠিকভাবে পরিষ্কার হয়।" },
+            { title: "চারটি ধারণা ও একটি সতর্কতা", text: "\"B হলো এক ধরনের A\" বাক্যটি সব জায়গায় সত্য হলেই inheritance ব্যবহার করুন: wallet payment এক ধরনের payment। গাড়ি নিজে engine নয়, গাড়ির engine আছে, তাই Car-এর ভেতরে একটি Engine object রাখুন। একে composition বলে, আর পরে এটি বদলানো প্রায়ই সহজ হয়। Class-এর গভীর বংশতালিকা বোঝা কঠিন, তাই ছোট রাখুন।" }
+        ],
+        mistakes: ["Base function-এ virtual না দেওয়া, ফলে base pointer দিয়ে call করলে base-এর রূপটিই চলে।", "Base class-এ virtual destructor ছাড়া base pointer দিয়ে object মুছে ফেলা।", "\"এক ধরনের\" বাক্যটি সত্য না হলেও শুধু কোড পুনর্ব্যবহারের জন্য inheritance ব্যবহার করা।"],
+        takeaways: ["Virtual function একই কোডকে অনেক type-এর সঙ্গে কাজ করতে দেয়।", "আগে composition ভাবুন, আর প্রকৃত \"এক ধরনের\" সম্পর্কে inheritance।"],
+        questions: [
+            { prompt: "একটি Payment pointer একটি WalletPayment-কে দেখায়। pay() virtual ও override করা হলে কোনটি চলবে?", options: ["Payment-এর রূপ", "দুটিই, একটির পর একটি", "WalletPayment-এর রূপ"], explanation: "Virtual call চলার সময় object-এর আসল type ব্যবহার করে, pointer-এর type নয়।" },
+            { prompt: "কোন জোড়াটি inheritance-এর ভালো ব্যবহার?", options: ["Circle এক ধরনের Shape", "Car এক ধরনের Engine", "Student এক ধরনের Address"], explanation: "যেখানে shape দরকার সেখানে circle ব্যবহার করা যায়। গাড়ির engine আছে, আর student-এর address আছে, তাই সেগুলো composition।" }
+        ],
+        exercise: {
+            title: "বিভিন্ন আকৃতির ক্ষেত্রফল বের করুন",
+            detail: "C++-এ লিখুন এবং g++ -std=c++17 দিয়ে compile করুন।\n\nধাপ ১ — virtual destructor ও double area() const = 0 সহ একটি abstract class Shape বানান।\nধাপ ২ — Rectangle ও Circle যোগ করুন। প্রত্যেকে নিজের মাপ private রাখবে এবং area() override করবে।\nধাপ ৩ — দুটিকেই std::vector<std::unique_ptr<Shape>>-এ রেখে এক loop-এ ক্ষেত্রফল যোগ করুন। ৩ × ৪ আয়তক্ষেত্র ও ১ ব্যাসার্ধের বৃত্তের যোগফল প্রায় 15.14।\nধাপ ৪ — loop না বদলে Triangle যোগ করুন। চারটি ধারণা আপনার কোডের কোথায় আছে তা comment-এ লিখুন।",
+            proof: "আপনার C++ কোড, output ও comment পেস্ট করুন।"
+        }
+    },
+    dsa_stack_dfs: {
+        title: "Stack ও depth-first search",
+        objectives: ["শেষে ঢোকা জিনিস আগে বের হতে হবে এমন সমস্যায় stack ব্যবহার করতে পারবেন।", "Depth-first search দিয়ে graph ঘুরতে এবং DFS ও BFS-এর মধ্যে বেছে নিতে পারবেন।"],
+        blocks: [
+            { title: "Stack: শেষে ঢোকে, আগে বের হয়", text: "Stack অনেকটা প্লেটের স্তূপের মতো: ওপরে রাখেন, ওপর থেকেই নেন। push, top ও pop প্রতিটির সময় O(1)। যেসব সমস্যায় সবচেয়ে নতুন খোলা জিনিসটি আগে শেষ করতে হয় সেখানে এটি মানায়, যেমন bracket মেলানো, undo বোতাম বা browser-এর Back বোতাম। top বা pop call করার আগে সবসময় দেখুন stack খালি কি না।" },
+            { title: "Depth-first search", text: "Depth-first search একটি পথ ধরে যত দূর পারে যায়, তারপর পিছিয়ে এসে পরের পথ ধরে, যেন গোলকধাঁধায় হাঁটা। Function call-গুলো নিজেরাই একটি stack তৈরি করে, তাই পিছিয়ে আসার কাজটি recursion করে দেয়। seen তালিকা একই জায়গায় ঘুরতে থাকা ঠেকায়। Adjacency list দিয়ে সময় লাগে O(V + E)। যে node-এ এখনো পৌঁছানো হয়নি, countGroups তার প্রতিটি থেকে নতুন search শুরু করে, তাই এটি আলাদা দলের সংখ্যা গোনে।" },
+            { title: "DFS না BFS?", text: "BFS queue ব্যবহার করে এবং স্তরে স্তরে বাইরে যায়, তাই এটি সবচেয়ে কম ধাপ খুঁজে পায়। DFS stack ব্যবহার করে আগে গভীরে যায়, তাই graph-এর গঠন নিয়ে প্রশ্নে মানায়, যেমন cycle আছে কি না বা কাজের ক্রম কী। রাস্তার দৈর্ঘ্য আলাদা হলে কোনোটিই সবচেয়ে কম দূরত্ব দেয় না: এরপর Dijkstra-র algorithm শিখুন, এই মডিউলের জন্য আমাদের বাছাই করা কোর্সে।" }
+        ],
+        mistakes: ["খালি stack-এ top() বা pop() call করা।", "প্রতিবেশী দেখার আগে node-কে seen না করা, ফলে cycle কখনো শেষ হয় না।", "DFS-এ প্রথম পাওয়া পথকেই সবচেয়ে ছোট পথ বলা।"],
+        takeaways: ["সবচেয়ে নতুন জিনিসটি আগে সামলাতে হলে stack ব্যবহার করুন।", "DFS গঠন নিয়ে প্রশ্নের উত্তর দেয়, আর BFS সবচেয়ে কম ধাপ খুঁজে দেয়।"],
+        questions: [
+            { prompt: "Undo বোতামের জন্য কোন structure সবচেয়ে মানানসই?", options: ["Queue", "Stack", "সাজানো array"], explanation: "Undo সবচেয়ে নতুন কাজটি আগে ফেরায়, আর stack সবচেয়ে নতুন জিনিসটি আগে দেয়।" },
+            { prompt: "বন্ধুদের network-এ কোনো weight নেই। দুজনের মধ্যে সবচেয়ে কম ধাপ কোন search খুঁজে পায়?", options: ["DFS", "দুটিই সবসময় একই পথ দেয়", "BFS"], explanation: "BFS দূরত্বের ক্রমে মানুষদের দেখে। DFS আগে লম্বা পথ দিয়েও পৌঁছাতে পারে।" }
+        ],
+        exercise: {
+            title: "বন্ধুদের দল গুনুন",
+            detail: "ছয়জন শিক্ষার্থীর নম্বর 0 থেকে 5। বন্ধুত্ব: 0-1, 1-2 ও 3-4। 5 নম্বরের এখনো কোনো বন্ধু নেই।\n\nধাপ ১ — C++-এ adjacency list বানান। বন্ধুত্ব দুই দিকেই, তাই প্রতিটি জোড়া দুবার যোগ করুন।\nধাপ ২ — DFS দিয়ে countGroups লিখুন। উত্তর 3 হতে হবে।\nধাপ ৩ — 2-3 বন্ধুত্ব যোগ করুন এবং উত্তর 2 হয় কি না দেখুন।\nধাপ ৪ — recursion-এর বদলে std::stack<int> দিয়ে dfs আবার লিখুন এবং উত্তর একই থাকে কি না দেখুন। Time complexity লিখুন।",
+            proof: "আপনার C++ কোড, দুটি output ও complexity পেস্ট করুন।"
+        }
+    },
+    dsa_dynamic: {
+        title: "ধাপে ধাপে dynamic programming",
+        objectives: ["একই ছোট সমস্যা বারবার সমাধান করতে হয় এমন সমস্যা চিনতে পারবেন।", "স্পষ্ট state, নিয়ম ও শুরুর মান থেকে dynamic programming-এর table বানাতে পারবেন।"],
+        blocks: [
+            { title: "একই জিনিস দুবার সমাধান করবেন না", text: "Fibonacci-র সাধারণ recursion একই কাজ বারবার করে, তাই সময় খুব দ্রুত (exponential হারে) বাড়ে। প্রথমবারেই প্রতিটি উত্তর জমা রাখলে 0 থেকে n পর্যন্ত প্রতিটি মান একবারই হিসাব হয়, আর সময় হয় O(n)। Dynamic programming (DP) এই ধারণাই: ছোট সমস্যার উত্তর জমা রেখে আবার ব্যবহার করা। Recursion-এর ভেতরে উত্তর জমা রাখাকে memoization বলে।" },
+            { title: "State, নিয়ম, শুরু", text: "কোড লেখার আগে তিনটি প্রশ্নের উত্তর দিন। State: table-এর একটি ঘর কী বোঝায়? এখানে best[a] হলো a টাকা বানাতে সবচেয়ে কম কয়েনের সংখ্যা। নিয়ম: একটি ঘর ছোট ঘরগুলো কীভাবে ব্যবহার করে? প্রতিটি কয়েন c নিয়ে best[a - c] + 1 দেখুন। শুরু: কোন ঘর আগেই জানা? best[0] হলো 0। তারপর ছোট থেকে বড় দিকে table ভরুন। সময় O(amount × কয়েনের ধরন)।" },
+            { title: "সবচেয়ে বড় কয়েনটিই আগে নিই না কেন?", text: "প্রতি মুহূর্তে যেটি সবচেয়ে ভালো দেখায় সেটি নেওয়াকে greedy পদ্ধতি বলে। এটি দ্রুত, কিন্তু ভুল হতে পারে, যেমন এই উদাহরণে। Dynamic programming সব বিকল্প তুলনা করে, তাই সেরা উত্তরটি পায়। প্রশ্নে সবচেয়ে কম, সবচেয়ে বেশি বা কতভাবে করা যায় চাওয়া হলে, আর একই ছোট প্রশ্ন বারবার এলে DP ভাবুন।" }
+        ],
+        mistakes: ["Table-এর একটি ঘর কী বোঝায় তা এক বাক্যে বলতে পারার আগেই কোড লেখা।", "ছোট একটি বিপরীত উদাহরণ দিয়ে যাচাই না করে greedy পছন্দ ব্যবহার করা।", "উত্তর নেই এমন অবস্থা ভুলে যাওয়া, যেমন শুধু ২ টাকার কয়েন দিয়ে ৩ টাকা।"],
+        takeaways: ["DP = state + নিয়ম + শুরুর মান, ছোট থেকে বড় দিকে ভরা।", "কোডে ভরসা করার আগে ছোট input-এ table হাতে মিলিয়ে দেখুন।"],
+        questions: [
+            { prompt: "কোন বৈশিষ্ট্য থাকলে dynamic programming কাজে লাগে?", options: ["Input আগে থেকেই সাজানো", "একই ছোট সমস্যা অনেকবার আসে", "প্রোগ্রামে দুটি thread লাগে"], explanation: "DP প্রতিটি ছোট সমস্যার উত্তর জমা রেখে আবার ব্যবহার করে সময় বাঁচায়।" },
+            { prompt: "1, 3 ও 4 টাকার কয়েন দিয়ে 6 টাকা বানাতে সবচেয়ে কম কয়টি কয়েন লাগে?", options: ["2", "3", "6"], explanation: "3 + 3-এ দুটি কয়েন লাগে। আগে 4 নিলে হয় 4 + 1 + 1, অর্থাৎ তিনটি।" }
+        ],
+        exercise: {
+            title: "পড়ার session বাছাই করুন",
+            detail: "প্রতি সন্ধ্যায় একটি পড়ার session আছে যার কিছু point আছে, কিন্তু বিশ্রাম দরকার, তাই পরপর দুই সন্ধ্যায় যাওয়া যাবে না। সর্বোচ্চ মোট বের করুন। উদাহরণ: {3, 10, 4, 8} হলে 18, অর্থাৎ 10 + 8।\n\nধাপ ১ — State এক বাক্যে লিখুন, যেমন \"best[i] হলো প্রথম i সন্ধ্যা ব্যবহার করে সর্বোচ্চ মোট\"।\nধাপ ২ — নিয়ম লিখুন: i নম্বর সন্ধ্যা বাদ দিন, অথবা নিয়ে দুই সন্ধ্যা আগের সেরা মোট যোগ করুন।\nধাপ ৩ — C++-এ লিখুন। পরীক্ষা করুন {3, 10, 4, 8} (18), {5, 1, 1, 5} (10), {7} (7) ও {} (0)।\nধাপ ৪ — সময় ও memory লিখুন। পুরো table-এর বদলে দুটি variable কীভাবে যথেষ্ট হতে পারে তা ব্যাখ্যা করুন।",
+            proof: "আপনার state, নিয়ম, C++ কোড, পরীক্ষার output ও ব্যাখ্যা পেস্ট করুন।"
+        }
+    },
+    math_basics: {
+        title: "Programmer-দের জন্য discrete maths",
+        objectives: ["Logic দিয়ে শর্ত সহজ করতে এবং প্রোগ্রামকে কতগুলো অবস্থা সামলাতে হবে গুনতে পারবেন।", "Remainder operator নিরাপদে ব্যবহার করতে এবং যোগফল থেকে algorithm-এর বৃদ্ধি বুঝতে পারবেন।"],
+        blocks: [
+            { title: "Logic: শর্ত সহজ করুন", text: "প্রতিটি if আসলে ছোট একটি logic। ওপরের দুটি নিয়মকে De Morgan-এর সূত্র বলে; এগুলো দিয়ে bracket-এর সামনের বিভ্রান্তিকর \"not\" সরানো যায়। লক্ষ করুন, \"and\" বদলে \"or\" হয়। কোনো শর্ত পড়তে কঠিন হলে true ও false-এর সব অবস্থার একটি ছক লিখুন। তিনটি শর্ত থাকলে 2 × 2 × 2 = 8টি অবস্থা, আর সেটিই ভালো একটি test তালিকা।" },
+            { title: "গণনা: কতগুলো অবস্থা?", text: "সহজ সমাধানটি যথেষ্ট দ্রুত হবে কি না তা কোড লেখার আগেই গণনা বলে দেয়। প্রতিটি জোড়া দেখা দুটি nested loop প্রায় n² / 2 ধাপ নেয়, তাই এটি O(n²)। সব subset দেখলে প্রতিটি নতুন item-এ কাজ দ্বিগুণ হয়: 30টি item-এই একশ কোটির বেশি subset। সংখ্যাটি খুব বড় হলে দ্রুত কম্পিউটার নয়, আরও ভালো ধারণা দরকার।" },
+            { title: "Remainder: ঘড়ি, পালা ও hash table", text: "যা ঘুরে আবার শুরু হয় তার সবকিছুতে remainder operator % লাগে: ঘড়ি, সপ্তাহের দিন, পালা করে কাজ, আর hash table-এর ঘর বাছাই। n % 2 == 0 হলে সংখ্যাটি জোড়। C++-এ বাম পাশ ঋণাত্মক হলে ফলও ঋণাত্মক হতে পারে, তখন array-র index ভুল হয়। m খুব বড় না হলে ছোট wrap function-টি এটি ঠিক করে।" }
+        ],
+        mistakes: ["not (A and B)-কে (not A) and (not B) বানানো।", "n % 2 == 1 দিয়ে বিজোড় দেখা, যা ঋণাত্মক বিজোড় সংখ্যায় ভুল হয়। n % 2 != 0 ব্যবহার করুন।", "কতগুলো subset আছে তা আগে না গুনে সব subset দেখার চেষ্টা করা।"],
+        takeaways: ["আগে অবস্থাগুলো গুনুন, তারপর ঠিক করুন সহজ সমাধানটি যথেষ্ট দ্রুত কি না।", "C++-এ % বাম পাশের চিহ্ন রাখে, তাই ঋণাত্মক মান নিজে ঠিক করুন।"],
+        questions: [
+            { prompt: "!(isOpen && hasSeat)-এর সমান কোন শর্ত?", options: ["!isOpen && !hasSeat", "!isOpen || !hasSeat", "isOpen || hasSeat"], explanation: "De Morgan-এর সূত্রে \"and\" হয়ে যায় \"or\", আর প্রতিটি অংশ উল্টে যায়।" },
+            { prompt: "দশটি দল প্রত্যেকে অন্য সব দলের সঙ্গে একবার খেলে। মোট কয়টি ম্যাচ?", options: ["100", "90", "45"], explanation: "জোড়ার সংখ্যা 10 × 9 / 2 = 45। 2 দিয়ে ভাগ করলে A বনাম B দুবার গোনা হয় না।" }
+        ],
+        exercise: {
+            title: "একটি tournament ও পালার তালিকা",
+            detail: "C++-এ লিখুন।\n\nধাপ ১ — প্রতিটি দল অন্য সব দলের সঙ্গে একবার খেলে এমন tournament-এর জন্য long long matches(int teams) লিখুন। পরীক্ষা: 0 (0), 1 (0), 5 (10) ও 10 (45)।\nধাপ ২ — প্রতিটি জোড়া গোনে এমন দুটি nested loop দিয়ে উত্তর যাচাই করুন। 0 থেকে 50 দল পর্যন্ত দুটি উত্তর মিলিয়ে দেখুন।\nধাপ ৩ — পাঁচ বন্ধু পালা করে রান্না করে। cookOnDay(day) লিখুন, যেখানে day 0 হলো বন্ধু 0। আগের দিনের জন্যও কাজ করতে হবে: day 7 হলো বন্ধু 2 এবং day -1 হলো বন্ধু 4।\nধাপ ৪ — bracket-এর আগে \"not\" না রেখে !(isAdmin || (isOwner && !isLocked)) আবার লিখুন এবং loop দিয়ে 8টি অবস্থাই মিলিয়ে দেখুন।",
+            proof: "আপনার C++ কোড, output ও সহজ করা শর্তটি পেস্ট করুন।"
+        }
+    },
+    sql_transactions: {
+        title: "Subquery ও transaction",
+        objectives: ["একটি query-র ভেতরে আরেকটি query দিয়ে row-কে হিসাব করা মানের সঙ্গে তুলনা করতে পারবেন।", "সম্পর্কিত পরিবর্তন একসঙ্গে রাখতে transaction ব্যবহার করতে এবং সহজ ভাষায় ACID ব্যাখ্যা করতে পারবেন।"],
+        blocks: [
+            { title: "Query-র ভেতরে query", text: "Subquery হলো একটি SELECT-এর ভেতরে আরেকটি SELECT। Database ভেতরের query-র ফল বের করে বাইরেরটিতে ব্যবহার করে। একটি row-কে যখন অনেক row থেকে হিসাব করা কিছুর সঙ্গে তুলনা করতে হয় তখন এটি লাগে, কারণ WHERE সরাসরি AVG বা MAX ব্যবহার করতে পারে না। দ্বিতীয় সর্বোচ্চ মান বের করা একটি জনপ্রিয় অনুশীলনের প্রশ্ন। আলাদা নম্বর একটিই থাকলে এই query NULL দেয়।" },
+            { title: "সব, না হলে কিছুই না", text: "টাকা পাঠাতে দুটি update লাগে। মাঝখানে system থেমে গেলে 500 টাকা হারিয়ে যায়। Transaction দুটিকে এক একক বানায়: COMMIT সবগুলো সংরক্ষণ করে, আর ROLLBACK সবগুলো বাতিল করে। প্রতিটি UPDATE-এর পর আপনার প্রোগ্রামের দেখা উচিত সত্যিই একটি row বদলেছে কি না, কারণ যে account নেই তার নম্বর দিলে কোনো error ছাড়াই শূন্যটি row বদলায়।" },
+            { title: "ACID, আর একসঙ্গে দুজন ব্যবহারকারী", text: "ACID interview-র একটি সাধারণ বিষয়, তাই প্রতিটি অক্ষরের জন্য একটি সহজ বাক্য শিখুন। Isolation-এর কয়েকটি স্তর আছে: শক্ত স্তর বেশি সমস্যা ঠেকায়, কিন্তু transaction-কে অপেক্ষা করাতে বা আবার চেষ্টা করাতে পারে। পরিচিত একটি ভুল হলো কত আসন আছে তা পড়া, প্রোগ্রামে সিদ্ধান্ত নেওয়া, তারপর পরে লেখা; এতে দুজন শেষ আসনটি কিনে ফেলতে পারে। শর্তসহ একটিমাত্র UPDATE এটি ঠেকায়।" }
+        ],
+        mistakes: ["WHERE marks > AVG(marks) লেখা। Aggregate থাকতে হবে subquery বা HAVING-এ।", "কারও click-এর অপেক্ষায় transaction খোলা রাখা, যা অন্য ব্যবহারকারীদের আটকাতে পারে।", "সুরক্ষা ছাড়া মান পড়া, প্রোগ্রামে বদলানো এবং আবার লেখা।"],
+        takeaways: ["অনেক row থেকে হিসাব করা মানের সঙ্গে একটি row তুলনা করতে subquery ব্যবহার করুন।", "যে পরিবর্তনগুলো একসঙ্গে হওয়া দরকার, সেগুলো এক transaction-এ রাখুন।"],
+        questions: [
+            { prompt: "দুটি update-এর প্রথমটির পর, COMMIT-এর আগে system crash করল। Database কী রাখে?", options: ["শুধু প্রথম update", "কোনো update-ই নয়", "দুটি update-ই"], explanation: "Atomicity মানে সব, না হলে কিছুই না। COMMIT না হলে প্রথম পরিবর্তনও ফিরিয়ে নেওয়া হয়।" },
+            { prompt: "দুজন একই মুহূর্তে শেষ আসনটি কিনছেন। কোন পদ্ধতি সবচেয়ে নিরাপদ?", options: ["WHERE left_count > 0 সহ একটি UPDATE, তারপর row বদলেছে কি না দেখা", "SELECT দিয়ে সংখ্যা পড়া, এক সেকেন্ড পরে UPDATE করা", "দুজনকেই পাতা refresh করতে বলা"], explanation: "যাচাই ও পরিবর্তন একসঙ্গে হয়, তাই দুটির মধ্যে একটি update-ই row বদলাতে পারে।" }
+        ],
+        exercise: {
+            title: "ফলাফল খুঁজুন ও নিরাপদে টাকা পাঠান",
+            detail: "SQLite, PostgreSQL বা যেকোনো online SQL editor ব্যবহার করুন।\n\nধাপ ১ — results(name, marks) বানান: Rahim 60, Karim 80, Nila 90 ও Tania 50। গড়ের বেশি পাওয়া সবাইকে খুঁজুন। গড় 70, তাই উত্তর Karim ও Nila।\nধাপ ২ — দ্বিতীয় সর্বোচ্চ নম্বর (80) বের করুন। 90 পাওয়া আরেকজন যোগ করে দেখুন উত্তর এখনো 80 কি না।\nধাপ ৩ — CHECK (balance >= 0) নিয়মসহ accounts(id, balance) বানান এবং দুটি account-এ 1000 ও 200 টাকা দিন। Transaction-এর ভেতরে 500 পাঠান এবং মোট এখনো 1200 কি না দেখুন।\nধাপ ৪ — একটি transaction শুরু করে 5000 পাঠানোর চেষ্টা করুন এবং নিয়মটি কীভাবে থামায় দেখুন। ROLLBACK চালিয়ে দেখুন কোনো balance বদলায়নি।",
+            proof: "আপনার SQL, প্রতিটি ধাপের ফল এবং ACID-এর প্রতিটি অক্ষরের জন্য এক বাক্য পেস্ট করুন।"
+        }
+    },
+    net_transport: {
+        title: "TCP, UDP ও network-এর স্তর",
+        objectives: ["প্রতিদিনের একটি উদাহরণ দিয়ে network-এর চারটি মূল স্তর ব্যাখ্যা করতে পারবেন।", "কারণসহ TCP ও UDP-র মধ্যে বেছে নিতে পারবেন।"],
+        blocks: [
+            { title: "স্তর: প্রতিটির একটিই কাজ", text: "চিঠি পাঠানোর কথা ভাবুন। আপনি বার্তা লেখেন (application), সাধারণ না রেজিস্টার্ড ডাক তা বাছেন (transport), ঠিকানা লেখেন (internet), আর গাড়ি সেটি পরের অফিসে নেয় (link)। প্রতিটি স্তর নিচের স্তরকে ব্যবহার করে, তার খুঁটিনাটি না জেনেই। তাই একই web page Wi-Fi বা তার, দুটিতেই চলে। IP address কম্পিউটারটি খুঁজে দেয়, আর port number তার ভেতরের সঠিক প্রোগ্রামটি।" },
+            { title: "TCP ও UDP", text: "TCP শুরু হয় তিন ধাপের handshake দিয়ে: SYN, SYN-ACK, ACK। তারপর এটি data-তে নম্বর দেয়, হারানো অংশ আবার চায় এবং network ব্যস্ত হলে গতি কমায়। UDP শুধু আলাদা আলাদা packet পাঠায়, তাই এটি সহজ ও দ্রুত, কিন্তু কিছু packet হারাতে বা ক্রম ভেঙে পৌঁছাতে পারে। HTTP-র সবচেয়ে নতুন সংস্করণ HTTP/3 চলে QUIC-এর ওপর, যা UDP-র ওপরে নিজে নির্ভরযোগ্যতা যোগ করে।" },
+            { title: "সংযোগ কোথায় ব্যর্থ হচ্ছে খুঁজুন", text: "কোনো site না খুললে অনুমান না করে একবারে একটি স্তর পরীক্ষা করুন। nslookup ব্যর্থ হলে সমস্যা নামে বা DNS-এ। নাম ঠিক আছে কিন্তু curl সময় পেরিয়ে থেমে গেলে network, firewall বা বন্ধ server দেখুন। curl যদি 500-এর মতো status code দেখায়, network ঠিক আছে, সমস্যা application-এ। শুধু ping ব্যর্থ হলে তেমন কিছু প্রমাণ হয় না, কারণ অনেক server এর উত্তর দেয় না।" }
+        ],
+        mistakes: ["UDP সবসময় দ্রুত বলা। এতে অপেক্ষা কম, কিন্তু হারানো data application-কেই সামলাতে হয়।", "ping ব্যর্থ মানেই website বন্ধ ভাবা।", "IP address (কোন কম্পিউটার) আর port (কোন প্রোগ্রাম) গুলিয়ে ফেলা।"],
+        takeaways: ["যে data পুরো ও ক্রমানুসারে পৌঁছাতে হবে তার জন্য TCP। যেখানে দেরি হওয়া হারানোর চেয়ে খারাপ সেখানে UDP।", "আগে নাম, তারপর সংযোগ, তারপর application দেখুন।"],
+        questions: [
+            { prompt: "সরাসরি voice call-এ প্রায়ই UDP ব্যবহার হয় কেন?", options: ["UDP কণ্ঠ encrypt করে", "UDP কখনো packet হারায় না", "দেরিতে আসা শব্দ হারানো শব্দের চেয়ে খারাপ"], explanation: "হারানো শব্দ আবার আসার অপেক্ষা করলে কথায় ফাঁক তৈরি হতো, তাই call চলতেই থাকে।" },
+            { prompt: "nslookup একটি IP address দিল, আর curl দেখাল status 500। সমস্যা কোথায়?", options: ["DNS-এ", "Server-এর application-এ", "আপনার Wi-Fi-তে"], explanation: "নাম পাওয়া গেছে এবং server উত্তর দিয়েছে, তাই network ঠিক আছে। 5xx code মানে application ব্যর্থ হয়েছে।" }
+        ],
+        exercise: {
+            title: "একটি website-কে স্তরে স্তরে অনুসরণ করুন",
+            detail: "Windows-এ Command Prompt, অথবা macOS বা Linux-এ terminal ব্যবহার করুন। পছন্দের একটি public website বাছুন।\n\nধাপ ১ — তার নাম দিয়ে nslookup চালান এবং একটি IP address লিখে রাখুন।\nধাপ ২ — tracert (Windows) বা traceroute (macOS বা Linux; Linux-এ install করতে হতে পারে) চালিয়ে কয়টি hop তা গুনুন। তারকা চিহ্নের লাইন মানে সেই router উত্তর দেয়নি।\nধাপ ৩ — https address দিয়ে curl -I চালান এবং status code লিখুন। তারপর https://no-such-site.invalid-এর মতো ভুল নাম দিয়ে error কীভাবে আলাদা তা লিখুন।\nধাপ ৪ — ফাইল download, সরাসরি video call ও ব্যাংকের payment-এর জন্য TCP না UDP তা বাছুন এবং একটি করে কারণ দিন।",
+            proof: "আপনার command, প্রতিটি output-এর ছোট অংশ এবং কারণসহ তিনটি পছন্দ পেস্ট করুন।"
+        }
+    },
+    web_basics: {
+        title: "Web page-এর ভিত্তি: HTML, CSS ও JavaScript",
+        objectives: ["স্পষ্ট গঠন, ফোনে মানানসই layout ও একটি interactive অংশসহ ছোট পাতা বানাতে পারবেন।", "কোন কাজ HTML-এর, কোনটি CSS-এর আর কোনটি JavaScript-এর তা বলতে পারবেন।"],
+        blocks: [
+            { title: "HTML পাতাকে অর্থ দেয়", text: "HTML বলে প্রতিটি অংশ কী: শিরোনাম, form, বোতাম, তালিকা। দেখতে কেমন তা দিয়ে নয়, অর্থ দিয়ে tag বাছুন। আসল button keyboard ও screen reader দিয়ে কাজ করে, রঙিন div করে না। প্রতিটি input-এর একটি label দরকার। viewport লাইনটির কারণে ফোন চওড়া পাতা ছোট না করে নিজের আসল প্রস্থ ব্যবহার করে।" },
+            { title: "CSS দেখতে কেমন হবে তা ঠিক করে", text: "CSS element বেছে তাদের চেহারা দেয়। আগে ছোট পর্দার জন্য লিখুন, তারপর @media দিয়ে চওড়া পর্দার নিয়ম যোগ করুন। Grid ও flexbox জিনিসগুলোকে সারি ও কলামে সাজায়, তাই নির্দিষ্ট অবস্থান লিখে দিতে হয় না। পাঠকের লেখার আকারের সঙ্গে যা বড় হওয়া উচিত তার জন্য rem ব্যবহার করুন। পাতাটি প্রায় 360 pixel প্রস্থে পরীক্ষা করুন, কারণ অনেকে ফোনে খুলবেন।" },
+            { title: "JavaScript ব্যবহারকারীর কাজে সাড়া দেয়", text: "JavaScript click বা form জমা দেওয়ার মতো event-এর অপেক্ষা করে, তারপর পাতা বদলায়। কোডটি body শেষ হওয়ার ঠিক আগে একটি script tag-এ রাখুন। ব্যবহারকারীর লেখা দেখাতে textContent ব্যবহার করুন। সেই লেখা innerHTML-এ দিলে browser তা কোড ভেবে চালাতে পারে, আর এতে cross-site scripting নামের নিরাপত্তার ফাঁক তৈরি হয়। React-এর মতো framework পরে আসে এবং এই ধারণাগুলোর ওপরই তৈরি।" }
+        ],
+        mistakes: ["আসল button-এর জায়গায় click দেওয়া div ব্যবহার করা।", "শুধু চওড়া পর্দার জন্য নকশা করা এবং ফোন ভুলে যাওয়া।", "ব্যবহারকারীর লেখা innerHTML-এ বসানো।"],
+        takeaways: ["HTML হলো গঠন, CSS চেহারা, JavaScript আচরণ।", "ফোনের layout, প্রতিটি input-এর label ও আসল button দিয়ে শুরু করুন।"],
+        questions: [
+            { prompt: "\"Topic যোগ করুন\"-এর মতো কাজের জন্য কোন element সবচেয়ে ভালো?", options: ["<button>", "<div class=\"button\">", "<h2>"], explanation: "Button এমনিতেই keyboard ও screen reader দিয়ে কাজ করে। Div দিয়ে একই কাজ করাতে বাড়তি পরিশ্রম লাগে।" },
+            { prompt: "ব্যবহারকারী topic হিসেবে <b>hi</b> লিখলেন। textContent কী দেখাবে?", options: ["মোটা অক্ষরে hi", "কিছুই না", "ঠিক <b>hi</b> অক্ষরগুলোই"], explanation: "textContent মানটিকে সাধারণ লেখা ধরে, তাই tag দেখা যায়, কখনো চলে না।" }
+        ],
+        exercise: {
+            title: "পড়ার পরিকল্পনার পাতা বানান",
+            detail: "plan.html নামে একটি ফাইল বানিয়ে browser-এ খুলুন।\n\nধাপ ১ — এই lesson-এর তিনটি অংশ জুড়ুন: CSS একটি style tag-এ, JavaScript একটি script tag-এ। topic যোগ করা যায় কি না দেখুন।\nধাপ ২ — প্রতিটি topic-এ একটি Remove বোতাম যোগ করুন। এটি Tab ও Enter key দিয়েও কাজ করতে হবে।\nধাপ ৩ — কয়টি topic আছে দেখান এবং প্রতি পরিবর্তনের পর সংখ্যাটি হালনাগাদ করুন। তালিকা খালি হলে একটি সহজ বার্তা দেখান।\nধাপ ৪ — Browser-এর developer tools-এ 360 pixel প্রস্থে পাতাটি দেখুন। পাশে scroll করতে হওয়া উচিত নয়।",
+            proof: "আপনার কোড পেস্ট করুন এবং keyboard দিয়ে ও 360 pixel-এ কী পরীক্ষা করেছেন তা লিখুন।"
+        }
+    },
+    web_react: {
+        title: "React-এর ভিত্তি: component, state ও data",
+        objectives: ["পাতাকে component-এ ভাগ করতে এবং props দিয়ে data পাঠাতে পারবেন।", "বদলায় এমন data-র জন্য state ব্যবহার করতে এবং API থেকে data আনার সময় loading ও error বার্তা দেখাতে পারবেন।"],
+        blocks: [
+            { title: "Component ও props", text: "React component হলো একটি JavaScript function, যা পাতায় কী দেখাবে তা ফেরত দেয়। Props হলো তার input, function-এর parameter-এর মতো, আর component এগুলো বদলাতে পারে না। HTML-এর মতো এই লেখাকে JSX বলে। তালিকা দেখানোর সময় প্রতিটি item-কে id-র মতো একটি অপরিবর্তনীয় key দিন, যাতে পরিবর্তনের পর কোনটি কোন item তা React বোঝে।" },
+            { title: "State: যে data বদলায়", text: "State হলো component-এর স্মৃতি। setCount call করলে React component-টি আবার চালায় এবং পাতার যে অংশ বদলেছে তা হালনাগাদ করে। বর্তমান state-এ পাতা কেমন দেখাবে তা আপনি বলেন, হালনাগাদের কাজ React করে। State সরাসরি বদলাবেন না: তালিকার জন্য নতুন তালিকা বানান, যেমন [...items, newItem]। যে parent-এর দরকার, তার সবচেয়ে কাছেরটিতে state রাখুন।" },
+            { title: "API-র data-র তিনটি অবস্থা", text: "প্রতিটি request-এর অন্তত তিনটি ফলের জন্য নকশা দরকার: এখনো আসছে, ব্যর্থ হয়েছে, এবং এসে গেছে। নতুনরা প্রায়ই শুধু শেষেরটি বানান। লক্ষ করুন, fetch 404 বা 500-কে error ধরে না, তাই কোড res.ok দেখে। useEffect-এর শেষে খালি তালিকার মানে, component প্রথম দেখা দেওয়ার পর এটি চলে। বড় app-এ প্রায়ই data library ব্যবহার হয়, কিন্তু এই তিন অবস্থা একই থাকে।" }
+        ],
+        mistakes: ["সরাসরি state বদলানো, যেমন items.push(x), ফলে পাতা হালনাগাদ হয় না।", "Item যোগ, বাদ বা সাজানো গেলেও তালিকার অবস্থানকে key হিসেবে ব্যবহার করা।", "Data আসার সময় বা request ব্যর্থ হলে কিছুই না দেখানো।"],
+        takeaways: ["Props আসে parent থেকে। State component-এর নিজের স্মৃতি।", "প্রতিটি request-এর জন্য loading, error ও শেষ হওয়া, তিনটি রূপই নকশা করুন।"],
+        questions: [
+            { prompt: "items.push(newItem) call করলেন, কিন্তু পর্দা বদলাল না। কেন?", options: ["State setter-এ একটি নতুন তালিকা দিতে হয়", "push শুধু সংখ্যায় কাজ করে", "Component-এ props বেশি"], explanation: "তালিকাটি একই object, তাই React পরিবর্তনের কথা জানে না। setItems([...items, newItem]) call করুন।" },
+            { prompt: "Server status 500 দিল। fetch নিজে কী করে?", options: ["তিনবার আবার চেষ্টা করে", "ok-এর মান false এমন response ফেরত দেয়", "পাতায় error দেখায়"], explanation: "Network সমস্যার মতো কারণে কোনো response না এলে তবেই fetch ব্যর্থ হয়। আপনার কোডকে res.ok দেখতে হবে।" }
+        ],
+        exercise: {
+            title: "খোঁজা যায় এমন কোর্স তালিকা বানান",
+            detail: "Node.js লাগবে। npm create vite@latest course-list -- --template react দিয়ে project বানান, তারপর যে নির্দেশনা দেখায় তা অনুসরণ করুন।\n\nধাপ ১ — CourseCard ও CourseList বানিয়ে একটি array থেকে পাঁচটি কোর্স দেখান।\nধাপ ২ — একটি search box যোগ করুন। তার লেখা state-এ রাখুন এবং শুধু মিল থাকা কোর্স দেখান। বাছাই করা তালিকা state-এ রাখবেন না, কারণ সেটি হিসাব করেই পাওয়া যায়।\nধাপ ৩ — পাঁচটি কোর্স public/courses.json-এ রেখে fetch('/courses.json') দিয়ে আনুন। loading ও error-এর রূপ যোগ করুন।\nধাপ ৪ — fetch-এর ফাইলের নাম বদলে ভুল নাম দিন। আপনার error বার্তা দেখা যায় কি না দেখুন এবং কেন তা ব্যাখ্যা করুন। মনে রাখুন: ভুল path-এ Vite-এর development server একটি HTML পাতা দিতে পারে, তাই JSON পড়া ব্যর্থ হয়।",
+            proof: "আপনার component পেস্ট করুন এবং loading, error, শেষ হওয়া ও খালি search-এ কী দেখেছেন তা লিখুন।"
+        }
+    },
+    rest_auth_testing: {
+        title: "Login, অনুমতি ও API test",
+        objectives: ["Password নিরাপদে রাখতে এবং login session কীভাবে কাজ করে ব্যাখ্যা করতে পারবেন।", "ব্যবহারকারী কে এবং কী করতে পারেন তা যাচাই করতে ও স্বয়ংক্রিয় test দিয়ে প্রমাণ করতে পারবেন।"],
+        blocks: [
+            { title: "Password নিজে কখনো জমা রাখবেন না", text: "Database ফাঁস হলে সাধারণ লেখায় রাখা password প্রতিটি ব্যবহারকারীর ক্ষতি করে। তার বদলে hash রাখুন: একমুখী ফল, যা থেকে password ফেরানো যায় না। Password-এর জন্য তৈরি ধীর function ব্যবহার করুন, যেমন scrypt, bcrypt বা Argon2; শুধু SHA-256-এর মতো দ্রুতটি নয়। Salt প্রতি ব্যবহারকারীর জন্য আলাদা ও random, তাই দুজনের একই password হলেও hash আলাদা হয়। আসল project-এ ভালোভাবে পরীক্ষিত library বা login service ব্যবহার করুন।" },
+            { title: "প্রতিটি request-এ দুটি প্রশ্ন", text: "Authentication জিজ্ঞেস করে আপনি কে। Authorization জিজ্ঞেস করে আপনি কী করতে পারেন। দুটিই server-এ, প্রতিটি request-এ লাগে। HttpOnly থাকলে পাতার script cookie পড়তে পারে না, আর Secure থাকলে এটি শুধু HTTPS-এ যায়। কিছু system session id-র বদলে JWT-র মতো স্বাক্ষর করা token ব্যবহার করে; token সময়ের আগে বাতিল করা কঠিন। সবচেয়ে সাধারণ ফাঁক হলো দ্বিতীয় প্রশ্নটি ভুলে যাওয়া: login করা ব্যবহারকারী URL-এর id বদলে অন্যের order দেখে ফেলেন।" },
+            { title: "নিয়মগুলো test দিয়ে যাচাই করুন", text: "Unit test একটি ছোট অংশ দেখে, যেমন এখানে। Integration test API চালু করে আসল request পাঠায় এবং status code দেখে। প্রতিটি সুরক্ষিত endpoint-এ অন্তত চারটি অবস্থা পরীক্ষা করুন: login নেই (401), অন্যের data (403 বা 404), ভুল input (400), এবং স্বাভাবিক অবস্থা। নিরাপত্তার নিয়ম পরে ভুল করে সহজেই ভেঙে যায়, তাই সেগুলো স্বয়ংক্রিয় test-এ রাখাই সবচেয়ে ভালো।" }
+        ],
+        mistakes: ["সাধারণ লেখায়, অথবা salt ছাড়া দ্রুত hash দিয়ে password রাখা।", "ব্যবহারকারী login করেছেন কি না দেখা, কিন্তু data তাঁর কি না তা না দেখা।", "পাতায় বোতাম লুকিয়ে ভাবা যে API সুরক্ষিত হয়েছে।"],
+        takeaways: ["Salt-সহ ধীর hash রাখুন, password কখনো নয়।", "Server-এ প্রতিবার দুটি প্রশ্ন করুন: আপনি কে, আর আপনার কি এই কাজের অনুমতি আছে?"],
+        questions: [
+            { prompt: "Karim login করে /orders/91 খুললেন, যা Nila-র। Server-এর কী করা উচিত?", options: ["দেখানো, কারণ Karim login করেছেন", "403 বা 404 দিয়ে ফিরিয়ে দেওয়া", "Karim-কে আবার login করতে বলা"], explanation: "Karim কে তা জানা আছে, কিন্তু এই order দেখার অনুমতি তাঁর নেই। Order-টি কার, server-কে তা দেখতে হবে।" },
+            { prompt: "প্রতি ব্যবহারকারীর জন্য আলাদা salt কেন?", options: ["Login পাতা দ্রুত খোলে", "Server পরে password পড়তে পারে", "একই password-এ আলাদা hash হয়, তাই আগে বানানো hash-এর তালিকা আক্রমণকারীর কাজে আসে না"], explanation: "আক্রমণকারীকে প্রতিটি ব্যবহারকারীর জন্য আলাদা করে চেষ্টা করতে হয়। Salt নিজে গোপন রাখা জরুরি নয়।" }
+        ],
+        exercise: {
+            title: "Password-এর কোড পরীক্ষা করুন",
+            detail: "Node.js লাগবে।\n\nধাপ ১ — এই lesson-এর দুটি ফাইল রেখে node --test চালান। দুটি test-ই pass করতে হবে।\nধাপ ২ — খালি password-এর জন্য test যোগ করুন এবং কী হওয়া উচিত ঠিক করুন। 8 অক্ষরের ছোট password না নেওয়ার জন্য hashPassword বদলান, তারপর যে test-এ ছোট password আছে তা ঠিক করুন।\nধাপ ৩ — ইচ্ছা করে checkPassword ভেঙে সবসময় true ফেরত দিন। কোনো test ব্যর্থ হয় কি না দেখুন, তারপর ঠিক করুন।\nধাপ ৪ — GET /orders/{id}-এর জন্য চারটি অবস্থার ছক লিখুন: login নেই, অন্যের order, অচেনা id ও নিজের order। প্রতিটির প্রত্যাশিত status code দিন।",
+            proof: "আপনার কোড, node --test-এর output ও ছকটি পেস্ট করুন।"
+        }
+    },
+    security_basics: {
+        title: "প্রতিটি developer-এর জন্য web security-র ভিত্তি",
+        objectives: ["তিনটি সাধারণ ফাঁক চিনতে পারবেন: injection, cross-site scripting ও broken access control।", "Web app প্রকাশের আগে একটি ছোট checklist ব্যবহার করতে পারবেন।"],
+        blocks: [
+            { title: "Data যেন কখনো কোড না হয়", text: "অনেক আক্রমণের কৌশল একটিই: ব্যবহারকারীর লেখা command-এর সঙ্গে মিশে যায়, আর কম্পিউটার তা চালায়। কেউ email-এর ঘরে ' OR '1'='1 লিখলে খারাপ query সব ব্যবহারকারীকে ফেরত দেয়। Parameter দিলে একই লেখা শুধু একটি অদ্ভুত email। Web page-এ অনিরাপদ লেখা অন্যের browser-এ script চালাতে পারে। Data ও কোড আলাদা রাখুন, আর নিজের পাতা থেকে এলেও প্রতিটি input-কে অবিশ্বস্ত ধরুন।" },
+            { title: "Broken access control", text: "Web application-এর সবচেয়ে গুরুত্বপূর্ণ ঝুঁকির প্রকাশিত তালিকা OWASP Top 10-এর ২০২৫ সংস্করণে broken access control এক নম্বরে। এর মানে ব্যবহারকারী এমন কিছু দেখতে বা বদলাতে পারেন যা তাঁর নয়, প্রায়ই শুধু address-এর একটি সংখ্যা বদলে। Link লুকিয়ে লাভ নেই। Server-কে প্রতিবার মালিকানা বা role দেখতে হবে, আর নিরাপদ নিয়ম হলো সন্দেহ থাকলে ফিরিয়ে দেওয়া।" },
+            { title: "Secret, হালনাগাদ ও ছোট checklist", text: "Public repository-তে key দিলে স্বয়ংক্রিয় scanner তা দ্রুত খুঁজে পেতে পারে। এমন হলে আগে key-টি বাতিল করে নতুন বানান, কারণ ফাইল মুছলেও Git history থেকে তা যায় না। Secret রাখুন environment variable বা secret manager-এ। আপনার app-এ অন্যদের কোডও আছে, তাই library নিয়মিত হালনাগাদ করুন। আক্রমণের অনুশীলন শুধু প্রশিক্ষণের site-এ, বা যেখানে স্পষ্ট অনুমতি আছে সেখানে করুন।" }
+        ],
+        mistakes: ["শুধু browser-এ input যাচাই করা, অথচ যে কেউ সরাসরি API call করতে পারেন।", "ফাঁস হওয়া key বাতিল না করে শুধু কোড থেকে মুছে ফেলা।", "অনুমতি ছাড়া আসল website-এ আক্রমণ পরীক্ষা করা, যা বেআইনি হতে পারে।"],
+        takeaways: ["Data-কে কোড থেকে আলাদা রাখুন: query parameter ও textContent ব্যবহার করুন।", "প্রতিটি record-এর অনুমতি server-এ দেখুন, আর সন্দেহ হলে ফিরিয়ে দিন।"],
+        questions: [
+            { prompt: "দুই মিনিট আগে আপনি একটি API key public repository-তে push করেছেন। আগে কী করবেন?", options: ["Key বাতিল করে নতুন বানাবেন", "ফাইল মুছে আবার commit করবেন", "Repository private করে একই key রাখবেন"], explanation: "Key-টি হয়তো ইতিমধ্যে কপি হয়ে গেছে, আর Git history-তেও থাকে। শুধু বাতিল করলেই এটি অকেজো হয়।" },
+            { prompt: "SQL injection ঠেকানোর সবচেয়ে ভালো উপায় কী?", options: ["Input থেকে SELECT শব্দটি মুছে ফেলা", "Search box লুকানো", "Query parameter, যাতে input সবসময় data হিসেবে ধরা হয়"], explanation: "নিষিদ্ধ শব্দের তালিকা ফাঁকি দেওয়া যায়, আর তা স্বাভাবিক লেখাও আটকায়। Parameter input-কে command থেকে আলাদা রাখে।" }
+        ],
+        exercise: {
+            title: "ছোট একটি app-এর ফাঁক খুঁজুন",
+            detail: "এই server-এর কোড পড়ুন। এতে অন্তত চারটি সমস্যা আছে।\n\nconst API_KEY = 'sk-live-12345';\napp.get('/invoice', async (req, res) => {\n  try {\n    const row = await db.query(\"SELECT * FROM invoices WHERE id = \" + req.query.id);\n    res.send('<h1>Invoice for ' + row.customerName + '</h1>');\n  } catch (e) { res.status(500).send(e.stack); }\n});\n\nধাপ ১ — অন্তত চারটি সমস্যা লিখুন এবং প্রতিটির নাম দিন: injection, cross-site scripting, broken access control, ফাঁস হওয়া secret, অথবা বেশি তথ্য দেখানো error।\nধাপ ২ — প্রতিটি সমস্যায় আক্রমণকারী কী করতে পারে তা এক বাক্যে লিখুন।\nধাপ ৩ — query parameter, মালিকানা যাচাই, নিরাপদ output ও সহজ error বার্তা দিয়ে কোডটি আবার লিখুন।\nধাপ ৪ — এই সমস্যাগুলো ধরতে পারত এমন তিনটি test লিখুন।",
+            proof: "আপনার তালিকা, নিরাপদ কোড ও তিনটি test পেস্ট করুন।"
+        }
+    },
+    os_scheduling: {
+        title: "Scheduling, paging ও ফাইল",
+        objectives: ["Operating system কীভাবে processor ভাগ করে তার তিনটি উপায় তুলনা করতে পারবেন।", "Paging, page fault এবং disk-এ ফাইল কীভাবে খুঁজে পাওয়া যায় ব্যাখ্যা করতে পারবেন।"],
+        blocks: [
+            { title: "এরপর কে চলবে?", text: "Scheduler ঠিক করে কোন কাজ processor পাবে। আগে এলে আগে পাবে নিয়মটি সহজ, কিন্তু একটি লম্বা কাজ সবাইকে অপেক্ষা করায়। সব কাজ একসঙ্গে এলে সবচেয়ে ছোট কাজ আগে করলে গড় সময় সবচেয়ে কম হয়, তবে কাজ কত লম্বা তা সাধারণত জানা থাকে না, আর লম্বা কাজ চিরকাল অপেক্ষায় থাকতে পারে। Round robin প্রতিটি কাজকে পালা করে অল্প সময় দেয়। এর গড় খারাপ হতে পারে, কিন্তু প্রতিটি প্রোগ্রাম দ্রুত সাড়া দেয়, যা মানুষ অপেক্ষা করলে গুরুত্বপূর্ণ।" },
+            { title: "Paging: ছোট খণ্ডে memory", text: "System প্রোগ্রামের memory-কে নির্দিষ্ট আকারের page-এ ভাগ করে, প্রায়ই 4096 byte, আর আসল memory-কে একই আকারের frame-এ। কোন page কোন frame-এ আছে তা page table বলে। Page memory-তে না থাকলে processor page fault জানায়, আর system সেটি disk থেকে আনে, যা memory-র চেয়ে অনেক ধীর। কম্পিউটারের বেশিরভাগ সময় page আনা-নেওয়ায় গেলে মনে হয় সেটি আটকে গেছে। একে thrashing বলে।" },
+            { title: "ফাইল: নাম, inode ও block", text: "Linux ও macOS-এ folder হলো নাম ও inode নম্বরের তালিকা। Inode-এ ফাইলের তথ্য ও তার block কোথায় আছে তা থাকে, কিন্তু নাম থাকে না। তাই একই disk-এর ভেতরে বিশাল ফাইলের নামও মুহূর্তে বদলানো যায়। System নতুন লেখা কিছুক্ষণ memory-তেও রাখে, তাই বিদ্যুৎ গেলে data হারাতে পারে। Journaling file system ছোট একটি log রাখে, যাতে crash-এর পর file system ঠিক থাকে।" }
+        ],
+        mistakes: ["Round robin সবসময় সেরা গড় সময় দেয় বলা। এর শক্তি হলো দ্রুত সাড়া।", "Page fault মানেই ভুল ভাবা। বেশিরভাগই প্রোগ্রাম চালু হওয়ার স্বাভাবিক অংশ।", "write call শেষ হলেই ফাইল নিরাপদে disk-এ চলে গেছে ভাবা।"],
+        takeaways: ["Scheduling হলো গড় সময়, সমতা ও দ্রুত সাড়ার মধ্যে সমঝোতা।", "Address = page নম্বর ও offset। Page table page-কে frame-এ বদলায়।"],
+        questions: [
+            { prompt: "Page-এর আকার 4096 byte হলে address 5000-এর page ও offset কত?", options: ["Page 5, offset 0", "Page 1, offset 904", "Page 0, offset 5000"], explanation: "5000 / 4096 = 1, আর ভাগশেষ 5000 - 4096 = 904।" },
+            { prompt: "মানুষ সরাসরি ব্যবহার করে এমন প্রোগ্রামে round robin প্রচলিত কেন?", options: ["প্রতিটি প্রোগ্রাম শিগগির ছোট পালা পায়, তাই দ্রুত সাড়া দেয়", "এটি কখনো প্রোগ্রাম বদলায় না", "প্রতিটি কাজ কত লম্বা তা এর জানতে হয়"], explanation: "একটি প্রোগ্রামের অনেক কাজ থাকলেও ছোট পালা সব প্রোগ্রামকে সচল রাখে।" }
+        ],
+        exercise: {
+            title: "Round robin simulator লিখুন",
+            detail: "C++-এ লিখুন। সব কাজ 0 সময়ে আসে।\n\nধাপ ১ — নাম ও বাকি সময়সহ একটি struct Job বানান। A 5, B 2 ও C 3 একটি std::queue-তে রাখুন।\nধাপ ২ — loop-এ প্রথম কাজটি নিন, slice ও বাকি সময়ের মধ্যে যেটি ছোট তত সময় চালান, আর শেষ না হলে আবার queue-তে রাখুন।\nধাপ ৩ — slice 2 দিয়ে প্রতিটি কাজ শেষের সময় print করুন। B 4, C 9 ও A 10 পেতে হবে।\nধাপ ৪ — slice 1 ও slice 100 দিয়ে দেখুন। slice 100 কিসে পরিণত হয় এবং আসল কম্পিউটারে খুব ছোট slice-ও কেন খারাপ তা comment-এ লিখুন।",
+            proof: "আপনার C++ কোড, তিনটি slice-এর output ও comment পেস্ট করুন।"
+        }
+    },
+    design_solid: {
+        title: "SOLID নীতি ও দরকারি design pattern",
+        objectives: ["প্রতিটি SOLID নীতি এক বাক্যে সহজ করে বলতে পারবেন।", "পুরোনো কোড না বদলে নতুন আচরণ যোগ করতে strategy pattern ব্যবহার করতে পারবেন।"],
+        blocks: [
+            { title: "সহজ কথায় SOLID", text: "SOLID হলো পাঁচটি ধারণা, যা প্রোগ্রাম বদলানো সহজ রাখে। S: একটি class বদলানোর কারণ একটিই হবে। O: চালু কোড না বদলে নতুন আচরণ যোগ করা যাবে। L: parent যেখানে চলে, child-ও সেখানে চলবে। I: একটি বিশাল interface-এর বদলে কয়েকটি ছোট interface। D: নির্দিষ্ট class নয়, interface-এর ওপর নির্ভর করা। এগুলো পরামর্শ, আইন নয়। ছোট script-এ পাঁচটি interface লাগে না। যে সমস্যা একটি নীতি সমাধান করে, সেটি টের পেলেই তা ব্যবহার করুন।" },
+            { title: "Strategy: আচরণ বাইরে থেকে বাছুন", text: "Checkout জানে না তার কাছে কোন নিয়ম আছে। সে শুধু জানে নিয়মটি fee হিসাব করতে পারে। নতুন নিয়ম মানে নতুন class, Checkout বদলায় না: এখানে open/closed ও dependency inversion একসঙ্গে কাজ করছে। Test-ও সহজ হয়, কারণ একটি সহজ নকল নিয়ম দেওয়া যায়। কয়েক রকম আচরণের মধ্যে বাছতে লম্বা if-এর সারি দেখলে strategy pattern কাজে লাগতে পারে।" },
+            { title: "Pattern হলো পরিচিত সমাধানের নাম", text: "Design pattern হলো নামসহ একটি পরিচিত সমাধান, তাই টিমে কেউ \"এখানে observer দিন\" বললে সবাই বোঝে। Strategy একটি নিয়মের বদলে আরেকটি বসায়, factory ঠিক করে কোন object বানানো হবে, observer পরিবর্তনের খবর অনেককে জানায়, adapter পুরোনো interface-কে নতুনটির সঙ্গে মেলায়, আর decorator কোনো object-এর চারপাশে আচরণ যোগ করে। Interview-তে সংজ্ঞার চেয়ে নিজের project-এর ছোট উদাহরণের দাম বেশি। আগে সমস্যা দেখুন, সহজ রূপটি লিখুন, সত্যিকারের দরকার হলে বদলান।" }
+        ],
+        mistakes: ["একটিও উদাহরণ ছাড়া শুধু পাঁচটি নাম মুখস্থ বলা।", "একটিই রূপ থাকবে জেনেও প্রতিটি class-এর জন্য interface বানানো।", "Parent যে function-এর প্রতিশ্রুতি দেয়, child class-এ সেটি \"not supported\" error দেওয়া।"],
+        takeaways: ["প্রতিটি SOLID নীতি একটি প্রশ্নের উত্তর দেয়: পরের পরিবর্তনটি কত কঠিন হবে?", "সহজভাবে শুরু করুন, আর সত্যিকারের সমস্যা এলে pattern ব্যবহার করুন।"],
+        questions: [
+            { prompt: "প্রতিটি নতুন payment type যোগ করতে Checkout-এর লম্বা if-এর সারি বদলাতে হয়। কোন নীতিটি সবচেয়ে স্পষ্টভাবে ভাঙছে?", options: ["Open/closed", "Liskov substitution", "কোনোটিই নয়, লম্বা if-এর সারি সবসময় ঠিক"], explanation: "Checkout না বদলেই নতুন payment type নেওয়া যাওয়া উচিত। Strategy বা factory সাহায্য করতে পারে।" },
+            { prompt: "Bird-এ fly() আছে, আর Penguin, Bird থেকে inherit করে fly()-এ error দেয়। সমস্যা কী?", options: ["Penguin-এর interface বেশি", "যেখানে Bird দরকার তার সব জায়গায় Penguin ব্যবহার করা যায় না", "fly() private হওয়া উচিত"], explanation: "এটি Liskov substitution ভাঙে। সব পাখি ওড়ে না, তাই ওড়া Bird-এর প্রতিশ্রুতি হওয়া উচিত নয়।" }
+        ],
+        exercise: {
+            title: "Checkout না বদলে discount যোগ করুন",
+            detail: "এই lesson-এর কোড দিয়ে শুরু করুন এবং g++ -std=c++17 দিয়ে compile করুন।\n\nধাপ ১ — int apply(int taka) const সহ একটি Discount interface যোগ করুন। NoDiscount ও StudentDiscount (১০ শতাংশ ছাড়) বানান।\nধাপ ২ — Checkout-কে একটি delivery নিয়ম ও একটি discount নিতে দিন। আগে discount দিন, তারপর কমানো দাম দিয়ে delivery fee হিসাব করুন।\nধাপ ৩ — পরীক্ষা: student discount ও FreeOverLimit-সহ 1000 টাকা হবে 900 + 80 = 980। discount ছাড়া হবে 1000।\nধাপ ৪ — Checkout না বদলে FestivalDiscount (200 টাকা ছাড়, কখনো 0-এর নিচে নয়) যোগ করুন। কোন দুটি SOLID নীতি কাজটি সহজ করল তা comment-এ লিখুন।",
+            proof: "আপনার C++ কোড, পরীক্ষার output ও comment পেস্ট করুন।"
+        }
+    },
+    design_system: {
+        title: "System design-এর ভিত্তি: একটি URL shortener",
+        objectives: ["System design প্রশ্নে স্পষ্ট একটি ক্রম মানতে পারবেন: প্রয়োজন, সংখ্যা, data, নকশা, দুর্বল জায়গা।", "Cache, load balancer, replica বা queue কখন সাহায্য করে ব্যাখ্যা করতে পারবেন।"],
+        blocks: [
+            { title: "প্রয়োজন ও মোটামুটি সংখ্যা দিয়ে শুরু করুন", text: "আগেই বাক্স আঁকবেন না। System-কে কী করতে হবে ও তা কত বড় হবে জিজ্ঞেস করুন, তারপর মোটামুটি হিসাব করুন। এই সংখ্যাগুলো আমাদের নিজের উদাহরণ; interview-তে আপনার অনুমান বলে interviewer-এর সঙ্গে মিলিয়ে নিন। এগুলো একটি জরুরি কথা বলে: মানুষ link তৈরির চেয়ে প্রায় ১০০ গুণ বেশি খোলে, আর data সাধারণ একটি database-এই ধরে। তাই নকশায় পড়া দ্রুত হওয়া দরকার।" },
+            { title: "Data, API ও সহজ নকশা", text: "একটি random code বানিয়ে unique key-সহ রাখুন। Code আগে থেকে থাকলে আরেকটি চেষ্টা করুন। 302 redirect দিলে প্রতিটি visit গোনা যায়, কিন্তু 301 browser মনে রেখে পরের বার আপনার server এড়িয়ে যেতে পারে। App server নিজের memory-তে জরুরি কিছু রাখে না, তাই load balancer-এর পেছনে আরও server যোগ করা যায়। Cache জনপ্রিয় link তৈরি রাখে, তাই বেশিরভাগ খোলা database পর্যন্ত যায় না।" },
+            { title: "দুর্বল জায়গা খুঁজুন", text: "প্রতিটি উন্নতির একটি দাম আছে, আর interviewer সেটি শুনতে চান। Cache পুরোনো data দেখাতে পারে, তাই একটি তথ্য কতক্ষণ থাকবে ঠিক করুন। Replica মূল database-এর একটু পেছনে থাকতে পারে। Queue ব্যবহারকারীর request দ্রুত শেষ করে, কিন্তু কাজটি পরে শেষ হয়। সংখ্যা দরকার দেখালে তবেই নতুন অংশ যোগ করুন। এই উদাহরণে backup-সহ একটি database ও ছোট একটি cache ভালো শুরু।" }
+        ],
+        mistakes: ["কতজন ব্যবহার করবেন তা জিজ্ঞেস না করেই দশটি বাক্স আঁকা।", "সেকেন্ডে একটি request আসে এমন system-এ microservice, queue ও ভাগ করা database যোগ করা।", "একটি টুলের নাম বলা, কিন্তু তা কোন সমস্যা সমাধান করে ও দাম কী তা না বলা।"],
+        takeaways: ["ক্রম: প্রয়োজন, সংখ্যা, data ও API, সহজ নকশা, দুর্বল জায়গা।", "প্রতিটি নতুন অংশ একটি সমস্যা মেটায় এবং একটি নতুন দাম আনে।"],
+        questions: [
+            { prompt: "মানুষ link তৈরির চেয়ে ১০০ গুণ বেশি খোলে। আগে কোনটি সাহায্য করবে?", options: ["জনপ্রিয় link-এর জন্য cache", "Application-কে ১২টি service-এ ভাগ করা", "আরও লম্বা short code"], explanation: "পড়ার কাজটিই ভারী, আর একই জনপ্রিয় link বারবার পড়া হয়। Cache database ছাড়াই উত্তর দেয়।" },
+            { prompt: "Welcome email পাঠাতে ৪ সেকেন্ড লাগে, আর sign-up-এর সময় ব্যবহারকারী অপেক্ষা করেন। ভালো পরিবর্তন কোনটি?", options: ["ব্যবহারকারীকে ধৈর্য ধরতে বলা", "বড় database ব্যবহার করা", "Email-টি queue-তে রেখে worker দিয়ে পাঠানো"], explanation: "পাতার উত্তর পেতে email পাঠানো শেষ হওয়ার দরকার নেই। ব্যর্থ হলে worker আবার চেষ্টাও করতে পারে।" }
+        ],
+        exercise: {
+            title: "ডাক্তারের appointment system নকশা করুন",
+            detail: "রোগী খালি সময় দেখেন এবং একটি নেন। দুজন কখনো একই সময় পাবেন না।\n\nধাপ ১ — System-কে করতেই হবে এমন তিনটি কাজ এবং মালিককে করার মতো দুটি প্রশ্ন লিখুন।\nধাপ ২ — সংখ্যা ধরুন: 200 জন ডাক্তার, প্রত্যেকের দিনে 20টি appointment, আর প্রতিটি booking-এর জন্য 50 বার পাতা দেখা। দিনে কত booking ও কত বার পাতা দেখা, এবং সেকেন্ডে কত বার পাতা দেখা হয় হিসাব করুন।\nধাপ ৩ — মূল table ও চারটি API endpoint লিখুন। একই সময় দুবার booking ঠেকায় database-এর এমন নিয়মটি দেখান।\nধাপ ৪ — লেখার তীর দিয়ে সহজ নকশা আঁকুন। দুটি দুর্বল জায়গা, প্রতিটির একটি সমাধান ও তার দাম লিখুন।",
+            proof: "আপনার প্রয়োজন, সংখ্যা, table, endpoint, নকশা ও দুর্বল জায়গাগুলো পেস্ট করুন।"
+        }
+    },
+    delivery_docker_ci: {
+        title: "Docker ও continuous integration",
+        objectives: ["ছোট app-কে Docker image-এ ভরে container হিসেবে চালাতে পারবেন।", "প্রতিটি push ও pull request-এ GitHub দিয়ে test চালাতে পারবেন।"],
+        blocks: [
+            { title: "Image, container, Dockerfile", text: "Image হলো সংরক্ষিত package: আপনার app, তার library ও দরকারি ফাইল। Container হলো image-এর চলমান কপি, যা অন্য প্রোগ্রাম থেকে আলাদা থাকে। এটি host-এর kernel ভাগ করে, তাই পুরো virtual machine-এর চেয়ে অনেক দ্রুত চালু হয়। বাকি ফাইলের আগে package ফাইল কপি করুন: Docker শেষ হওয়া ধাপ আবার ব্যবহার করে, তাই library বদলালেই কেবল npm ci আবার চলে। USER node দিলে app administrator হিসেবে চলে না।" },
+            { title: "Container-এর পরিচিত চমক", text: "Container-এর ভেতরে 127.0.0.1 মানে container নিজে, আপনার কম্পিউটার নয়। পাতা না খোলার সবচেয়ে সাধারণ কারণ এটিই; app-কে 0.0.0.0-তে listen করান এবং -p দিন। Container ফেলে দিয়ে আবার চালু করার জন্যই তৈরি, তাই জরুরি data ভেতরে রাখবেন না; volume বা বাইরের database ব্যবহার করুন। .env ফাইল image-এ কপি করবেন না, কারণ image যার কাছে আছে সে তা পড়তে পারে। Container চালুর সময় secret দিন।" },
+            { title: "GitHub Actions দিয়ে continuous integration", text: "Continuous integration (CI) মানে প্রতিটি পরিবর্তন পরিষ্কার একটি কম্পিউটারে নিজে থেকেই build ও test হয়। Test ব্যর্থ হলে কেউ merge করার আগেই pull request-এ লাল চিহ্ন দেখা যায়। Continuous delivery পরের ধাপ যোগ করে: pass করা প্রতিটি version প্রকাশের জন্য তৈরি থাকে। এই ছোট ফাইলটি দিয়ে শুরু করুন। পরে Docker image build-এর ধাপ যোগ করতে পারেন, আর protected branch দিলে ব্যর্থ কাজ কেউ merge করতে পারবেন না।" }
+        ],
+        mistakes: ["Container-এর ভেতরে শুধু 127.0.0.1-এ listen করা।", ".env, node_modules বা .git image-এ কপি করা।", "কারণ ঠিক না করে CI-তে ব্যর্থ test-কে ঐচ্ছিক বানানো।"],
+        takeaways: ["Image হলো package, আর container তার চলমান কপি।", "CI সবার জন্য, প্রতিটি পরিবর্তনে, একই যাচাই চালায়।"],
+        questions: [
+            { prompt: "একটি container মুছে একই image থেকে নতুন একটি চালু করলেন। শুধু পুরোনো container-এর ভেতরে রাখা ফাইলের কী হবে?", options: ["নতুন container-এ চলে যাবে", "হারিয়ে যাবে", "Image-এর অংশ হয়ে যাবে"], explanation: "নতুন container আবার image থেকে শুরু হয়। স্থায়ী data volume বা database-এ রাখুন।" },
+            { prompt: "Dockerfile অন্য ফাইলের আগে package*.json কপি করে কেন?", options: ["Node.js বর্ণানুক্রমে ফাইল পড়ে", "এতে source code লুকানো থাকে", "শুধু আপনার কোড বদলালে Docker আগে install করা library আবার ব্যবহার করতে পারে"], explanation: "কোনো ধাপ যার ওপর নির্ভর করে তা না বদলানো পর্যন্ত Docker সেটি আবার ব্যবহার করে। এতে পরের build অনেক দ্রুত হয়।" }
+        ],
+        exercise: {
+            title: "আপনার API-কে package ও test করুন",
+            detail: "REST lesson-এর API বা যেকোনো ছোট app ব্যবহার করুন। GitHub account লাগবে। প্রথম দুটি ধাপে Docker লাগবে।\n\nধাপ ১ — npm init -y ও npm install চালান, যাতে package.json ও package-lock.json তৈরি হয়। Server-কে 0.0.0.0-তে listen করান। Dockerfile ও .dockerignore ফাইল যোগ করুন।\nধাপ ২ — Image build করে container চালান। নিজের কম্পিউটার থেকে curl দিয়ে দেখুন।\nধাপ ৩ — package.json-এ test script হিসেবে node --test দিন, একটি ছোট test লিখুন এবং workflow ফাইলটি যোগ করুন। Push করে Actions tab খুলুন।\nধাপ ৪ — নতুন branch-এ test ভেঙে একটি pull request খুলুন। লাল চিহ্ন দেখুন, test ঠিক করুন এবং সবুজ হতে দেখুন।",
+            proof: "আপনার Dockerfile, workflow ফাইল এবং একটি ব্যর্থ ও একটি সফল run-এর link বা output পেস্ট করুন।"
+        }
+    },
+    delivery_cloud: {
+        title: "Cloud-এর ভিত্তি: আপনার app কোথায় চলে",
+        objectives: ["Virtual machine, app platform ও function তুলনা করতে এবং cloud-এর মূল অংশগুলোর নাম বলতে পারবেন।", "খরচের সীমা, backup ও সহজ monitoring-সহ ছোট app প্রকাশ করতে পারবেন।"],
+        blocks: [
+            { title: "App চালানোর তিনটি সাধারণ উপায়", text: "Cloud মানে internet দিয়ে কম্পিউটার ও সেবা ভাড়া নেওয়া এবং যতটুকু ব্যবহার ততটুকুর দাম দেওয়া। Provider-ভেদে নাম আলাদা, কিন্তু মূল অংশ একই: compute কোড চালায়, storage ফাইল রাখে, database তথ্য রাখে, network এগুলোকে যুক্ত ও সুরক্ষিত করে। আপনার সামলানোর কাজ যত কম, শুরু তত দ্রুত, তবে নিয়ন্ত্রণও কম। App platform ভালো প্রথম পছন্দ, কারণ এটি Git repository বা container থেকে app চালায় এবং HTTPS দেয়।" },
+            { title: "Region, setting ও secret", text: "ব্যবহারকারীর কাছের region বাছুন, আর data কোথায় রাখতে হবে তা নিয়ে আইন বা গ্রাহকের কোনো শর্ত আছে কি না দেখুন। Zone হলো region-এর ভেতরে আলাদা জায়গা; দুটি zone থাকলে একটি বন্ধ হলেও app চলে। নিজের কম্পিউটার, পরীক্ষার site ও live site-এ একই কোড রাখুন, শুধু setting বদলান। জরুরি setting না থাকলে শুরুতেই app থামান, কারণ পরে অদ্ভুত error-এর চেয়ে শুরুতে স্পষ্ট error ভালো। প্রত্যেককে শুধু প্রয়োজনীয় অনুমতি দিন।" },
+            { title: "প্রকাশের পরে", text: "Site খুললেই কাজ শেষ নয়। তিনটি জিনিস দেখুন: কত request ব্যর্থ হয়, কত সময় লাগে, আর server কত ব্যস্ত। যে backup কখনো ফিরিয়ে এনে দেখেননি তা কেবল একটি আশা। খরচ চমকে দিতে পারে: ভুলে যাওয়া server প্রতি ঘণ্টায় টাকা কাটে, তাই প্রথম দিনেই budget alert দিন। অনেক provider-এর free plan আছে, কিন্তু সীমা বদলায়, তাই শুরুর আগে বর্তমান পাতাটি পড়ুন।" }
+        ],
+        mistakes: ["Budget alert ছাড়া পরীক্ষার server সপ্তাহের পর সপ্তাহ চালু রাখা।", "প্রতিদিনের কাজে মূল administrator account ব্যবহার করা।", "এমন backup রাখা যা কেউ কখনো ফিরিয়ে এনে দেখেননি।"],
+        takeaways: ["যেটিতে আপনার সামলানোর কাজ সবচেয়ে কম সেটি দিয়ে শুরু করুন।", "প্রকাশের জন্য লাগে খরচের সীমা, health check, log, backup ও ফেরার পথ।"],
+        questions: [
+            { prompt: "দুজন শিক্ষার্থী এই সপ্তাহে ছোট একটি web app online-এ দিতে চান। যুক্তিসঙ্গত প্রথম পছন্দ কোনটি?", options: ["Server কিনে data centre বানানো", "Git repository থেকে চালায় এমন app platform", "Private network-সহ পাঁচটি virtual machine"], explanation: "এতে সামলানোর কাজ সবচেয়ে কম। বেশি নিয়ন্ত্রণ লাগলে পরে বদলানো যায়।" },
+            { prompt: "Live site-এর database password কোথায় রাখা উচিত?", options: ["Hosting service-এর secret setting-এ", "কোডের একটি comment-এ", "README-তে, যাতে টিম খুঁজে পায়"], explanation: "তখন কোড নিরাপদে ভাগ করা যায়, আর নতুন version ছাড়াই password বদলানো যায়।" }
+        ],
+        exercise: {
+            title: "আপনার app-এর প্রকাশের পরিকল্পনা লিখুন",
+            detail: "Cloud account বা payment card ছাড়াই এটি করা যায়।\n\nধাপ ১ — নিজের project-এর জন্য virtual machine, app platform বা function বাছুন। দুটি কারণ ও একটি অসুবিধা লিখুন।\nধাপ ২ — একটি provider-এর বর্তমান দামের পাতা পড়ুন। Free plan-এ কী আছে, তার সীমা এবং কোন তারিখে পড়েছেন তা লিখুন।\nধাপ ৩ — আপনার app-এর কোন setting ও secret লাগে তার তালিকা করুন। প্রতিটির জন্য এই lesson-এর শুরুর যাচাইটি এবং একটি /health পাতা যোগ করুন।\nধাপ ৪ — খারাপ একটি release-এর পরিকল্পনা লিখুন: কীভাবে টের পাবেন, কে সিদ্ধান্ত নেবেন, আর আগের কাজ করা version-এ ফেরার সঠিক ধাপ।",
+            proof: "আপনার পছন্দ, তারিখ ও link-সহ দামের নোট, setting ও /health-এর কোড এবং পরিকল্পনা পেস্ট করুন।"
+        }
+    },
+    team_agile: {
+        title: "Requirement, Agile ও টিমে কাজ করা",
+        objectives: ["অস্পষ্ট একটি চাওয়াকে স্পষ্ট যাচাইসহ ছোট user story-তে বদলাতে পারবেন।", "সহজ ভাষায় Agile ও Scrum ব্যাখ্যা করতে এবং ছোট একটি sprint পরিকল্পনা করতে পারবেন।"],
+        blocks: [
+            { title: "ইচ্ছা থেকে স্পষ্ট কাজ", text: "উদাহরণ: \"Booking সহজ করুন\" একটি ইচ্ছা। গল্পটি হলো: রোগী হিসেবে আমি শুধু খালি সময় দেখতে চাই, যাতে নেওয়া হয়ে গেছে এমন সময় না বাছি। Project-এর বেশিরভাগ সমস্যা শুরু হয় এমন চাওয়া থেকে, যা দুজন দুভাবে বোঝেন। কার দরকার, কেন দরকার, আর কীভাবে দুজনেই বুঝবেন যে কাজ শেষ, তা জিজ্ঞেস করুন। \"শেষ হবে যখন\" তালিকাটিই আপনার test হয়। এখন কী বানাবেন না তা-ও লিখে রাখুন।" },
+            { title: "Agile ও Scrum", text: "Waterfall পদ্ধতিতে টিম আগে সব পরিকল্পনা, তারপর সব তৈরি, তারপর সব পরীক্ষা শেষ করে। প্রয়োজন প্রায় না বদলালে এটি মানায়। Agile টিম ছোট একটি দরকারি অংশ বানায়, দেখায়, শেখে এবং ঠিক করে নেয়। Scrum একটি জনপ্রিয় Agile কাঠামো, যেখানে ১ থেকে ৪ সপ্তাহের ছোট সময়কে sprint বলে। শুরুতে পরিকল্পনা, প্রতিদিন ১৫ মিনিটের আলোচনা, শেষে কাজ দেখানো ও কাজের ধরন উন্নত করার আলোচনা হয়। Kanban আরেকটি পদ্ধতি: board-এ card এগোয়, আর একসঙ্গে কয়টি কাজ চলবে তার সীমা থাকে।" },
+            { title: "ভালো সহকর্মী হওয়া", text: "যাঁরা নিজের কাজ সবার কাছে পরিষ্কার রাখেন, টিম তাঁদের ওপর ভরসা করে। কী শেষ, এরপর কী, আর কী আপনাকে আটকে রেখেছে তা বলুন, এবং আগে আগে বলুন। প্রায় এক ঘণ্টা আটকে থাকলে সাহায্য চান, আর কী কী চেষ্টা করেছেন দেখান। সময়ের হিসাব একটি অনুমান, তাই বড় কাজকে এক দিন বা তার কম সময়ের অংশে ভাগ করুন, আর অনুমান ভুল হলে টিমকে জানান। Review-তে কোড নিয়ে কথা বলুন, মানুষকে নিয়ে নয়।" }
+        ],
+        mistakes: ["কাজ শেষ হয়েছে কীভাবে বুঝবেন তা কেউ বলতে পারার আগেই কোড শুরু করা।", "প্রতিদিনের ছোট আলোচনাকে manager-এর কাছে লম্বা report বানানো।", "শেষ দিন পর্যন্ত দেরির কথা লুকিয়ে রাখা।"],
+        takeaways: ["ভালো story বলে কে, কী ও কেন, আর তাতে পরীক্ষা করা যায় এমন যাচাই থাকে।", "ছোট অংশে কাজ করুন, আগে দেখান, আর আটকে গেলে দ্রুত বলুন।"],
+        questions: [
+            { prompt: "কোন \"শেষ হবে যখন\" লাইনটি পরীক্ষা করা সবচেয়ে সহজ?", options: ["পাতাটি ব্যবহারকারীবান্ধব", "Search দ্রুত ও আধুনিক", "নেই এমন নাম খুঁজলে \"কিছু পাওয়া যায়নি\" দেখায়"], explanation: "কাজটি করে সত্য কি না দেখা যায়। \"ব্যবহারকারীবান্ধব\" ও \"আধুনিক\" একেকজনের কাছে একেক রকম।" },
+            { prompt: "Sprint review-এর মূল উদ্দেশ্য কী?", options: ["শেষ হওয়া কাজ দেখিয়ে মতামত নেওয়া", "কে ভুল করেছেন তা ঠিক করা", "পরের sprint-এর কোড লেখা"], explanation: "মতামত থেকে টিম ঠিক করে এরপর কী করবে। টিম কীভাবে কাজ করে তা retrospective-এর বিষয়।" }
+        ],
+        exercise: {
+            title: "এক সপ্তাহের sprint পরিকল্পনা করুন",
+            detail: "নিজের project ব্যবহার করুন, অথবা এটি: hostel-এ রান্নার দায়িত্ব ভাগ করার ছোট একটি app।\n\nধাপ ১ — কিছু বানানোর আগে ব্যবহারকারীকে করার মতো তিনটি প্রশ্ন লিখুন।\nধাপ ২ — পাঁচটি user story লিখুন এবং প্রতিটিতে দুই বা তিনটি \"শেষ হবে যখন\" যাচাই দিন। মূল্য অনুযায়ী সাজান।\nধাপ ৩ — এক সপ্তাহের একটি লক্ষ্য ঠিক করুন এবং শুধু সেই লক্ষ্যের story নিন। এক দিন বা তার কম সময়ের কাজে ভাগ করুন।\nধাপ ৪ — কিছু আপনাকে আটকে রেখেছে এমন এক দিনের একটি স্পষ্ট update এবং retrospective-এর জন্য একটি ধারণা লিখুন।",
+            proof: "আপনার প্রশ্ন, সাজানো story, sprint-এর লক্ষ্য, কাজ, update ও ধারণা পেস্ট করুন।"
+        }
+    },
+    ai_engineering: {
+        title: "Software engineer-এর জন্য AI: ব্যবহার, যাচাই ও তৈরি",
+        objectives: ["Language model কী করে এবং কেন ভুল হতে পারে তা সহজ ভাষায় বলতে পারবেন।", "AI-এর সাহায্য নিরাপদে নিতে এবং প্রোগ্রামে ব্যবহারের আগে model-এর উত্তর যাচাই করতে পারবেন।"],
+        blocks: [
+            { title: "Language model কী করে", text: "Machine learning মানে মানুষের লেখা নিয়ম না মেনে প্রোগ্রাম উদাহরণ থেকে pattern শেখে। Large language model বিশাল পরিমাণ লেখা থেকে শিখেছে, আর এরপর কী আসা উচিত তা অনুমান করে টুকরো টুকরো করে (token) উত্তর লেখে। কোনো উৎসের সঙ্গে যুক্ত না করলে এটি তথ্য খুঁজে দেখে না। তাই নিশ্চিত শোনালেও এটি ভুল হতে পারে (একে hallucination বলে), আর একই প্রশ্নে আলাদা উত্তর আসতে পারে।" },
+            { title: "দক্ষতা না হারিয়ে AI দিয়ে কোড করা", text: "আগে নিজে চেষ্টা করুন, তারপর ইঙ্গিত বা ব্যাখ্যা চান। এতে বেশি শিখবেন, আর সব interview-তে এই সাহায্য থাকবে না। লক্ষ্য, সঠিক error, কোড এবং কী চেষ্টা করেছেন তা দিন। উত্তরটিকে অচেনা মানুষের কোডের মতো ধরুন: পড়ুন, পরীক্ষা করুন, আর তার library সত্যিই আছে কি না দেখুন। Password, গ্রাহকের data বা গোপন কোড দেবেন না। যা জমা দেন তার দায়িত্ব আপনার, তাই কোর্স বা কোম্পানির নিয়ম মেনে চলুন।" },
+            { title: "Feature বানানো: output-কে কখনো অন্ধভাবে বিশ্বাস নয়", text: "Model-এর উত্তরকে ব্যবহারকারীর input-এর মতো ধরুন: তার গঠন ও মান যাচাই করুন, আর ব্যর্থ হলে কী হবে তা ঠিক রাখুন। Feature-এ নিজের document লাগলে আগে সঠিক অংশ খুঁজে প্রশ্নের সঙ্গে model-কে দিন। একে retrieval-augmented generation (RAG) বলে। নির্দিষ্ট প্রশ্নের তালিকা দিয়ে feature পরীক্ষা করুন, খরচ দেখুন, আর API key server-এ রাখুন। মানুষের ওপর প্রভাব ফেলে এমন সিদ্ধান্ত একজন মানুষের যাচাই করা উচিত।" }
+        ],
+        mistakes: ["ব্যাখ্যা করতে পারেন না এমন AI-এর কোড কপি করা।", "Password, গ্রাহকের data বা গোপন কোড public AI টুলে দেওয়া।", "যাচাই না করে model-এর উত্তর প্রোগ্রামে ব্যবহার করা।"],
+        takeaways: ["Language model লেখা অনুমান করে। এটি একই সঙ্গে কাজের ও ভুল হতে পারে।", "AI-এর output ব্যবহারকারীর input-এর মতো যাচাই করুন, আর ব্যর্থ হলে কী হবে ঠিক রাখুন।"],
+        questions: [
+            { prompt: "AI টুল এমন একটি library function-এর কথা বলল যা আগে দেখেননি। আগে কী করবেন?", options: ["ব্যবহার করবেন, কারণ টুলটি নিশ্চিত শোনাল", "Official documentation-এ খুঁজবেন এবং ছোট একটি test চালাবেন", "টুলকে জিজ্ঞেস করবেন সে নিশ্চিত কি না, এবং তা মেনে নেবেন"], explanation: "Model আসলের মতো দেখতে function বানিয়ে ফেলতে পারে। Documentation ও ছোট test সত্যটা দেখায়।" },
+            { prompt: "Model-এর মিনিটের সংখ্যা দেওয়ার কথা, কিন্তু দিল \"প্রায় এক ঘণ্টা\"। আপনার প্রোগ্রাম কী করবে?", options: ["এটি বাদ দিয়ে নিরাপদ সাধারণ পরিকল্পনা ব্যবহার করবে", "কাঁচা লেখাটি database-এ দেখাবে", "কাজ বন্ধ করে দেবে"], explanation: "Output যেকোনো সময় ভুল গঠনে আসতে পারে। যাচাই ও বিকল্প ব্যবস্থা থাকলে feature চলতে থাকে।" }
+        ],
+        exercise: {
+            title: "AI-এর উত্তর যাচাই করুন ও feature সুরক্ষিত করুন",
+            detail: "Node.js লাগবে। AI chat টুল ঐচ্ছিক।\n\nধাপ ১ — এই lesson-এর readPlan, plan.mjs নামে রাখুন। node:test দিয়ে test লিখুন: সঠিক উত্তর, JSON নয় এমন লেখা, অচেনা level, এবং minutes 0, 20.5 ও \"20\"।\nধাপ ২ — Model কখনো কখনো বাড়তি লেখার মধ্যে JSON দেয়, যেমন Here is your plan: {...}। এটি বাদ দেবেন না JSON অংশটুকু নেবেন ঠিক করুন, তার test লিখুন এবং কারণ বলুন।\nধাপ ৩ — আগে লেখা ছোট একটি function নিন। AI টুল বা বন্ধুকে একটি bug বা বাদ পড়া edge case খুঁজতে বলুন। কথাটি test দিয়ে যাচাই করুন এবং সত্য ছিল কি না লিখুন।\nধাপ ৪ — পরের project-এ টিম কীভাবে AI ব্যবহার করবে তার তিনটি নিয়ম লিখুন।",
+            proof: "Output-সহ আপনার test, সিদ্ধান্ত, ধাপ ৩-এ যা পেয়েছেন এবং তিনটি নিয়ম পেস্ট করুন।"
+        }
+    },
+    career_hr: {
+        title: "HR ও behavioural interview অনুশীলন",
+        objectives: ["স্পষ্ট এক মিনিটের পরিচয় দিতে এবং STAR দিয়ে behavioural প্রশ্নের উত্তর দিতে পারবেন।", "দুর্বলতা, বেতন ও কোম্পানিকে করার প্রশ্ন নিয়ে সৎ উত্তর তৈরি করতে পারবেন।"],
+        blocks: [
+            { title: "আপনার এক মিনিটের পরিচয়", text: "\"নিজের সম্পর্কে বলুন\" সাধারণত প্রথম প্রশ্ন, তাই স্বাভাবিক না হওয়া পর্যন্ত অনুশীলন করুন। তিনটি অংশ রাখুন: এখন আপনি কে, প্রমাণ হিসেবে একটি project, আর এরপর কেন এই চাকরি। CV পড়ে শোনাবেন না বা জীবনের গল্প বলবেন না। নিজের অংশটি স্পষ্ট করুন। উদাহরণের মানুষটি বানানো, তাই শুধু নিজের সত্যি তথ্য ব্যবহার করুন, কারণ interviewer বিস্তারিত জানতে চাইবেন। ঘড়ি ধরে জোরে বলুন: প্রায় এক মিনিটই যথেষ্ট।" },
+            { title: "STAR: ছোট, সত্যি একটি গল্প বলুন", text: "Behavioural প্রশ্ন প্রায়ই শুরু হয় \"এমন একটি সময়ের কথা বলুন যখন\" দিয়ে। STAR মানে পরিস্থিতি, আপনার দায়িত্ব, আপনি কী করেছেন, আর ফল। পাঁচটি সত্যি গল্প তৈরি রাখুন: কঠিন bug, মতভেদ, একটি ভুল, কম সময়ের চাপ, আর দ্রুত শেখা কিছু। এক গল্প কয়েকটি প্রশ্নের উত্তর হতে পারে। নিজের কাজে \"আমি\" আর টিমের কাজে \"আমরা\" বলুন। বেশিরভাগ সময় দিন কী করেছেন তাতে। ভুলের গল্পে পরে কী বদলেছেন তা বলুন, অন্যকে দোষ দেবেন না।" },
+            { title: "কঠিন প্রশ্ন, সৎ উত্তর", text: "\"আমি বেশি পরিশ্রম করি\"-র মতো মুখস্থ উত্তর interviewer ধরতে পারেন। ছোট একটি সত্যিকারের দুর্বলতা ও তার উন্নতি অনেক শক্তিশালী। বেতনের প্রশ্নের আগে সাধারণ সীমা জেনে নিন এবং ভদ্রভাবে একটি range বলুন। Interview-র আগে কোম্পানির website পড়ুন ও তাদের product ব্যবহার করে দেখুন, যাতে আপনার কারণগুলো নির্দিষ্ট হয়। সবসময় দুটি প্রশ্ন নিয়ে যান, যেমন কোড কীভাবে review হয়। Interview যে ভাষায় হবে সেই ভাষাতেই অনুশীলন করুন। শেষে প্রশ্নগুলো লিখে রাখুন।" }
+        ],
+        mistakes: ["নিখুঁত উত্তর মুখস্থ করা, আর প্রশ্ন একটু বদলালেই হারিয়ে ফেলা।", "শুধু \"আমরা\" বলা, ফলে আপনি কী করেছেন তা কেউ বোঝেন না।", "বানানো অভিজ্ঞতা বলা, যা পরের প্রশ্নেই ধরা পড়ে।"],
+        takeaways: ["একটি পরিচয় ও পাঁচটি সত্যি STAR গল্প তৈরি রাখুন।", "সৎ ও নির্দিষ্ট থাকুন, আর শেষে দুটি ভালো প্রশ্ন করুন।"],
+        questions: [
+            { prompt: "STAR উত্তরের কোন অংশে সবচেয়ে বেশি সময় দেওয়া উচিত?", options: ["পরিস্থিতি (Situation)", "আপনি কী করেছেন (Action)", "ফল (Result)"], explanation: "Action দেখায় আপনি কীভাবে ভাবেন ও কাজ করেন। পরিস্থিতি ছোট রাখুন, আর স্পষ্ট ফল দিয়ে শেষ করুন।" },
+            { prompt: "\"আপনার সবচেয়ে বড় দুর্বলতা কী?\" কোন উত্তরটি সবচেয়ে ভালো?", options: ["\"আমার কোনো দুর্বলতা নেই।\"", "\"আমি খুব নিখুঁত কাজ চাই, বেশি পরিশ্রম করি।\"", "\"আমি কাজের সময় কম ধরতাম, তাই এখন কাজ ভাগ করি এবং অনুমানের সঙ্গে আসল সময় মেলাই।\""], explanation: "এটি সত্যিকারের ও নির্দিষ্ট, আর উন্নতির জন্য কী করছেন তা দেখায়।" }
+        ],
+        exercise: {
+            title: "উত্তর তৈরি করুন ও record করুন",
+            detail: "শুধু নিজের সত্যি তথ্য ব্যবহার করুন।\n\nধাপ ১ — এখন, প্রমাণ ও এরপর, এই তিন অংশে এক মিনিটের পরিচয় লিখুন। ফোনে record করে একবার শুনুন। কাজে লাগে না এমন প্রতিটি বাক্য বাদ দিন।\nধাপ ২ — তিনটি STAR গল্প লিখুন: কঠিন bug, একটি মতভেদ ও একটি ভুল। প্রতিটিতে স্পষ্ট ফল ও একটি শিক্ষা দিন।\nধাপ ৩ — বন্ধুকে এই তালিকা থেকে দুটি প্রশ্ন বাছতে বলুন: এই কোম্পানি কেন? ব্যর্থ হয়েছেন এমন একটি সময়ের কথা বলুন। কোনো সহকর্মী নিজের অংশ না করলে কী করেন? নোট ছাড়া প্রতিটির উত্তর দুই মিনিটের কম সময়ে দিন।\nধাপ ৪ — সত্যিই যোগ দিতে চান এমন একটি কোম্পানির website পড়ে তাদের করার মতো দুটি প্রশ্ন লিখুন।",
+            proof: "আপনার পরিচয়, তিনটি গল্প ও দুটি প্রশ্ন পেস্ট করুন। অন্যের ব্যক্তিগত তথ্য বাদ দিন।"
+        }
     }
 };
 if (typeof CPP_TOPIC_LESSONS !== "undefined") {

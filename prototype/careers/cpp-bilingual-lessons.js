@@ -6,9 +6,9 @@ const CPP_BILINGUAL_LESSONS = {
     en: {
       practice: {
         title: 'Apply what you learned', submission: 'Submission: ',
-        passed: 'You passed the knowledge check. Apply the concept in the exercise below; run C++ tests or Git commands yourself in an appropriate local practice environment.',
+        passed: 'You passed the knowledge check. Now try the exercise below. Run your code on your own computer, then write your answer in the box.',
         notPassed: 'You completed the check but have not passed yet. Review the explanations and retry. You can also use the exercise below to explore the concept.',
-        source: 'This is an authored exercise matched to this lesson, not an AI-generated exercise. A verified lesson-specific AI exercise is not available. Your saved general AI exercises and solutions remain in AI Practice. AI code review is available here when the server is configured.',
+        source: 'This exercise was written for this lesson. After you save your answer, you can ask the AI to review it.',
         aiPractice: 'Generate or revisit AI practice exercises', beforeFollowup: 'After practising and reviewing feedback, ', followup: 'take the follow-up assessment', afterFollowup: '.'
       },
       title: 'Values, references, and function parameters',
@@ -42,7 +42,7 @@ const CPP_BILINGUAL_LESSONS = {
         solution: 'আপনার C++ সমাধান', placeholder: 'আপনার C++ সমাধান লিখুন বা পেস্ট করুন...', save: 'আমার সমাধান সংরক্ষণ করুন',
         saved: 'আপনার সমাধান সংরক্ষণ করা হয়েছে।', saveFailed: 'আপনার সমাধান সংরক্ষণ করা যায়নি।',
         submissionHelp: 'এখানে কোড ও পরীক্ষার ফলের বিবরণ টেক্সট হিসেবে পেস্ট করুন। ফাইল বা স্ক্রিনশট আপলোড করা যায় না। পুরোনো কোনো অনুশীলনে ফাইল চাওয়া হলে প্রাসঙ্গিক ফল এখানে লিখুন।',
-        review: 'AI দিয়ে আমার কোড পর্যালোচনা করুন', privacy: 'AI পর্যালোচনার জন্য আপনার কোড GroqCloud-এ পাঠানো হয়। পাসওয়ার্ড, API key বা গোপন কোড দেবেন না।',
+        review: 'AI দিয়ে আমার কোড পর্যালোচনা করুন', privacy: 'AI পর্যালোচনার জন্য আপনার কোড AI সেবায় পাঠানো হয় (GroqCloud, বিকল্প হিসেবে Google Gemini)। পাসওয়ার্ড, API key বা গোপন কোড দেবেন না।',
         empty: 'আগে আপনার C++ সমাধান লিখুন।', tooLong: 'আপনার উত্তর 6000 অক্ষরের মধ্যে হতে হবে।', reviewing: 'AI আপনার কোড পর্যালোচনা করছে...',
         correct: 'যা সঠিক মনে হচ্ছে', issues: 'সম্ভাব্য সমস্যা', hint: 'উন্নতির ইঙ্গিত', test: 'প্রস্তাবিত পরীক্ষা',
         reviewed: 'AI পর্যালোচনা শেষ হয়েছে। এটি কেবল পরামর্শ; কোড কম্পাইল বা চালানো হয়নি।', reviewFailed: 'কোড পর্যালোচনা করা যায়নি: '

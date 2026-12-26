@@ -47,7 +47,8 @@ const prompts = [
   ['en', 'Which of the options is wrong? Rule them out one by one for me.']
 ];
 
-const tutor = createConversationalTutor();
+// Backups are off here, so the results always describe the main model.
+const tutor = createConversationalTutor({env: {...process.env, GEMINI_API_KEY: '', GROQ_BACKUP_MODEL: 'none'}});
 if (!dryRun) console.log(`Running up to ${MAX_CALLS} live calls, one every 30 seconds (about ${Math.ceil(MAX_CALLS / 2)} minutes). Press Ctrl+C to stop at any time.`);
 const results = [];
 let calls = 0, stopped = null;

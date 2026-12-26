@@ -25,15 +25,18 @@ Set credentials in Render's environment settings, never in frontend files, Git, 
 | --- | --- |
 | `GROQ_API_KEY` | Required secret for C++ exercise generation and review. |
 | `GROQ_MODEL` | Optional; defaults to `openai/gpt-oss-120b`. Use a model enabled for the account. |
+| `GEMINI_API_KEY` | Optional secret. Free backup AI (Google Gemini), used when Groq is out of its limit, down or slow. Create it at https://aistudio.google.com/apikey without adding billing. |
+| `GEMINI_MODEL` | Optional; defaults to `gemini-3.5-flash-lite`. |
+| `GROQ_BACKUP_MODEL` | Optional last backup on the same Groq key; defaults to `openai/gpt-oss-20b`. Set `none` to turn it off. |
 | `NODE_ENV` | `production` |
 | `NODE_VERSION` | `22` |
 | `SKIP_INSTALL_DEPS` | `true` |
 | `PORT` | Use Render's supplied value; do not copy local `4173` into Render. |
 | `HOST` | Optional explicit `0.0.0.0`. Automatically selected when `RENDER=true` or `NODE_ENV=production`; otherwise defaults to `127.0.0.1`. |
-| `AI_REQUEST_BUDGET` | `100` default: maximum upstream AI request attempts per process lifetime. Set `0` to disable upstream AI requests. |
-| `AI_RATE_LIMIT_MAX_REQUESTS` | `10` default: shared request attempts within the sliding window. |
+| `AI_REQUEST_BUDGET` | `100` default (`400` with `GEMINI_API_KEY`): maximum AI requests per process lifetime. A request that moves to a backup still counts once. Set `0` to disable upstream AI requests. |
+| `AI_RATE_LIMIT_MAX_REQUESTS` | `10` default (`20` with `GEMINI_API_KEY`): shared request attempts within the sliding window. |
 | `AI_RATE_LIMIT_WINDOW_MS` | `60000` default: sliding-window length in milliseconds. |
-| `AI_MAX_CONCURRENT_REQUESTS` | `2` default: maximum concurrent admitted AI operations. |
+| `AI_MAX_CONCURRENT_REQUESTS` | `2` default (`4` with `GEMINI_API_KEY`): maximum concurrent admitted AI operations. |
 | `OPENAI_API_KEY` | Leave unset unless the original optional Data Analyst AI endpoint is intentionally enabled. Its rules-based prototype works without it. |
 | `OPENAI_MODEL` | Optional for the legacy endpoint only. |
 
@@ -41,7 +44,7 @@ Invalid limit settings fail startup instead of silently disabling protections. A
 
 ## Request-limit behavior and limitations
 
-Requests are validated before a synchronous reservation immediately preceding the upstream request. Concurrent requests cannot interleave the check and increment. Invalid inputs, missing provider configuration, and rejected requests do not spend the upstream-call budget. A started upstream attempt counts even if it times out, fails, or returns invalid output: it might already have incurred provider cost. No automatic retries are added. Reservations release concurrency in `finally`; the lifetime budget is never refunded.
+Requests are validated before a synchronous reservation immediately preceding the upstream request. Concurrent requests cannot interleave the check and increment. Invalid inputs, missing provider configuration, and rejected requests do not spend the upstream-call budget. A started upstream attempt counts even if it times out, fails, or returns invalid output: it might already have incurred provider cost. A call the provider refused or did not answer moves to the next free provider (`services/ai-provider.mjs`); a tutor or review reply that fails our checks is asked for once more, inside the same reservation. Reservations release concurrency in `finally`; the budget covers the last 24 hours and is never refunded. Groq's free plan also allows 200,000 tokens a day for each model (its own message, 23 Dec 2026), about 45 long answers; after that the backup answers.
 
 Rate/concurrency rejections return HTTP `429`, a readable `{error}` and `Retry-After`. Budget exhaustion returns `503` with a specific demo-budget message. Existing lessons, assessments, saved exercises and local progress remain accessible. Provider/network errors return generic messages; raw exception messages and provider payloads are not logged or returned.
 

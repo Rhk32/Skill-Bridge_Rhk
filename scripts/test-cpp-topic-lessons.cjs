@@ -21,7 +21,7 @@ const { lessons: L } = require('../prototype/careers/cpp-topic-lessons.js');
 const allTopics = [...C.topics, ...C.futureTopics];
 
 test('every topic lesson has complete content and a valid two-question check', () => {
-    assert.equal(Object.keys(L).length, 20);
+    assert.equal(Object.keys(L).length, 41);
     for (const [id, lesson] of Object.entries(L)) {
         assert.ok(!CORE.includes(id), id);
         for (const key of ['title', 'topicId']) assert.ok(typeof lesson[key] === 'string' && lesson[key].trim(), id + ' ' + key);
@@ -96,9 +96,9 @@ test('every page that reads learning progress loads the topic lessons after the 
     }
 });
 
-test('C++ and Git exercises keep AI review; other exercises are self-checked and never sent to the C++ reviewer', () => {
+test('every exercise gets an AI review, except the two about personal experience', () => {
     for (const [id, lesson] of Object.entries(L)) {
-        const nonCpp = /^(java_|linux_|sql_|db_|http_|career_portfolio)/.test(id);
+        const nonCpp = /^(java_|linux_|sql_|db_|http_|rest_|net_|web_|security_|design_system|delivery_docker|delivery_cloud|team_|ai_|career_portfolio|career_hr)/.test(id);
         assert.equal(lesson.exercise.review === 'self', nonCpp, id);
     }
     function node(tag = 'div') {
@@ -113,12 +113,13 @@ test('C++ and Git exercises keep AI review; other exercises are self-checked and
     const mount = id => {
         const output = node(); output.children = [node('article')]; output.children[0].className = 'skill-card';
         h.ctx.output = output;
-        h.run(`addCppWorkspaces({summary:'Guided practice',tasks:[CPP_TOPIC_LESSONS.${id}.exercise]}, output, 'skillbridge.cpp.lessonWork.${id}.v1', null)`);
+        h.run(`addCppWorkspaces({summary:'Guided practice',tasks:[CPP_TOPIC_LESSONS.${id}.exercise]}, output, 'skillbridge.cpp.lessonWork.${id}.v1', null, () => ({}), '${id}')`);
         return output.children[0].children.map(n => n.textContent);
     };
     const sql = mount('sql_basics');
-    assert.ok(sql.includes('Your Answer') && sql.some(t => /AI review is available for C\+\+ and Git exercises only/.test(t)));
-    assert.ok(!sql.some(t => /Review My (Code|Git Work) with AI|GroqCloud/.test(t)));
+    assert.ok(sql.includes('Your Answer') && sql.includes('Review My Work with AI'));
+    const hr = mount('career_hr');
+    assert.ok(hr.some(t => /This exercise is about you/.test(t)) && !hr.some(t => /with AI$/.test(t)));
     const cpp = mount('cpp_flow');
     assert.ok(cpp.includes('Your C++ Solution') && cpp.includes('Review My Code with AI'));
     const git = mount('career_contribute');

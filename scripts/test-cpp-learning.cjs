@@ -132,11 +132,12 @@ function node(tag = 'div') {
         h.context.console = console;
         h.context.fetch = async (url, options) => {
             sent = { url, data: JSON.parse(options.body) };
-            return { ok: true, json: async () => ({ review: { what_works: 'Good staging', potential_issue: 'Check status', hint: 'Inspect staged diff', test_to_try: 'Edit after staging' } }) };
+            return { ok: true, json: async () => ({ review: { language: 'en', verdict: 'correct' } }) };
         };
         h.context.output = output;
         h.run(`var plan = { summary: 'Saved AI plan', tasks: ['cpp_basics', 'dsa', 'git'].map(id => CPP_LESSONS[id].exercise) };
             localStorage.setItem('skillbridge.cpp.work.v1', JSON.stringify({planSignature: JSON.stringify(plan), solutions: {0:'original C++',2:'git status'}}));`);
+        let shown; h.context.CodeReview = { render: (parent, review) => { shown = review; } };
         vm.runInContext(read('prototype/cpp-workspace.js'), h.context);
         h.run('addCppWorkspaces(plan, output)');
         const card = output.children[2];
@@ -153,6 +154,7 @@ function node(tag = 'div') {
         assert.equal(sent.url, '/api/cpp/review');
         assert.equal(sent.data.exercise.skill_id, 'git');
         assert.equal(sent.data.code, 'git diff --staged');
+        assert.equal(sent.data.language, 'en'); assert.equal(shown.verdict, 'correct');
         assert.ok(card.children.some(n => n.textContent.includes('commands have not been executed')));
         assert.match(read('services/cpp-review.mjs'), /Never suggest compiling Git commands/);
     });

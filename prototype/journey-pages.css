@@ -1,0 +1,49 @@
+/* Jobs page and impact page (journey.html#industry and #impact). */
+html[data-cpp-theme="light"] { --bad:#b3261e; --warn:#8a5a00; --bar-before:#9db5aa; }
+html[data-cpp-theme="dark"] { --bad:#ff9d94; --warn:#f0c36a; --bar-before:#5b7596; }
+.verdict { font-size:19px; font-weight:700; line-height:1.5; margin:8px 0; padding-inline-start:14px; border-inline-start:4px solid var(--muted); }
+.verdict-bad { border-color:var(--bad); } .verdict-warn { border-color:var(--warn); } .verdict-good { border-color:var(--accent); }
+.job-card .verdict { font-size:15px; font-weight:600; }
+.job-list { display:grid; gap:0; }
+.job-card { border-top:1px solid var(--line); padding:18px 0; }
+.job-card h3 { margin:0 0 4px; font-size:18px; }
+.job-card details { margin:8px 0; } .job-card summary,.impact-details summary { cursor:pointer; padding-block:6px; }
+.job-card>.button { display:inline-block; margin-top:6px; }
+#journey-content .muted { color:var(--ink-soft); font-size:14px; }
+.ask-list { list-style:none; padding:0; margin:12px 0; display:grid; gap:0; }
+.ask-list li { display:flex; justify-content:space-between; gap:14px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); }
+.ask-name { overflow-wrap:anywhere; }
+.proof-chip { flex:none; font-size:14px; font-weight:600; color:var(--ink); white-space:nowrap; }
+.proof-chip>span { font-weight:800; }
+.proof-proven>span,.proof-some>span,.proof-lab>span { color:var(--accent); } .proof-wrong>span,.proof-none>span { color:var(--bad); } .proof-untested { color:var(--ink-soft); }
+.demand-wrap { overflow-x:auto; }
+#journey-content .demand th,#journey-content .demand td { border:0; border-bottom:1px solid var(--line); background:none; padding:10px 12px 10px 0; vertical-align:middle; }
+#journey-content .demand thead th { font-size:14px; color:var(--ink-soft); }
+#journey-content .demand tbody th { font-weight:600; width:38%; }
+.demand td:nth-child(2) { width:34%; } .demand .bar-track { height:12px; border:0; border-radius:0 4px 4px 0; } .demand .bar-fill { border-radius:0 4px 4px 0; } .demand .bar-value { display:block; font-size:14px; text-align:start; margin-top:4px; }
+#advert-check { margin-top:12px; }
+.sample-banner { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; justify-content:space-between; padding:16px 20px; margin-block:16px; border:3px dashed var(--warn); border-radius:12px; background:var(--card); }
+.problem-list { padding:0; margin:0 0 12px; list-style:none; }
+.problem-list li { padding:16px 0; border-bottom:1px solid var(--line); } .problem-list li:last-child { border-bottom:0; }
+.problem-list strong { display:block; font-size:17px; line-height:1.5; } .problem-list p { margin:4px 0 8px; color:var(--ink-soft); }
+.problem-tag { display:inline-block; font-size:13px; font-weight:700; margin-bottom:4px; color:var(--ink); padding-inline-start:10px; border-inline-start:4px solid var(--muted); }
+.problem-bad { border-color:var(--bad); } .problem-warn { border-color:var(--warn); }
+.problem-link { display:inline-block; font-weight:700; padding-block:6px; }
+.impact-tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-block:18px; }
+.impact-tile { display:grid; gap:2px; align-content:start; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+.impact-tile strong { font:700 26px/1.25 'Manrope','Nirmala UI','Noto Sans Bengali',sans-serif; } .impact-tile small { color:var(--ink-soft); font-size:13px; }
+.week-chart { list-style:none; display:grid; grid-template-columns:repeat(8,1fr); gap:10px; padding:0; margin:16px 0 8px; }
+.week-chart li { display:grid; gap:6px; justify-items:center; text-align:center; } .week-value { font-weight:700; } .week-name { font-size:12px; color:var(--ink-soft); line-height:1.3; }
+.week-track { display:flex; align-items:flex-end; width:100%; max-width:36px; height:110px; border-bottom:1px solid var(--muted); } .week-fill { width:100%; background:var(--accent); border-radius:4px 4px 0 0; }
+.impact-score { font-weight:600; }
+.impact-legend { display:flex; gap:20px; font-size:14px; } .impact-legend span { display:flex; gap:8px; align-items:center; } .impact-legend i { width:14px; height:10px; border-radius:2px; }
+.pair-chart { list-style:none; padding:0; display:grid; gap:14px; } .pair-chart li { display:grid; grid-template-columns:minmax(120px,220px) 1fr 100px; gap:14px; align-items:center; }
+.pair-bars { display:grid; gap:2px; border-inline-start:1px solid var(--muted); } .pair-bars span { height:10px; border-radius:0 4px 4px 0; }
+.pair-before { background:var(--bar-before); } .pair-after { background:var(--accent); }
+@media(max-width:600px) {
+    .impact-tiles { grid-template-columns:1fr 1fr; } .impact-tile { padding:12px; } .impact-tile strong { font-size:22px; }
+    .week-chart { gap:4px; } .week-name { font-size:11px; }
+    .pair-chart li { grid-template-columns:1fr auto; } .pair-bars { grid-column:1/-1; order:3; }
+    .verdict { font-size:17px; } .ask-list li { gap:8px; }
+    #journey-content .demand th,#journey-content .demand td { padding-right:8px; }
+}

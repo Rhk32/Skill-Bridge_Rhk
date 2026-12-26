@@ -63,7 +63,7 @@ test('industry data: 15 postings were reviewed by the project lead and now count
     // A posting that is not reviewed still stays out of verified evidence (a labelled sample only).
     const unreviewed=records.map(r=>r.id===postings[0].id?{...r,reviewStatus:'pending'}:r);
     const again=Industry.aggregate(unreviewed,{role:'software-engineer',market:postings[0].market,seniority:'all',now});assert.equal(again.sample.length,1);assert.equal(again.pending,1);
-    const js=fs.readFileSync(path.join(__dirname,'../prototype/journey.js'),'utf8');assert.match(js,/not used in your skill-gap analysis/);
+    const js=fs.readFileSync(path.join(__dirname,'../prototype/journey-jobs.js'),'utf8');assert.match(js,/not used in your skill-gap analysis/);
 });
 test('source records validate provenance and literal support; deduplication, role/market/seniority, stale/pending and no-data states are honest',()=>{
     const records=Industry.ingest(seed.records.filter(r=>r.id==='onet.software.2026'));assert.equal(records.length,1);assert.equal(records[0].kind,'occupation');assert.equal(Industry.ingest([...records,{...records[0],id:'other.valid.id'}]).length,1);
@@ -186,5 +186,23 @@ test('offline manual import writes a validated new snapshot and never overwrites
         for(const route of ['/journey.html','/career-journey-model.js','/data/industry-evidence.v1.json','/cpp.html','/cpp-roadmap.html','/index.html'])assert.equal((await fetch('http://127.0.0.1:4199'+route)).status,200);
         console.log('PASS career-guide HTTP shares budget, cached replies spend no extra call and existing routes stay available');groups++;
     }finally{child.kill();}
+    test('next-step helper always names one sensible action from saved progress',()=>{
+        const guide=require('../prototype/guide.js'),none={goal:null,learning:false,ratings:false,assessed:false,started:false,opened:null,passed:[],practised:false,total:24};
+        const go=patch=>{const n=guide.next({...none,...patch});assert.equal(n.text.length,2);assert.equal(n.action.length,2);return [n.step,n.href];};
+        assert.deepEqual(go({}),['career','journey.html#explore']);
+        assert.deepEqual(go({learning:true}),['check','cpp.html#assessment']);
+        assert.deepEqual(go({goal:'software-engineer'}),['check','cpp.html#assessment']);
+        const own=sector=>go({goal:'backend',sector:{checked:false,drafted:false,labs:0,linked:false,...sector}});
+        assert.deepEqual(go({goal:'backend'}),['check','sector-plan.html#backend/check']);assert.match(guide.next({...none,goal:'backend',sector:{drafted:true}}).action[0],/Continue/);
+        assert.deepEqual(own({checked:true}),['learn','sector-plan.html#backend']);assert.deepEqual(own({checked:true,labs:1}),['practise','sector-plan.html#backend']);assert.deepEqual(own({checked:true,labs:2,linked:true}),['learn','sector-plan.html#backend']);
+        assert.deepEqual(go({assessed:true}),['learn','cpp-roadmap.html']);
+        assert.deepEqual(go({assessed:true,opened:'dsa'}),['learn','cpp-lesson.html?skill=dsa']);
+        assert.deepEqual(go({assessed:true,passed:['dsa']}),['practise','cpp-lesson.html?skill=dsa#practice']);
+        assert.deepEqual(go({assessed:true,passed:['dsa'],practised:true}),['learn','cpp-roadmap.html']);
+        assert.deepEqual(go({assessed:true,passed:['dsa'],practised:true,total:1}),['progress','journey.html#impact']);
+        const memory=entries=>{const keys=Object.keys(entries);return {length:keys.length,key:i=>keys[i],getItem:k=>entries[k]??null};};
+        const f=guide.facts(memory({'skillbridge.cpp.learning.v1':JSON.stringify({dsa:{openedAt:'2026-12-01',studiedAt:'2026-12-01',check:{passed:true}},git:{openedAt:'2026-12-02'}}),'skillbridge.cpp.lessonWork.dsa.v1':JSON.stringify({solutions:{0:'x'}}),'skillbridge.cpp.ratings.v1':'broken'}));
+        assert.deepEqual([f.passed,f.opened,f.practised,f.ratings,f.assessed],[['dsa'],'git',true,false,false]);
+    });
     console.log(`${groups} SkillBridge journey test groups passed.`);
 })().catch(e=>{console.error(e);process.exitCode=1;});

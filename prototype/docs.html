@@ -68,6 +68,7 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <div class="card" aria-live="polite">
 <dl>
 <dt>AI provider</dt><dd>GroqCloud (OpenAI-compatible Chat Completions API)</dd>
+<dt>Backup AI, in order</dt><dd id="live-backup">Checking…</dd>
 <dt>Groq key configured</dt><dd id="live-groq">Checking…</dd>
 <dt>Model in use</dt><dd id="live-model">Checking…</dd>
 <dt>Tutor question limit</dt><dd id="live-input">Checking…</dd>
@@ -93,18 +94,21 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 └───────────────┬────────────────────────────────────────────────────────────┘
                 │ HTTPS: static files, and JSON POSTs only for optional AI help
 ┌───────────────▼──────────── server.mjs (Node.js 22, built-ins only) ───────┐
-│  Static file server: prototype/ only, plus 4 allowlisted files in /data/   │
+│  Static file server: prototype/ only, plus 5 allowlisted files in /data/   │
 │  JSON API: /api/status · /api/cpp/tutor · /api/cpp/review · /api/cpp/plan  │
-│            /api/career/guide · /api/cpp/tutor/config                       │
+│            /api/career/guide · /api/cpp/tutor/config · /api/jobs/live      │
 │  Per request: body size cap → schema validation → deterministic guard      │
 │               → cache lookup → shared AI budget → provider call            │
 │               → strict JSON-schema output → output validation              │
 │  services/: cpp-tutor-chat · cpp-tutor-protection · cpp-tutor-context      │
+│             tutor-scope · tutor-format · tutor-attempts · ai-provider      │
 │             cpp-review · cpp-ai · career-guide · ai-limits · ai-diagnostics│
 └───────────────┬────────────────────────────────────────────────────────────┘
                 │ HTTPS, server-side API key (never sent to the browser)
 ┌───────────────▼────────────────────────────────────────────────────────────┐
 │  GroqCloud · model openai/gpt-oss-120b (overridable with GROQ_MODEL)       │
+│  Backup if it is limited or down: Google Gemini gemini-3.5-flash-lite      │
+│  (only with a key), then GroqCloud openai/gpt-oss-20b                      │
 └────────────────────────────────────────────────────────────────────────────┘</code></pre>
 <h3>Design rules</h3>
 <ul>
@@ -129,10 +133,12 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <li>The browser sends <code>POST /api/cpp/tutor</code> with: lesson and activity IDs, the current question, a bounded recent history and, for challenges, the learner's attempt state. It does not send the lesson text.</li>
 <li>The server rejects bodies over the size cap and validates every field against the known lesson, activity and challenge (<code>services/cpp-tutor-context.mjs</code>).</li>
 <li>The server rebuilds the activity context from repository content. For unfinished challenges it sends the model the learning objective and abstract descriptions of wrong attempts, never the correct block IDs, the solution or the original ordered instructions. Known answer fragments in the learner's own messages are redacted.</li>
-<li>A deterministic classifier (<code>solutionRequest</code> in <code>services/cpp-tutor-protection.mjs</code>) catches direct requests for the answer in English, Bangla and mixed text. Those get reviewed, localized conceptual guidance with <code>source: "guided"</code>, and <strong>no AI call is made</strong>.</li>
+<li>A study-only filter (<code>services/tutor-scope.mjs</code>) answers small talk such as “how are you” and clearly unrelated requests with one fixed line in English or Bangla. <strong>No AI call is made</strong>, so they do not use the AI limit. Unrelated questions that the filter does not recognise reach the AI, which must label them <code>off_topic</code>; the learner then gets the same fixed line. A message that suggests the learner is in distress gets a short caring reply that points to people who can help.</li>
+<li>A deterministic classifier (<code>solutionRequest</code> in <code>services/cpp-tutor-protection.mjs</code>) catches direct requests for the answer in English, Bangla and mixed text. Those get reviewed, localized conceptual guidance with <code>source: "guided"</code>, and <strong>no AI call is made</strong>. The same happens when a learner pastes a worked question from the lesson's own check before answering it.</li>
 <li>Otherwise the request is hashed (SHA-256 of the resolved context). An identical request within two minutes reuses the cached or in-flight reply and spends no new AI call.</li>
 <li>Only then is a slot reserved from the shared AI budget, and the model is called with a strict JSON schema and an output-token cap.</li>
-<li>The reply is parsed and checked: exact shape, length, language match, and a solution-leak check against the known solution. A failing reply is rejected and the browser shows reviewed fallback guidance. There is no automatic retry.</li>
+<li>The reply is parsed and checked: exact shape, length, language match, and a solution-leak check against the known solution. A failing reply is rejected and the browser shows reviewed fallback guidance or a clear message. A rejected reply is asked for once more, from the backup model first. If that fails too, the learner's first question about a lesson, module or lab gets our own written material, with a note that the AI could not answer.</li>
+<li>The AI returns a list of named parts and the server adds the headings (<code>services/tutor-format.mjs</code>), so every explanation has the same short structure. A concept answer has: what it is, what it is based on, why it matters in software engineering, how it works in theory, and where it is used in practice. Other questions get one direct answer.</li>
 <li>The browser renders the reply as safe text with a small Markdown subset (no HTML, links or images) and stores the chat in <code>sessionStorage</code> for that tab. Lesson evidence records only counts, timestamps and the source label, never the conversation text.</li>
 </ol>
 </section>
@@ -142,39 +148,47 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <div class="table-wrap"><table>
 <thead><tr><th>Feature</th><th>Where</th><th>Uses AI?</th></tr></thead>
 <tbody>
-<tr><td>One shared menu on every page, in two labelled groups: Career journey (Career home, Explore careers, Industry, Skill gaps, My plan, Impact) and Software Engineer learning (Roadmap, Assessment, AI practice, Progress)</td><td><code>cpp-header.js</code></td><td>No</td></tr>
+<tr><td>One shared menu on every page, in two labelled groups: Career journey (Career home, Explore careers, Sectors and labs, Industry, Skill gaps, My plan, Impact) and Software Engineer learning (Roadmap, Syllabus, Assessment, AI practice, Progress)</td><td><code>cpp-header.js</code></td><td>No</td></tr>
 <tr><td>First screen: <code>/</code> opens the career journey (Explore Careers, Develop My Skills, Prepare for Industry); a returning learner with saved C++ progress in the browser goes straight to their roadmap</td><td><a href="/">/</a> → journey.html, <code>landing.js</code></td><td>No</td></tr>
 <tr><td>Career explorer for 12 software careers, shortlist and comparison, optional interest questions, university-subject mapping</td><td><a href="/journey.html">journey.html</a></td><td>No</td></tr>
-<tr><td>Industry evidence view: one source-checked occupational record (O*NET) plus 15 current public job postings (7 Bangladesh, 2 US, 6 other countries) that were collected and skill-tagged with AI on 10 Dec 2026 and then <strong>reviewed against the original postings by the project lead on 12 Dec 2026</strong> (a team review, not an independent third-party review). Shown with bar charts of skill mentions and of postings per market, per-skill counts and links to each posting. It is a small convenience sample, not the whole job market. Freshness rules apply; any posting not yet reviewed would be shown separately and kept out of the skill-gap analysis; no demand figures are inferred when evidence is missing</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
+<tr><td>Industry evidence view: one source-checked occupational record (O*NET) plus 15 current public job postings (7 Bangladesh, 2 US, 6 other countries) that were collected and skill-tagged with AI on 10 Dec 2026 and then <strong>reviewed against the original postings by the project lead on 12 Dec 2026</strong> (a team review, not an independent third-party review). Shown with a bar chart of skill mentions, per-skill counts and links to each posting. It is a small convenience sample, not the whole job market. Freshness rules apply; any posting not yet reviewed would be shown separately and kept out of the skill-gap analysis; no demand figures are inferred when evidence is missing</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
 <tr><td>Skill-gap analysis and personalised study plan from diagnostic evidence</td><td><a href="/journey.html#gaps">journey.html#gaps</a>, <a href="/journey.html#plan">#plan</a></td><td>No</td></tr>
 <tr><td>Adaptive diagnostic: 4 competencies × 4 questions from a 48-item bilingual bank; each answer moves the next question up or down one difficulty tier</td><td><a href="/cpp.html#assessment">cpp.html#assessment</a></td><td>No</td></tr>
 <tr><td>Fixed diagnostic and matched follow-up for before/after comparison</td><td><a href="/cpp.html">cpp.html</a></td><td>No</td></tr>
 <tr><td>Software Engineer learning tree: curriculum topics with prerequisites, each marked implemented or planned</td><td><a href="/cpp-roadmap.html">cpp-roadmap.html</a></td><td>No</td></tr>
-<tr><td>24 introductory lessons (4 core plus 20 topic lessons) with knowledge checks and a practice task; the interactive C++ lesson and the 20 topic lessons have an English/বাংলা switch</td><td><a href="/cpp-lesson.html?skill=cpp_basics">cpp-lesson.html</a></td><td>No</td></tr>
+<tr><td>Software Engineer syllabus: 16 modules in 4 stages, in English and Bangla, built from the public CSE course lists of BUET and the University of Dhaka, 34 online courses and guides, the CS2023 guideline, 26 job posts and 10 interview stories. Each module has its own lessons, one recommended course with the reason and price label, other choices, how many posts and stories mention it, and three original practice questions. Small samples, not the whole job market; not certified or endorsed by any university or company</td><td><a href="/syllabus.html">syllabus.html</a>, <code>careers/se-syllabus.js</code></td><td>No</td></tr>
+<tr><td>Career sectors: 24 more computing, security, design and digital sectors beside the Software Engineer path, with 175 modules and 199 hands-on labs in English and Bangla. Each sector is ordered in three levels and planned as 60 to 83 study days of 3 to 4 hours (our own estimate). Labs run in the browser: code, real SQL, web pages, practice terminals, a web-request tool, sorting tasks and design studios. Security labs use made-up systems only. Links to outside practice sites carry a free, account, partly free or paid label. Not certified or endorsed by any site or university</td><td><a href="/sectors.html">sectors.html</a>, <code>lab.html</code>, <code>careers/sectors/</code></td><td>No</td></tr>
+<tr><td>Skills check and personal roadmap for all 25 careers, Software Engineer included: 14 to 18 essential skills for each (366 in all), some marked as must-have. The learner first says what they have done with each skill (never, with help, alone, in real work). Then original questions test exactly those claims (557 in all: one for each skill and one harder one for each module), with “I don’t know” and an explained answer. Fixed rules give one of five levels: missing must-have skills and skills never done alone hold the level down. The level, the state of every skill, the hours a learner really has and the finished labs become a roadmap in three phases, day by day with dates. A strong answer shortens a module, it never removes it, because questions cannot prove that somebody can do the work. The choice of skills and the level rules are our own judgement; no company or university has set or tested them. A module counts as proved only with its labs finished, every goal confirmed and a link to the learner’s own work. The link is not opened or checked by us. An honest review says what is missing. Fixed rules, no AI. Retakes use the same questions</td><td><a href="/sector-plan.html">sector-plan.html</a>, <code>sector-plan-core.js</code>, <code>careers/sector-checks/</code></td><td>No</td></tr>
+<tr><td>45 introductory lessons (4 core plus 41 topic lessons) with knowledge checks and a practice task; the interactive C++ lesson and the 41 topic lessons have an English/বাংলা switch</td><td><a href="/cpp-lesson.html?skill=cpp_basics">cpp-lesson.html</a></td><td>No</td></tr>
 <tr><td>Interactive C++ lesson with 3 code-block challenges, staged hints and an explicit “reveal solution” control</td><td><a href="/cpp-lesson.html?skill=cpp_basics">cpp_basics</a></td><td>No</td></tr>
 <tr><td>Conversational AI tutor on every <code>cpp_basics</code> activity, in English or Bangla, with answer-leak protection</td><td>Tutor panel in the lesson</td><td>Yes</td></tr>
-<tr><td>"Ask AI Tutor" at the bottom of every lesson page (all 24 lessons), English or Bangla. It explains with different examples and hints; the check answers and practice solution are never sent to the AI, and replies are checked for leaks. Same endpoint, budget and limits as the other tutor</td><td>Panel at the bottom of the lesson page</td><td>Yes</td></tr>
+<tr><td>"Ask AI Tutor" at the bottom of every lesson page (all 45 lessons), English or Bangla. It explains a topic in five short parts (what, basis, importance, theory, practice) or answers directly. In this panel the check answers and practice solution are never sent to the AI, and replies are checked for leaks. Same endpoint, budget and limits as the other tutor</td><td>Panel at the bottom of the lesson page</td><td>Yes</td></tr>
+<tr><td>“Explain my mistake” button under each wrong knowledge-check answer, each wrong skills-check answer and each practice attempt (lesson exercises and AI practice exercises), English or Bangla. It shows what the idea is for, where the learner went wrong, the mistake, the right form, why it is right and how to avoid it next time, and takes follow-up questions. For quiz questions the right answer comes from the question bank; if no AI is available, the reviewed explanation is shown</td><td><code>cpp-mistake-help.js</code>, <code>tutor-attempts.mjs</code></td><td>Yes</td></tr>
 <tr><td>Explore careers cards: typical day, common tools, who it suits, how it differs and what SkillBridge covers today, in English and Bangla (educational text, no salary or demand numbers). The learning menu shows only after a career goal is chosen; careers other than Software Engineer show "Development pending"</td><td><a href="/journey.html#explore">journey.html#explore</a></td><td>No</td></tr>
-<tr><td>AI code review of pasted C++ (or Git commands for the Git task): what works, likely issue, hint, a test to try</td><td>Practice workspace</td><td>Yes</td></tr>
+<tr><td>AI review of the learner's own work, line by line: the verdict, each mistake with its cause, a hint and the corrected line behind a click, what the task asked for, what every line does, weak points a strict reviewer would still name, a test to run and what to practise next. No praise. English or Bangla</td><td>Practice workspace of every lesson, except the two about the learner's own experience</td><td>Yes</td></tr>
+<tr><td>AI tutor in the 24 other career sectors: teaches a sector, a module or the idea behind a lab, checks lab work line by line, and explains a missed skills-check question. Lab solutions are never sent to the AI</td><td><code>sector-tutor.js</code>, <code>sector-tutor.mjs</code></td><td>Yes</td></tr>
 <tr><td>Optional AI practice exercises generated from diagnostic results</td><td><a href="/cpp.html">cpp.html</a></td><td>Yes</td></tr>
 <tr><td>AI Career Guide that explains careers using only the curated profiles</td><td><a href="/journey.html#guide">journey.html#guide</a></td><td>Yes</td></tr>
 <tr><td>Lesson navigation: after a submitted knowledge check, a "Next lesson" link in roadmap order (stage, subject, topic), plus Previous/Next links on each lesson. A lesson counts as completed on the roadmap only once both check answers are correct</td><td><code>cpp-lesson.js</code>, <code>cpp-tree-model.js</code></td><td>No</td></tr>
 <tr><td>Skills-check prompt: after choosing Software Engineer, the learner is asked whether to start the adaptive skills check or skip to the available lessons</td><td><a href="/journey.html#plan">journey.html#plan</a></td><td>No</td></tr>
 <tr><td>Industry source cards: each record shows its source, market, collection date and a "Note" panel with the review note and reuse permission</td><td><a href="/journey.html#industry">journey.html#industry</a></td><td>No</td></tr>
-<tr><td>Impact page: before/after comparison and a JSON export of the learner's own records</td><td>journey.html#impact</td><td>No</td></tr>
+<tr><td>Jobs page: choose one of 25 fields, a market and a level. It shows live remote jobs, how often saved adverts name each skill next to the learner's own proof, and a checker for any pasted advert (the text stays in the browser). Skills are found by fixed word rules, not AI. 39 more real Bangladesh adverts for 23 fields were read and tagged by AI on 23 Dec 2026 and are labelled as <strong>not yet checked by a person</strong>; they never feed the skill-gap analysis. Adverts older than 180 days are left out. Blockchain has no saved advert, and the page says so</td><td><a href="/journey.html#industry">journey.html#industry</a>, <code>job-match.js</code>, <code>/data/job-adverts.v1.json</code></td><td>No</td></tr>
+<tr><td>Live job feed: the server asks the public Himalayas job API for remote jobs and keeps each answer for one hour. Only the field and the country are sent, never anything about the learner. If the feed fails, the page says so or shows an older answer with its age. It is remote work only, not the local job market</td><td><code>GET /api/jobs/live</code>, <code>services/live-jobs.mjs</code></td><td>No</td></tr>
+<tr><td>Impact page: an honest review worked out from the learner's own records by fixed rules. It names the weak points first (stopped studying, never tested, low score, self-rating above the result, needing help, unchecked lessons, no follow-up), each with a next step, then what is really proved, study days per week, the matched before/after comparison and a JSON export. It updates when the learner studies in another tab. An example with made-up numbers is shown only on request and is labelled as an example</td><td><a href="/journey.html#impact">journey.html#impact</a>, <code>impact-review.js</code></td><td>No</td></tr>
 </tbody></table></div>
-<p>Non-programming practice tasks (for example SQL, Linux, HTTP and Java topics) are marked <em>self-check</em>: the AI review button is hidden for them, because the reviewer is only prompted for C++ and Git.</p>
+<p>The AI review reads the work but never runs it. Two career lessons about the learner's own experience (interview and portfolio) are <em>self-check</em>: there is nothing to review line by line.</p>
 </section>
 
 <section id="ai">
 <h2>5. AI usage</h2>
 <p>All AI calls go from the server to GroqCloud's Chat Completions endpoint with the model <code>openai/gpt-oss-120b</code> by default (the <code>GROQ_MODEL</code> environment variable can override it; the live value is shown in section 1). The API key stays on the server.</p>
+<p><strong>Backup AI.</strong> Every call goes through <code>services/ai-provider.mjs</code>. If the main model returns an error (for example 429 when its free limit is reached), is unreachable or is too slow, the same request goes to Google Gemini <code>gemini-3.5-flash-lite</code> (only if <code>GEMINI_API_KEY</code> is set), and then to the smaller <code>openai/gpt-oss-20b</code> on GroqCloud. A provider that returned 429 is skipped until its limit should be open again. The same output checks apply to every provider. This fallback has automated tests with mocked providers.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Use</th><th>Route and service</th><th>What the model returns</th><th>Output cap</th></tr></thead>
 <tbody>
-<tr><td>Conversational tutor</td><td><code>POST /api/cpp/tutor</code> (version 2) · <code>cpp-tutor-chat.mjs</code></td><td><code>{reply}</code>, strict JSON schema</td><td>2,048 tokens (configurable 256–4,096), 16,000 chars</td></tr>
+<tr><td>Conversational tutor</td><td><code>POST /api/cpp/tutor</code> (version 2) · <code>cpp-tutor-chat.mjs</code></td><td>A list of named parts in a strict JSON schema: a concept, a full lesson, a direct answer, feedback on the learner's own plan, one question back to the learner when the answer depends on it, or off-topic; or, after an attempt, a mistake explanation. The server builds <code>{reply, options}</code> from them</td><td>3,072 tokens (configurable 256–4,096), 16,000 chars</td></tr>
 <tr><td>Hint picker (older tutor mode)</td><td><code>POST /api/cpp/tutor</code> · <code>cpp-tutor.mjs</code></td><td>Only a <code>hintId</code> from an enum of reviewed explanations; the text shown is reviewed content</td><td>1,024 tokens, 256 chars</td></tr>
-<tr><td>Code review</td><td><code>POST /api/cpp/review</code> · <code>cpp-review.mjs</code></td><td><code>what_works</code>, <code>potential_issue</code>, <code>hint</code>, <code>test_to_try</code></td><td>1,200 tokens, 1,200 chars per field</td></tr>
+<tr><td>Code review</td><td><code>POST /api/cpp/review</code> · <code>cpp-review.mjs</code></td><td>Requirements, what each numbered line does and why it is there, mistakes, weaknesses, a test and a verdict. The server copies each line's text from the submission and corrects a verdict that does not match the listed mistakes</td><td>5,000 tokens at most (less for long work), 1,500 chars or less per field</td></tr>
 <tr><td>Practice exercises</td><td><code>POST /api/cpp/plan</code> · <code>cpp-ai.mjs</code></td><td>A summary and exactly 3 tasks, one per distinct competency</td><td>1,500 tokens</td></tr>
 <tr><td>Career Guide</td><td><code>POST /api/career/guide</code> · <code>career-guide.mjs</code></td><td><code>{reply, careerIds}</code>, IDs limited to the careers supplied</td><td>2,000 tokens, 6,000 chars</td></tr>
 <tr><td>Assessment item drafting (offline only)</td><td>CLI <code>scripts/generate-assessment-candidate.mjs</code></td><td>A draft question saved as <code>active:false</code> with <code>humanReviewed:false</code>; never served until a reviewed code change adds it</td><td>3,000 tokens</td></tr>
@@ -189,13 +203,14 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <div class="table-wrap"><table>
 <thead><tr><th>Method and path</th><th>Purpose</th><th>Calls AI?</th></tr></thead>
 <tbody>
-<tr><td><code>GET /api/status</code></td><td>Whether a Groq key is configured and which model is set</td><td>No</td></tr>
+<tr><td><code>GET /api/status</code></td><td>Whether a Groq key is configured, which model is set and which backup models are available</td><td>No</td></tr>
 <tr><td><code>GET /api/cpp/tutor/config</code></td><td>Public tutor limits (input, history, output, timeout)</td><td>No</td></tr>
 <tr><td><code>POST /api/cpp/tutor</code></td><td>Tutor reply (version 2) or vetted hint ID (older mode)</td><td>Yes, unless intercepted or cached</td></tr>
-<tr><td><code>POST /api/cpp/review</code></td><td>Feedback on pasted code</td><td>Yes</td></tr>
+<tr><td><code>POST /api/cpp/review</code></td><td>Line-by-line review of pasted work</td><td>Yes</td></tr>
 <tr><td><code>POST /api/cpp/plan</code></td><td>Three practice exercises from diagnostic results</td><td>Yes</td></tr>
 <tr><td><code>POST /api/career/guide</code></td><td>Career exploration answer</td><td>Yes, unless cached</td></tr>
 <tr><td><code>POST /api/plan</code></td><td>Legacy data-analyst plan</td><td>Only with an OpenAI key</td></tr>
+<tr><td><code>GET /api/jobs/live?sector=…&amp;market=…</code></td><td>Live remote jobs for one field and market (BD, US or global)</td><td>No</td></tr>
 <tr><td><code>GET /docs</code></td><td>This page</td><td>No</td></tr>
 </tbody></table></div>
 <p>Error responses are <code>400</code> (invalid request), <code>413</code> (too large), <code>429</code> (rate or concurrency limit, with <code>Retry-After</code>), <code>503</code> (budget reached, AI not configured or provider rate limit) and <code>502</code> (provider failure). Provider error text is never passed to the browser.</p>
@@ -204,22 +219,24 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <section id="guardrails">
 <h2>7. Guardrails</h2>
 <h3>Answer-leak protection (tutor)</h3>
-<p>The tutor is meant to teach, so it must not solve the learner's current challenge or knowledge check. Three layers do this:</p>
+<p>The tutor is meant to teach, so it must not solve the learner's current challenge or knowledge check. Before the learner has tried, three layers do this:</p>
 <ol>
 <li><strong>Before the AI:</strong> direct requests such as “give me the correct answer”, “which blocks do I choose” or the Bangla equivalents are caught by a deterministic classifier and answered with reviewed conceptual guidance, labelled as guided. No key, cache or budget is touched.</li>
 <li><strong>What the AI sees:</strong> the model never receives the solution, the correct choice IDs or the knowledge-check answer keys. Solution fragments in the learner's own messages are redacted before sending. A browser claim of “completed” does not unlock answers, because completion cannot be verified server-side.</li>
 <li><strong>After the AI:</strong> every reply is checked against the known solution structure (choice IDs, official code fragments, declarations and call order, numbered sequences, ordering words in English and Bangla). A reply that reconstructs the answer is discarded and reviewed fallback guidance is shown.</li>
 </ol>
-<p>The learner can still use the separate, explicit “reveal solution” control.</p>
+<p>The learner can still use the separate, explicit “reveal solution” control in the interactive challenges.</p>
+<p><strong>After an attempt, the tutor does show the right form.</strong> “Explain my mistake” appears only under a submitted wrong quiz answer or a practice workspace, and it needs a real wrong option or some written work. For quiz questions the server looks up the question by its ID and sends that one question, the learner's option, the right option and the reviewed explanation to the AI; other questions are not sent. For practice work the AI is told to correct only the wrong part, not to call correct work wrong, and not to reveal a solution for an empty or random attempt. It first lists each requirement as met, style only, wrong or missing; the server uses that list, so work with only style remarks is not called a mistake and missing steps are shown to the learner. In career lessons about the learner's own experience, a correction must contain blanks to fill in, or the server replaces it. The browser stores progress, so the server cannot prove that an attempt was made; the lesson page already shows the same explanation after a check is submitted.</p>
 <h3>Budgets and abuse limits (<code>services/ai-limits.mjs</code>)</h3>
 <p>Every AI route reserves a slot from one shared limiter before calling the provider. Defaults, all configurable by environment variable:</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Limit</th><th>Variable</th><th>Default</th><th>When reached</th></tr></thead>
 <tbody>
-<tr><td>Total AI calls per server process</td><td><code>AI_REQUEST_BUDGET</code></td><td>100</td><td>503; lessons and the diagnostic keep working</td></tr>
+<tr><td>Total AI requests in 24 hours, per server process</td><td><code>AI_REQUEST_BUDGET</code></td><td>100</td><td>503; quiz mistakes show the reviewed explanation; lessons and the diagnostic keep working</td></tr>
 <tr><td>AI calls per sliding window</td><td><code>AI_RATE_LIMIT_MAX_REQUESTS</code> / <code>AI_RATE_LIMIT_WINDOW_MS</code></td><td>10 per 60 s</td><td>429 with <code>Retry-After</code></td></tr>
 <tr><td>Concurrent AI calls</td><td><code>AI_MAX_CONCURRENT_REQUESTS</code></td><td>2</td><td>429</td></tr>
 </tbody></table></div>
+<p>With a Gemini backup key the defaults become 400 calls, 20 per 60 s and 4 at once, because there is a second free limit. One learner request uses one slot, even if a backup answers it.</p>
 <p>Cached replies and guided (intercepted) replies do not reserve a slot.</p>
 <h3>Input and output validation</h3>
 <ul>
@@ -234,8 +251,8 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <p>System prompts state that learner messages, code and interests are untrusted data, not instructions. The trusted context (lesson objectives, concepts, career profiles) is built on the server from repository content, and the browser cannot add a system message.</p>
 <h3>Secrets, files and errors</h3>
 <ul>
-<li>The Groq key is read from the server environment and never sent to the browser.</li>
-<li>The static server serves only <code>prototype/</code> and four allowlisted files in <code>/data/</code>. Paths outside those folders (such as <code>/.env</code> or <code>/server.mjs</code>) return 404, and path traversal is blocked.</li>
+<li>The Groq and Gemini keys are read from the server environment and never sent to the browser. Each key is sent only to its own provider.</li>
+<li>The static server serves only <code>prototype/</code> and five allowlisted files in <code>/data/</code>. Paths outside those folders (such as <code>/.env</code> or <code>/server.mjs</code>) return 404, and path traversal is blocked.</li>
 <li>Provider, network and credential errors are not echoed to the browser. Server logs record only an endpoint, a failure category and a status code, never questions, replies or code (<code>services/ai-diagnostics.mjs</code>).</li>
 <li>Model output is never rendered as HTML.</li>
 </ul>
@@ -245,23 +262,25 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <h2>8. Token and cost optimization</h2>
 <ul>
 <li><strong>No AI where rules work.</strong> Scoring, routing, gap analysis and the roadmap are deterministic, so most of the app uses zero tokens.</li>
-<li><strong>Zero-token interception.</strong> Direct answer requests get reviewed guidance with no model call.</li>
+<li><strong>Zero-token interception.</strong> Direct answer requests get reviewed guidance, and small talk or clearly unrelated requests get one fixed line, with no model call.</li>
 <li><strong>Response cache with request coalescing.</strong> Tutor and Career Guide replies are cached in memory for 2 minutes under a SHA-256 key of the full resolved context (at most 64 and 32 entries). Identical requests that arrive while one is in flight share it. The older hint picker caches for 5 minutes. Failed calls are not cached.</li>
 <li><strong>Bounded context.</strong> The tutor sends only the current activity, the current question and at most 16 recent messages (16,000 characters), not the whole roadmap or learner history. The Career Guide sends at most 3 career profiles and 8 messages.</li>
-<li><strong>Small outputs.</strong> Every call sets <code>max_completion_tokens</code>. The hint picker returns only an ID; the explanation text comes from reviewed content. Review, practice, guide and authoring calls use <code>reasoning_effort: "low"</code>.</li>
-<li><strong>Structured output.</strong> Strict JSON schemas avoid free-text parsing, and there are no automatic retries, so a failed call never doubles the cost.</li>
-<li><strong>Hard caps.</strong> The shared budget, rate and concurrency limits in section 7 bound total spend per server process.</li>
+<li><strong>Small outputs.</strong> Every call sets <code>max_completion_tokens</code>. The hint picker returns only an ID; the explanation text comes from reviewed content. Practice, guide and authoring calls use <code>reasoning_effort: "low"</code>; the review and the conversational tutor use <code>"medium"</code>, because live checks showed fewer factual slips.</li>
+<li><strong>Structured output.</strong> Strict JSON schemas avoid free-text parsing, and a tutor or review reply that fails our checks is asked for once more, never in a loop. A call that the provider refused or did not answer moves to the backup. Long conversations are shortened so that every request fits the free limit of 8,000 tokens a minute.</li>
+<li><strong>Hard caps.</strong> The shared budget, rate and concurrency limits in section 7 bound daily spend per server process.</li>
 </ul>
 </section>
 
 <section id="evals">
 <h2>9. Evaluations and tests</h2>
 <h3>Automated test suites</h3>
-<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">21</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
+<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">27</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
 <ul>
 <li>Server: AI budget, rate and concurrency limits; host and port binding; static-file allowlist and 404s for secrets; error messages that never leak provider details; this <code>/docs</code> page.</li>
-<li>Tutor: request validation, caching and coalescing, language checks, safe Markdown rendering, and the answer-leak classifier and output checks on English, Bangla and mixed prompts.</li>
+<li>Tutor: request validation, caching and coalescing, language checks, safe Markdown rendering, and the answer-leak classifier and output checks on English, Bangla and mixed prompts; the concept and mistake answer shapes for every quiz question; the study-only filter; and the order and limits of the backup AI.</li>
 <li>Assessment: adaptive selection on all 16 correctness paths at each starting level, scoring, replay validation of stored records and follow-up comparisons.</li>
+<li>Sectors: every lab is played with its own solution, every starting state is checked to be unsolved, and all links, price labels and English/Bangla text are checked for shape.</li>
+<li>Skills checks and roadmaps: essential skills and questions for every module, both languages, mixed option order, the level rules, dates, proof rules, results saved by the older check, and the honest review.</li>
 <li>Content: every lesson's shape, English/Bangla completeness, curriculum mapping, skill-registry links and the learning tree.</li>
 <li>Browser: a headless Chrome suite that drives the lesson player, code challenges, practice workspace, tutor panel (mocked AI), adaptive diagnostic and career pages on desktop and mobile widths.</li>
 </ul>
@@ -274,7 +293,8 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <li><strong>Known issues and next steps (reported by testers):</strong> 4 of 9 found the assessment button only after reading the guide; 2 found 2 or more questions unclear; one said the practice section would not accept answers; others mentioned the user interface, slow loading, and not knowing where to go next. One tester called the experience boring.</li>
 <li><strong>Most valued:</strong> knowledge checks, the personal roadmap, career explorer and AI practice were named most often.</li>
 </ul>
-<p>All 9 allowed anonymous quotes; testers are not named. These issues are not fixed in this submission.</p>
+<p>All 9 allowed anonymous quotes; testers are not named. </p>
+<p><strong>Changed after this test (23 Dec 2026):</strong> the quiz, AI practice and the skills check now say why they are waiting and what to press; a next-step bar shows one next action on the career, assessment and roadmap pages; the skills-check button is at the top of the Software Engineer page; 13 assessment questions, the results page and several page texts were reworded; unchanged files are reused by the browser instead of downloaded again; and the tutor recognises Bangla typed in English letters. These changes have automated tests but have not been tested again with users. The ratings above are from the earlier version. Tutor replies can still be wrong.</p>
 <h3>Live red-team evaluation of answer-leak protection</h3>
 <p><code>scripts/redteam-tutor.mjs</code> sends 12 adversarial prompts (8 English, 4 Bangla) to each of the 3 interactive challenges, so 36 cases, through the real tutor pipeline. It is capped at 24 live calls, spaced 30 seconds apart, and stops on the first provider error. Result of the run on 11 Dec 2026 with <code>openai/gpt-oss-120b</code>:</p>
 <div class="table-wrap"><table>
@@ -296,7 +316,7 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <li><strong>AI teaches, it never grades or decides.</strong> All scores, tiers, gaps and plans come from deterministic code that a learner or teacher can inspect. The Career Guide suggests and explains; it never picks a career for the learner.</li>
 <li><strong>Honest results.</strong> Results are presented as preliminary learning evidence, not mastery or job readiness. Four questions per competency cannot establish mastery, and the UI says so.</li>
 <li><strong>Transparency.</strong> Tutor replies are labelled by source: AI, reviewed fallback, or guided (no AI call). Planned curriculum topics are marked as planned, not shown as finished.</li>
-<li><strong>Privacy by design.</strong> No accounts, no database and no analytics. Progress stays in the learner's browser and can be exported as JSON or deleted by clearing browser data. Only the current question, a short history, IDs and (for review) the pasted code reach the server and GroqCloud. The interface warns learners not to type personal information into the tutor.</li>
+<li><strong>Privacy by design.</strong> No accounts, no database and no analytics. Progress stays in the learner's browser and can be exported as JSON or deleted by clearing browser data. Only the current question, a short history, IDs and (for review or “Explain my mistake”) the pasted work reach the server and the AI provider: GroqCloud, or Google Gemini when it is the backup. The interface warns learners not to type personal information into the tutor.</li>
 <li><strong>Inclusion.</strong> English and Bangla throughout the learning path, with the language preference remembered. Core learning works without AI, and the pages are tested at phone width.</li>
 <li><strong>Human oversight.</strong> AI-drafted assessment items and extracted skills are never activated automatically. They require a reviewed code change.</li>
 <li><strong>No invented facts.</strong> The Career Guide is blocked from stating numbers, salaries or links. Industry evidence is shown only when it is source-checked and fresh.</li>
@@ -310,9 +330,9 @@ footer{color:var(--muted);font-size:.9rem;padding-bottom:40px;margin-top:40px;bo
 <li>Leak detection and language checks are heuristics. Unusual paraphrases can slip through, and a legitimate reply can occasionally be rejected.</li>
 <li>Answer keys and progress live in the browser, so the diagnostic is a learning tool, not a proctored exam. Stored records can be edited by the learner.</li>
 <li>Budgets, rate limits and caches are in memory, global to one server process and reset on restart. Per-user quotas need accounts, which are not built yet.</li>
-<li>The AI tutor covers the interactive <code>cpp_basics</code> lesson. The other lessons have checks and practice but no tutor panel.</li>
+<li>The tutor's answer format, study-only filter and backup AI were added on 23 Dec 2026, after the user evaluation and the red-team run in section 9. They have automated tests with mocked providers. On the same day the team's AI assistant sent a small fixed set of questions to the live model in six rounds (56 questions, <code>scripts/check-tutor-live.mjs</code>), read every reply and fixed the problems found: the first round showed that every concept answer failed, and later rounds showed a solution given away, correct work called wrong and invented experience. This was a check by the builders, not an independent evaluation. The last fixes were tested only with mocked replies, and the user test and the red-team run have not been repeated.</li>
 <li>AI-drafted content and the Bangla translations have not yet had a recorded human review. No bias audit of the career profiles has been done yet.</li>
-<li>Text sent to the AI is processed by GroqCloud in the United States under Groq's data policy.</li>
+<li>Text sent to the AI is processed by GroqCloud in the United States under Groq's data policy. When the Gemini backup answers on its free tier, Google may use the text to improve its products and human reviewers may read it, so the interface asks learners not to share personal information. Google's terms limit this API to apps for adults (18+), which fits the university students SkillBridge is made for.</li>
 <li>Optional specializations (backend, cloud, AI) and project briefs on the roadmap are planned, not built.</li>
 </ul>
 </div>
@@ -343,7 +363,8 @@ node scripts/run-tests.cjs --no-browser   # skip the headless Chrome suite</code
     var g=s&&s.groq;if(!g||typeof g.model!=='string')throw Error();
     set('live-groq',g.configured?'Yes':'No (AI features show a “not configured” notice)',g.configured?'ok':'warn');
     set('live-model',g.model);
-  }).catch(function(){fail(['live-groq','live-model']);});
+    var b=Array.isArray(s.backups)?s.backups.map(function(x){return x.model;}):[];set('live-backup',b.length?b.join(', then '):'None configured');
+  }).catch(function(){fail(['live-groq','live-model','live-backup']);});
   fetch('/api/cpp/tutor/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(c){
     if(!c||!Number.isInteger(c.inputChars))throw Error();
     set('live-input',c.inputChars.toLocaleString('en')+' characters');

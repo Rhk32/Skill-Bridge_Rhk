@@ -93,7 +93,7 @@ saveButton.addEventListener("click", () => {
     if (result.missing.length > 0) {
 
         ratingStatus.textContent =
-            "Please rate: " + result.missing.join(", ");
+            "Please also rate: " + result.missing.join(", ");
 
         return;
     }
@@ -110,7 +110,7 @@ saveButton.addEventListener("click", () => {
         );
 
         ratingStatus.textContent =
-            "Your C++ skill ratings have been saved successfully.";
+            "Your ratings have been saved successfully.";
 
         console.log("Saved ratings:", data);
 
@@ -123,6 +123,11 @@ saveButton.addEventListener("click", () => {
 
 });
 
+
+// Choosing the last rating saves them all, so a missed Save click no longer blocks the assessment.
+cppSkillsList.addEventListener?.("change", () => {
+    if (getCppRatings().missing.length === 0) saveButton.click();
+});
 
 // Restore previous ratings when the page loads
 function restoreCppRatings() {
@@ -419,7 +424,7 @@ function updateCppAiControls() {
     cancelRegeneration.disabled = cppAiRequestPending;
     regenerateButton.hidden = !cppActiveAiPlan;
     aiLoading.hidden = !cppAiRequestPending;
-    aiPlanButton.textContent = cppAiRequestPending ? "Generating your personalized exercises…" : cppActiveAiPlan ? "View My Exercises" : "Generate AI Practice Exercises";
+    aiPlanButton.textContent = cppAiRequestPending ? "Generating your personalized exercises…" : cppActiveAiPlan ? "View My Exercises" : "Create my exercises";
     aiPlanOutput.setAttribute?.("aria-busy", String(cppAiRequestPending));
 }
 function scrollCppExercisesIntoView() {

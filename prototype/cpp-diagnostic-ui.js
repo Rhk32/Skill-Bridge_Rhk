@@ -71,7 +71,7 @@ function renderCppTopicRecommendations(baseline, output, status) {
         const matches=base?records.filter(r=>CppAssessment.compatible(base,r)):[];
         el('expanded-comparison').replaceChildren();
         el('expanded-followup-result').replaceChildren();
-        if(!matches.length){el('expanded-comparison').textContent=base?'No compatible follow-up yet for this baseline.':'Complete the expanded baseline to begin a separate comparison series.';return;}
+        if(!matches.length){el('expanded-comparison').textContent=base?'No compatible follow-up yet for this baseline.':'Your before-and-after result will appear here once you have taken both checks.';return;}
         const latest=matches.at(-1), first=matches[0];
         const b=CppAssessment.evidence(base), f=CppAssessment.evidence(latest);
         const signed=n=>n>0?'+'+n:String(n);
