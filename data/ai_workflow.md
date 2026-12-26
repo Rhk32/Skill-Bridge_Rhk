@@ -1,5 +1,7 @@
 # SkillBridge AI workflow record
 
+> **Older record from October 2026.** It describes the first data analyst prototype and is kept as project history. For the current version, see the [main README](../README.md), the [prompt library](../docs/prompt-library.md) and the [evaluation page](../docs/evaluation.md).
+
 **Feature:** AI-drafted practice plan  
 **Status:** Deferred server-side scaffold. The preliminary browser UI does not expose an AI button; the server route only calls a model if configured and invoked separately.  
 **October 31 decision:** Use the local rules-based path for the preliminary demo. The product AI option is paused through October 31 and will be reconsidered afterward. No API key is configured and the preliminary browser flow makes no product AI request.  
