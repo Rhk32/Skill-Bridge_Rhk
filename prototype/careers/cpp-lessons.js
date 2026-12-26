@@ -39,7 +39,7 @@ const CPP_LESSONS = {
         mistakes: ["Searching unsorted input with binary search.", "Using low = mid or high = mid, which can leave the same range and loop forever.", "Confusing an index with the value stored at that index."],
         takeaways: ["Sorting is a precondition of this binary search.", "Discard mid after a non-matching comparison; stop when the range is empty."],
         questions: [
-            { prompt: "With inclusive bounds, values[mid] < target, and ascending order, what is the next low?", options: ["mid", "mid + 1", "mid - 1"], answer: 1, explanation: "The middle value and all smaller values cannot equal the larger target. Discard them by setting low = mid + 1." },
+            { prompt: "The values are sorted from small to large, and values[mid] is smaller than the target. In the lesson's function, what does low become?", options: ["mid", "mid + 1", "mid - 1"], answer: 1, explanation: "The middle value and all smaller values cannot equal the larger target. Discard them by setting low = mid + 1." },
             { prompt: "Why can binary search discard half the candidates?", options: ["All arrays contain unique values", "It checks every element first", "Sorted order rules out one side of the middle"], answer: 2, explanation: "Sorted order gives the comparison meaning across the whole half. Uniqueness is not required." }
         ],
         exercise: { skill_id: "dsa", title: "Find a target safely", detail: "Implement binary search on an ascending vector. Return an index or -1. Test [2,5,8,11,14] with targets 11 (index 3) and 7 (-1); also test an empty vector and a one-element vector. Explain why each range update makes progress.", proof: "Submit your C++ function, tests, and complexity explanation." }

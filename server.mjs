@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reviewCppCode } from "./services/cpp-review.mjs";
@@ -10,6 +11,8 @@ import { createAiLimits } from './services/ai-limits.mjs';
 import { logCppAiFailure } from './services/ai-diagnostics.mjs';
 import { createAiConnectivityProbe } from './services/ai-connectivity-probe.mjs';
 import {careerGuide} from './services/career-guide.mjs';
+import { aiProviders } from './services/ai-provider.mjs';
+import { createLiveJobs } from './services/live-jobs.mjs';
 
 const PROJECT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(PROJECT_DIR, 'prototype');
@@ -18,6 +21,7 @@ const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || (process.env.RENDER === 'true' || process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error('PORT must be a valid TCP port.');
 const aiLimits = createAiLimits();
+const liveJobs = createLiveJobs();
 const runAiConnectivityProbe = createAiConnectivityProbe();
 const DEFAULT_MODEL = 'gpt-6-luna';
 const GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b';
@@ -80,7 +84,9 @@ const MIME_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.woff2': 'font/woff2'
 };
 
 function sendJson(response, statusCode, body) {
@@ -94,7 +100,7 @@ function sendJson(response, statusCode, body) {
 
 function sendAiError(response, error) {
   const status = [400, 413, 429, 503].includes(error.statusCode) ? error.statusCode : 502;
-  if (error.demoLimit && error.retryAfter) response.setHeader('Retry-After', String(error.retryAfter));
+  if ([429, 503].includes(status) && Number.isInteger(error.retryAfter)) response.setHeader('Retry-After', String(error.retryAfter));
   // Never echo/log raw provider, network, credential or learner-submission errors.
   const message = error.demoLimit || status === 400 || status === 413
     ? error.message : 'AI is temporarily unavailable. Your saved work is unchanged. Please try again later.';
@@ -235,12 +241,43 @@ async function createAiPlan(ratings, beforeRequest) {
 
 const PUBLIC_DATA_FILES = new Set([
   'industry-evidence.v1.json',
+  'job-adverts.v1.json',
   'sample_orders.csv',
   'sample_orders_followup.csv',
   'sample_orders_practice.csv'
 ]);
 
-async function serveStatic(pathname, response) {
+// Browser caching. Every page used to re-download about 30 scripts and styles on each visit.
+// HTML now points at "file.js?v=<content hash>", so an unchanged file is kept by the browser and
+// a changed file gets a new address. HTML itself is always re-checked, so updates show at once.
+const assetCache = new Map();
+async function loadAsset(targetPath) {
+  const info = await stat(targetPath);
+  if (!info.isFile()) throw new Error('Not a file');
+  const cached = assetCache.get(targetPath);
+  if (cached && cached.mtimeMs === info.mtimeMs && cached.size === info.size) return cached;
+  const content = await readFile(targetPath);
+  const asset = { content, hash: contentHash(content), mtimeMs: info.mtimeMs, size: info.size };
+  assetCache.set(targetPath, asset);
+  return asset;
+}
+function contentHash(content) {
+  return createHash('sha256').update(content).digest('hex').slice(0, 16);
+}
+async function versionedHtml(content) {
+  const html = content.toString('utf8');
+  const names = new Set([...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))"/g)].map(match => match[1]));
+  const versions = new Map();
+  await Promise.all([...names].map(async name => {
+    const file = path.resolve(STATIC_DIR, name.replace(/^\//, ''));
+    if (!file.startsWith(STATIC_DIR + path.sep)) return;
+    try { versions.set(name, (await loadAsset(file)).hash); } catch { /* Missing file: keep the plain address. */ }
+  }));
+  return Buffer.from(html.replace(/((?:src|href)=")([\w./-]+\.(?:js|css))"/g, (match, start, name) =>
+    versions.has(name) ? `${start}${name}?v=${versions.get(name)}"` : match));
+}
+
+async function serveStatic(pathname, response, { version = null, ifNoneMatch = '' } = {}) {
   const useDataDirectory = pathname.startsWith('/data/');
   // Only files the pages actually load are public. Planning docs, rubrics and
   // answer keys in data/ stay private.
@@ -262,15 +299,25 @@ async function serveStatic(pathname, response) {
   }
 
   try {
-    const fileInfo = await stat(targetPath);
-    if (!fileInfo.isFile()) throw new Error('Not a file');
-    const content = await readFile(targetPath);
-    response.writeHead(200, {
-      'Cache-Control': 'no-store',
-      'Content-Type': MIME_TYPES[path.extname(targetPath)] || 'application/octet-stream',
+    const asset = await loadAsset(targetPath);
+    const extension = path.extname(targetPath);
+    const content = extension === '.html' ? await versionedHtml(asset.content) : asset.content;
+    const hash = extension === '.html' ? contentHash(content) : asset.hash;
+    const headers = {
+      'Cache-Control': version === hash ? 'public, max-age=31536000, immutable'
+        : extension === '.woff2' ? 'public, max-age=2592000' : 'no-cache',
+      'Content-Type': MIME_TYPES[extension] || 'application/octet-stream',
+      ETag: `"${hash}"`,
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff'
-    });
+    };
+    // A proxy that compresses the page marks the tag as weak (W/"..."), so compare the hash only.
+    if (ifNoneMatch.includes(`"${hash}"`)) {
+      response.writeHead(304, headers);
+      response.end();
+      return;
+    }
+    response.writeHead(200, headers);
     response.end(content);
   } catch {
     response.writeHead(404);
@@ -279,9 +326,11 @@ async function serveStatic(pathname, response) {
 }
 
 const server = createServer(async (request, response) => {
-  let pathname;
+  let pathname, version;
   try {
-    pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
+    const url = new URL(request.url, 'http://127.0.0.1');
+    pathname = decodeURIComponent(url.pathname);
+    version = url.searchParams.get('v');
   } catch {
     sendJson(response, 400, { error: 'Invalid request path.' });
     return;
@@ -296,8 +345,17 @@ const server = createServer(async (request, response) => {
       groq: {
         configured: Boolean(process.env.GROQ_API_KEY?.trim()),
         model: process.env.GROQ_MODEL?.trim() || GROQ_DEFAULT_MODEL
-      }
+      },
+      // Free options tried in order when the main model is out of its limit or down.
+      backups: aiProviders().filter(p => p.id !== 'groq').map(({ id, model }) => ({ id, model }))
     });
+    return;
+  }
+  // Real remote jobs from a free public job API. No AI call, no learner data sent, cached for an hour.
+  if (request.method === 'GET' && pathname === '/api/jobs/live') {
+    const query = new URL(request.url, 'http://127.0.0.1').searchParams;
+    try { sendJson(response, 200, await liveJobs(query.get('sector'), query.get('market'))); }
+    catch (error) { sendJson(response, error.statusCode === 400 ? 400 : 503, { error: error.statusCode ? error.message : 'The live job feed is not available.' }); }
     return;
   }
   if(request.method==='POST'&&pathname==='/api/career/guide'){
@@ -314,7 +372,8 @@ const server = createServer(async (request, response) => {
     let release;
     try {
 
-        const data = await readRequestJson(request);
+        // 6,000 Bangla letters are about 18 KB.
+        const data = await readRequestJson(request, 32768);
 
         const review = await reviewCppCode(data, () => { release = aiLimits.reserve(); });
 
@@ -401,18 +460,21 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  const caching = { version, ifNoneMatch: request.headers['if-none-match'] || '' };
+
   // Public technical documentation (architecture, data flow, AI, guardrails, evals).
   if (pathname === '/docs' || pathname === '/docs/') {
-    await serveStatic('/docs.html', response);
+    await serveStatic('/docs.html', response, caching);
     return;
   }
 
-  await serveStatic(pathname, response);
+  await serveStatic(pathname, response, caching);
 });
 
 server.listen(PORT, HOST, () => {
   void runAiConnectivityProbe();
   console.log(`SkillBridge is running at http://${HOST}:${server.address().port}`);
   console.log(`C++ and career AI (Groq): ${process.env.GROQ_API_KEY?.trim() ? 'configured' : 'not configured (set GROQ_API_KEY)'}`);
+  console.log(`Backup AI: ${aiProviders().filter(p => p.id !== 'groq').map(p => p.model).join(', then ') || 'none'}${process.env.GEMINI_API_KEY?.trim() ? '' : ' (set GEMINI_API_KEY for a free Gemini backup)'}`);
   console.log(`Legacy Data Analyst AI (OpenAI): ${process.env.OPENAI_API_KEY?.trim() ? 'enabled' : 'disabled (no API key configured)'}`);
 });

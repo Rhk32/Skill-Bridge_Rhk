@@ -37,7 +37,7 @@ test('all eight diagnostic priorities personalize tree and focused topic pages',
 });
 test('progress denominator counts four distinct lessons, never future courses or projects',()=>{
     const storage=memory();storage.setItem('skillbridge.cpp.learning.v1',JSON.stringify({cpp_basics:{openedAt:'2026-11-18T00:00:00Z',studiedAt:'2026-11-18T00:10:00Z',check:{answers:[0,2],score:2,total:2,passed:true,completedAt:'2026-11-18T00:15:00Z'}}}));
-    const r=render(storage);assert.match(r.html(),/1\/24 available lessons completed/);assert.match(render(storage,'#subject=cpp-language').html(),/Lesson completed/);
+    const r=render(storage);assert.match(r.html(),/1\/45 available lessons completed/);assert.match(render(storage,'#subject=cpp-language').html(),/Lesson completed/);
     assert.deepEqual(T.lessonSummary(C,{cpp_basics:{studiedAt:'date',check:{passed:true}}}),{completed:1,total:5});
     const planned=T.topics(C).find(t=>t.id==='backend.rest');assert.ok(!T.topicState(planned,{},{correct:0},null).includes('Lesson completed'));
 });
@@ -95,7 +95,7 @@ test('unassessed subjects get no invented results, and lesson IDs and old diagno
         if(id==='llm'){assert.equal(lessons,0);assert.match(html,/No implemented activities yet/);}else assert.ok(lessons>0&&!html.includes('No implemented activities yet'));
     }
     assert.deepEqual(C.topics.find(t=>t.id==='cpp.references').prerequisites,['cpp.flow']);
-    assert.equal(C.topics.length,8);assert.deepEqual(T.subjectProgress(C,{},C.careerPath.phases.flatMap(p=>p.subjectIds)),{completed:0,inProgress:0,total:24});
+    assert.equal(C.topics.length,8);assert.deepEqual(T.subjectProgress(C,{},C.careerPath.phases.flatMap(p=>p.subjectIds)),{completed:0,inProgress:0,total:45});
     const cpp=T.subjectTopics(C,'cpp-language');assert.equal(cpp.find(t=>t.id==='cpp.references').lessonId,'cpp_basics');
 });
 test('sticky/mobile header is loaded after navigation without touching Data Analyst pages',()=>{
@@ -131,14 +131,14 @@ test('each lesson shows exactly one true progress chip, never a contradictory mi
 });
 test('stage and subject progress update after a passed check and show attempts in progress honestly',()=>{
     const storage=memory();
-    const before=render(storage).html();assert.match(before,/0\/11 available lessons completed/);
+    const before=render(storage).html();assert.match(before,/0\/13 available lessons completed/);
     storage.setItem('skillbridge.cpp.learning.v1',JSON.stringify({
         cpp_variables:{openedAt:'2026-12-01T00:00:00Z',studiedAt:'2026-12-01T00:10:00Z',check:{answers:[1,2],score:2,total:2,passed:true,completedAt:'2026-12-01T00:15:00Z'}},
         cpp_flow:{openedAt:'2026-12-01T01:00:00Z',studiedAt:'2026-12-01T01:10:00Z'}}));
     const html=render(storage).html();
-    assert.match(html,/1\/11 available lessons completed · 1 in progress/);assert.match(html,/<progress max="11" value="1"/);
-    assert.match(render(storage,'#subject=cpp-language').html(),/1\/6 available lessons completed · 1 in progress/);
-    assert.deepEqual(T.subjectProgress(C,{cpp_variables:{studiedAt:'d',check:{passed:true}}},['cpp-language']),{completed:1,inProgress:0,total:6});
+    assert.match(html,/1\/13 available lessons completed · 1 in progress/);assert.match(html,/<progress max="13" value="1"/);
+    assert.match(render(storage,'#subject=cpp-language').html(),/1\/8 available lessons completed · 1 in progress/);
+    assert.deepEqual(T.subjectProgress(C,{cpp_variables:{studiedAt:'d',check:{passed:true}}},['cpp-language']),{completed:1,inProgress:0,total:8});
 });
 test('topic page explains a check that was not passed yet',()=>{
     const storage=memory();
@@ -149,7 +149,7 @@ test('topic page explains a check that was not passed yet',()=>{
 });
 test('previous and next lessons follow roadmap order across subjects and stages',()=>{
     const sequence=T.lessonSequence(C);
-    assert.equal(sequence.length,24);assert.equal(new Set(sequence.map(t=>t.id)).size,24);
+    assert.equal(sequence.length,45);assert.equal(new Set(sequence.map(t=>t.id)).size,45);
     assert.ok(sequence.every(t=>t.lessonId&&t.coverage!=='partial'));
     assert.deepEqual(sequence.slice(0,3).map(t=>t.id),['cpp.variables','cpp.flow','cpp.functions']);
     const first=T.lessonNeighbours(C,'cpp_variables','cpp.variables');assert.equal(first.previous,null);assert.equal(first.next.id,'cpp.flow');

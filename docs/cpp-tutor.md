@@ -11,8 +11,8 @@ The server reads these optional environment settings at startup. No setting need
 | `TUTOR_INPUT_CHARS` | 3000 | 100–6000 |
 | `TUTOR_HISTORY_MESSAGES` | 16 | 2–32 |
 | `TUTOR_HISTORY_CHARS` | 16000 | 2000–32000 |
-| `TUTOR_OUTPUT_TOKENS` | 2048 | 256–4096 |
-| `TUTOR_TIMEOUT_MS` | 20000 | 1000–60000 |
+| `TUTOR_OUTPUT_TOKENS` | 3072 | 256–4096 |
+| `TUTOR_TIMEOUT_MS` | 25000 | 1000–60000 |
 
 Tutor JSON requests are limited to 128 KiB and accepted replies to 16000 characters. Other existing API body limits remain unchanged. Public `GET /api/cpp/tutor/config` exposes only input/history/display/timeout numbers, never credentials. There is no fixed number of educational questions. The existing `AI_REQUEST_BUDGET`, `AI_RATE_LIMIT_MAX_REQUESTS`, `AI_RATE_LIMIT_WINDOW_MS`, and `AI_MAX_CONCURRENT_REQUESTS` apply to tutor inference as well as the older AI routes.
 
@@ -28,7 +28,7 @@ Requests contain only the current question, bounded recent user/assistant pairs,
 
 The tutor answers direct conceptual questions, uses different examples for unfinished work and is prompted to change strategy when learners remain confused. It may ask useful guiding questions, rather than always following a fixed teaching script. Context for unfinished challenges excludes official correct choice IDs and solution maps; known answer fragments in untrusted messages are redacted. Knowledge-check context omits official questions/answer keys. Generated replies are checked for direct choice IDs, official code fragments and explicit knowledge-check answers. Challenge completion is browser-only and cannot be independently verified. The tutor therefore protects solutions even when the browser reports completion; the separate official Reveal Solution control remains available under its existing rules. These prompt rules and heuristic checks reduce leakage; they cannot guarantee elimination, can miss paraphrases, and can reject an otherwise useful quoted fragment. They do not verify educational accuracy or job readiness.
 
-Replies use safe text rendering, never model-generated HTML. Provider/network/timeout/validation/limit errors produce localized notices, retry controls and clearly labelled reviewed bilingual fallback guidance. No automatic inference or automatic retry occurs. Lessons, predefined hints, explicit solution reveal and deterministic checks remain usable.
+Replies use safe text rendering, never model-generated HTML. Provider/network/timeout/validation/limit errors produce localized notices, retry controls and clearly labelled reviewed bilingual fallback guidance. No inference starts by itself. A reply that fails our checks is asked for once more; there is no other automatic retry. Lessons, predefined hints, explicit solution reveal and deterministic checks remain usable.
 
 ## Evidence compatibility
 

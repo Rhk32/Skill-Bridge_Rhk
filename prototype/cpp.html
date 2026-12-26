@@ -19,6 +19,9 @@
     <script src="careers/cpp-questions.js" defer></script>
     <script src="careers/cpp-lessons.js" defer></script>
     <script src="careers/cpp-topic-lessons.js" defer></script>
+    <script src="cpp-tutor-markdown.js" defer></script>
+    <script src="cpp-mistake-help.js" defer></script>
+    <script src="code-review.js" defer></script>
     <script src="cpp-workspace.js" defer></script>
     <script src="cpp-app.js" defer></script>
     <script src="careers/cpp-followup.js" defer></script>
@@ -27,15 +30,17 @@
     <script src="cpp-adaptive-ui.js" defer></script>
     <link rel="stylesheet" href="cpp-learning.css">
     <link rel="stylesheet" href="cpp-platform.css">
+    <link rel="stylesheet" href="guide.css">
     <script src="cpp-navigation.js" defer></script>
     <script src="cpp-header.js" defer></script>
+    <script src="guide.js" defer></script>
 </head>
 
 <body class="cpp-platform">
     <div class="page-shell">
 
         <header class="topbar">
-            <a class="brand" href="index.html">
+            <a class="brand" href="journey.html">
                 SkillBridge<span class="brand-dot">↗</span>
             </a>
 
@@ -46,25 +51,25 @@
             <section class="intro">
                 <div class="intro-copy">
 
-                    <p class="eyebrow">Your career development journey</p>
+                    <p class="eyebrow">Software Engineer</p>
 
-                    <h1>Software Engineering Intern</h1>
+                    <h1 id="skill-check-title">Check your skills</h1>
 
-                    <p class="intro-text">
-                        Assess your C++ programming skills, identify
-                        weaknesses, and build a personalized learning path.
+                    <p class="intro-text" id="skill-check-help">
+                        First rate yourself, then answer 16 questions. At the end you
+                        get a roadmap that starts at the right place for you.
                     </p>
 
                 </div>
             </section>
 
-            <section class="panel">
+            <section class="panel" id="skill-ratings">
 
-                <h2>Skills Required</h2>
+                <h2 id="skill-ratings-title">Part 1: Rate yourself</h2>
 
-                <p>
-                    These are the four core competency areas
-                    we will initially assess.
+                <p id="skill-ratings-help">
+                    Choose what is true for you today. There is no wrong answer:
+                    it only decides how hard your first questions are.
                 </p>
 
                 <div id="cpp-skills-list" class="skills-list"></div>
@@ -73,7 +78,7 @@
     class="button button-primary"
     type="button"
 >
-    Save My Skill Ratings
+    Save my ratings
 </button>
 
 <p id="cpp-rating-status" role="status"></p>
@@ -129,19 +134,19 @@
 
     <p id="cpp-plan-status" role="status"></p>
     <div id="cpp-plan-output"></div>
-    <h2 id="cpp-ai-exercises">Optional AI Practice Exercises</h2>
-    <p>These exercises supplement your guided lessons. Your subject roadmap is above.</p>
+    <h2 id="cpp-ai-exercises">AI practice exercises</h2>
+    <p>The AI writes three exercises from your skills-check result. Type your answer under each one, save it, and ask the AI to review it.</p>
     <button
     id="generate-cpp-ai-plan"
     class="button button-primary"
     type="button"
 >
-    Generate AI Practice Exercises
+    Create my exercises
 </button>
 
 <p>
-    AI generation sends your skill ratings and question outcomes
-    to GroqCloud. No name or email is required.
+    To write them, your ratings and results (no name or email) are sent to
+    the AI service (GroqCloud, or Google Gemini as a backup).
 </p>
 
 <span id="cpp-ai-loading" class="ai-loading" hidden aria-hidden="true"></span>

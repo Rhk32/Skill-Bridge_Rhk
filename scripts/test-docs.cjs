@@ -63,16 +63,20 @@ async function start() {
         for (const phrase of ['Answer-leak protection', 'Budgets and abuse limits', 'Token and cost optimization', 'Live red-team evaluation', 'Responsible AI', 'Known limits']) has(phrase);
     });
 
-    await test('model, provider and every API route match server.mjs', () => {
+    await test('model, provider and every API route match server.mjs', async () => {
         const server = read('server.mjs');
         const model = server.match(/GROQ_DEFAULT_MODEL = '([^']+)'/)[1];
         assert.equal(model, 'openai/gpt-oss-120b');
         has(model); has('GroqCloud');
         for (const file of ['cpp-tutor-chat.mjs', 'cpp-tutor.mjs', 'cpp-review.mjs', 'cpp-ai.mjs', 'career-guide.mjs']) {
-            const source = read('services/' + file);
-            assert.ok(source.includes("'openai/gpt-oss-120b'") || source.includes('"openai/gpt-oss-120b"'), file + ' default model');
-            assert.ok(source.includes('api.groq.com/openai/v1/chat/completions'), file + ' provider');
+            assert.match(read('services/' + file), /await chatCompletion\(/, file + ' uses the shared provider');
         }
+        // Main model and backups, in the documented order.
+        const {aiProviders} = await import('../services/ai-provider.mjs');
+        const providers = aiProviders({GROQ_API_KEY: 'x', GEMINI_API_KEY: 'y'});
+        assert.deepEqual(providers.map(p => p.model), [model, 'gemini-3.5-flash-lite', 'openai/gpt-oss-20b']);
+        assert.ok(providers[0].url.includes('api.groq.com/openai/v1/chat/completions'));
+        for (const p of providers) has(p.model);
         const routes = [...server.matchAll(/pathname\s*===\s*['"](\/api\/[^'"]+)['"]/g)].map(m => m[1]);
         assert.ok(routes.length >= 7);
         for (const route of new Set(routes)) has(route, 'route ' + route);
@@ -89,11 +93,11 @@ async function start() {
         assert.match(html, /<td>100<\/td>/); assert.match(html, /<td>10 per 60 s<\/td>/); assert.match(html, /<td>2<\/td>/);
         const {tutorPolicy} = await import('../services/cpp-tutor-context.mjs');
         const policy = tutorPolicy({});
-        assert.deepEqual([policy.inputChars, policy.historyMessages, policy.historyChars, policy.outputTokens, policy.outputChars, policy.bodyBytes], [3000, 16, 16000, 2048, 16000, 131072]);
-        has('16 recent messages (16,000 characters)'); has('2,048 tokens'); has('128 KiB for the tutor'); has('up to 3,000');
-        const caps = {'cpp-review.mjs': 1200, 'cpp-ai.mjs': 1500, 'career-guide.mjs': 2000, 'cpp-tutor.mjs': 1024, 'assessment-candidates.mjs': 3000, 'industry-authoring.mjs': 1800};
+        assert.deepEqual([policy.inputChars, policy.historyMessages, policy.historyChars, policy.outputTokens, policy.outputChars, policy.bodyBytes], [3000, 16, 16000, 3072, 16000, 131072]);
+        has('16 recent messages (16,000 characters)'); has('3,072 tokens'); has('128 KiB for the tutor'); has('up to 3,000');
+        const caps = {'cpp-review.mjs': 5000, 'cpp-ai.mjs': 1500, 'career-guide.mjs': 2000, 'cpp-tutor.mjs': 1024, 'assessment-candidates.mjs': 3000, 'industry-authoring.mjs': 1800};
         for (const [file, cap] of Object.entries(caps)) {
-            assert.match(read('services/' + file), new RegExp(`max_completion_tokens\\s*:\\s*${cap}\\b`), file);
+            assert.match(read('services/' + file), new RegExp(`(?:max_completion_tokens\\s*:|MAX_OUTPUT_TOKENS =)\\s*${cap}\\b`), file);
             has(cap.toLocaleString('en') + ' tokens', file + ' cap');
         }
         assert.match(read('server.mjs'), /const BODY_LIMIT = 16384;/); has('16 KiB');
@@ -101,6 +105,7 @@ async function start() {
         assert.match(read('services/cpp-tutor-chat.mjs'), /expires:now\(\)\+120000/); assert.match(read('services/cpp-tutor-chat.mjs'), /cache\.size>=64/);
         assert.match(read('services/career-guide.mjs'), /expires:now\(\)\+120000/); assert.match(read('services/career-guide.mjs'), /cache\.size>=32/);
         assert.match(read('services/cpp-tutor.mjs'), /expires:now\(\)\+300000/);
+        assert.match(limits, /100 \* \(backup \? 4 : 1\)/); assert.match(limits, /10 \* \(backup \? 2 : 1\)/); assert.match(limits, /2 \* \(backup \? 2 : 1\)/); has('400 calls, 20 per 60 s and 4 at once');
         has('2 minutes'); has('at most 64 and 32 entries'); has('5 minutes');
     });
 

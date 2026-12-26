@@ -5,12 +5,15 @@ const SkillBridgeNav = (() => {
         {id: 'career', label: ['Career journey', 'ক্যারিয়ার যাত্রা'], items: [
             ['home', 'journey.html#home', 'Career home', 'ক্যারিয়ার হোম'],
             ['explore', 'journey.html#explore', 'Explore careers', 'ক্যারিয়ার অন্বেষণ'],
+            ['sectors', 'sectors.html', 'Sectors and labs', 'সেক্টর ও ল্যাব'],
+            ['sectorplan', 'sector-plan.html', 'Skills check and roadmap', 'দক্ষতা যাচাই ও রোডম্যাপ'],
             ['industry', 'journey.html#industry', 'Industry', 'পেশাগত প্রমাণ'],
             ['gaps', 'journey.html#gaps', 'Skill gaps', 'দক্ষতার ঘাটতি'],
             ['plan', 'journey.html#plan', 'My plan', 'আমার পরিকল্পনা'],
             ['impact', 'journey.html#impact', 'Impact', 'শেখার ফল']]},
         {id: 'learn', label: ['Software Engineer learning', 'সফটওয়্যার ইঞ্জিনিয়ারিং শেখা'], items: [
             ['roadmap', 'cpp-roadmap.html', 'Roadmap', 'রোডম্যাপ'],
+            ['syllabus', 'syllabus.html', 'Syllabus', 'সিলেবাস'],
             ['assessment', 'cpp.html#assessment', 'Assessment', 'মূল্যায়ন'],
             ['practice', 'cpp.html#practice', 'AI practice', 'AI অনুশীলন'],
             ['progress', 'cpp.html#progress', 'Progress', 'অগ্রগতি']]}
@@ -19,6 +22,9 @@ const SkillBridgeNav = (() => {
     function current(page = location.pathname.split('/').pop() || 'journey.html', hash = location.hash.slice(1)) {
         if (page === 'journey.html') return hash.startsWith('career=') || ['compare', 'discover'].includes(hash) ? 'explore' : ['guide', 'academic'].includes(hash) ? null : hash || 'home';
         if (page === 'cpp-roadmap.html' || page === 'cpp-lesson.html') return 'roadmap';
+        if (page === 'syllabus.html') return 'syllabus';
+        if (page === 'sectors.html' || page === 'lab.html') return 'sectors';
+        if (page === 'sector-plan.html') return 'sectorplan';
         if (page === 'cpp.html') return ({practice: 'practice', 'cpp-ai-exercises': 'practice', progress: 'progress', 'cpp-plan-title': 'progress'})[hash] || 'assessment';
         return null;
     }
@@ -34,14 +40,16 @@ const SkillBridgeNav = (() => {
         paint(nav);
     }
     // The learning menu belongs to the chosen career goal: hidden until a goal is chosen (except on the
-    // learning pages themselves), the Software Engineer path for that goal, and "development pending" for others.
+    // learning pages themselves), the Software Engineer path for that goal. For other goals these pages point to the sector page instead.
     function goalId() { try { const g = JSON.parse(localStorage.getItem('skillbridge.careerJourney.v1') || 'null')?.goal; return typeof g === 'string' ? g : null; } catch { return null; } }
     function goalName(goal, i) {
         const c = typeof CareerRegistry !== 'undefined' ? CareerRegistry.profiles.find(p => p.id === goal) : null;
         return c ? (i && c.name.bn ? c.name.bn : c.name.en) : goal.replace(/-/g, ' ').replace(/^./, m => m.toUpperCase());
     }
-    const learningPage = () => ['cpp.html', 'cpp-roadmap.html', 'cpp-lesson.html'].includes(location.pathname.split('/').pop());
-    const PENDING = ['Development pending: learning for this career is not available yet. Software Engineer learning is available.', 'উন্নয়ন চলছে: এই ক্যারিয়ারের শেখার অংশ এখনো প্রস্তুত নয়। সফটওয়্যার ইঞ্জিনিয়ারিং শেখা এখন পাওয়া যাচ্ছে।'];
+    const learningPage = () => ['cpp.html', 'cpp-roadmap.html', 'cpp-lesson.html', 'syllabus.html'].includes(location.pathname.split('/').pop());
+    // Every career in the registry has a sector with the same id (checked by test-sectors.cjs).
+    const PENDING = ['These pages belong to the Software Engineer path. Your career has its own skills check, roadmap, modules and labs: ', 'এই পাতাগুলো সফটওয়্যার ইঞ্জিনিয়ার পথের। আপনার ক্যারিয়ারের নিজস্ব দক্ষতা যাচাই, রোডম্যাপ, মডিউল ও ল্যাব আছে: '];
+    const OPEN = ['open them here', 'এখানে খুলুন'];
     const LEARN_KEY = 'skillbridge.learningStarted.v1';
     // The learning row appears only after the learner has opened a learning page (Software Engineer journey), not just because a goal is set.
     function learningStarted() {
@@ -61,7 +69,7 @@ const SkillBridgeNav = (() => {
                 if (id === active && !(group.id === 'learn' && other)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
             }
         }
-        const note = document.getElementById('nav-pending-note'); if (note) { note.textContent = PENDING[i]; note.lang = language; }
+        const note = document.getElementById('nav-pending-note'); if (note) { const a = document.createElement('a'); a.href = 'sector-plan.html#' + encodeURIComponent(goal || ''); a.textContent = OPEN[i]; note.replaceChildren(PENDING[i], a); note.lang = language; }
     }
     function setLanguage(value) { language = value === 'bn' ? 'bn' : 'en'; paint(); }
     if (typeof document !== 'undefined') {

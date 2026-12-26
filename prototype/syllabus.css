@@ -1,0 +1,97 @@
+/* Syllabus page only. Colours come from the shared theme in cpp-platform.css. */
+#syllabus-language { display:flex; gap:8px; justify-content:flex-end; margin-block:16px; }
+#syllabus-language button { background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 16px; min-height:44px; font:inherit; font-weight:600; font-size:14px; cursor:pointer; }
+#syllabus-language [aria-pressed="true"] { background:var(--mint); color:var(--green-dark); border-color:var(--accent); }
+#syllabus-content { overflow-wrap:anywhere; }
+#syllabus-content h1,#syllabus-content h2,#syllabus-content h4 { overflow-wrap:break-word; }
+
+.syllabus-hero { background:var(--mint); border-radius:24px; padding:36px; }
+.syllabus-kicker { margin:0; color:var(--green-dark); font-weight:700; font-size:14px; }
+.syllabus-hero h1 { font-size:clamp(30px,5vw,46px); margin:8px 0 12px; }
+.syllabus-lead { max-width:62ch; margin:0 0 24px; color:var(--ink-soft); font-size:17px; }
+.syllabus-progress { display:grid; gap:8px; max-width:440px; font-size:14px; }
+.syllabus-actions { display:flex; flex-wrap:wrap; gap:4px; margin:20px 0 28px; }
+.syllabus-actions .button { display:inline-flex; align-items:center; width:auto; text-decoration:none; }
+.syllabus-warning { background:var(--card); border-radius:10px; padding:12px 16px; }
+.syllabus-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin:0; padding-top:24px; border-top:1px solid var(--line); }
+.syllabus-stats div { display:flex; flex-direction:column-reverse; justify-content:flex-end; }
+.syllabus-stats dd { margin:0; font:800 32px/1.2 'Manrope','Nirmala UI','Noto Sans Bengali',sans-serif; color:var(--green-dark); }
+.syllabus-stats dt { color:var(--ink-soft); font-size:14px; line-height:1.4; }
+
+.syllabus-bar { display:block; height:8px; border-radius:4px; background:var(--line); overflow:hidden; }
+.syllabus-bar>span { display:block; height:100%; border-radius:4px; background:var(--accent); }
+
+.syllabus-stages { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:24px 0 8px; }
+.syllabus-stages a { display:flex; flex-direction:column; gap:2px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; background:var(--card); text-decoration:none; }
+.syllabus-stages a:hover { border-color:var(--accent); }
+.syllabus-stages span { color:var(--muted); font-size:13px; }
+.syllabus-stages strong { color:var(--ink); font-size:15px; line-height:1.4; }
+.syllabus-toolbar { display:flex; justify-content:flex-end; }
+.syllabus-toolbar .button { margin-right:0; }
+
+.syllabus-stage { scroll-margin-top:90px; margin-top:24px; }
+.syllabus-stage-head { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-bottom:14px; color:var(--muted); font-size:14px; }
+.syllabus-stage-head h2 { margin:0; font-size:25px; color:var(--ink); }
+.syllabus-stage-head span:last-child { margin-left:auto; }
+
+.syllabus-module { scroll-margin-top:90px; border:1px solid var(--line); border-radius:16px; background:var(--card); margin:0 0 12px; }
+.syllabus-module[open] { border-color:var(--accent); }
+.syllabus-module>summary { display:flex; gap:16px; align-items:center; padding:18px 20px; cursor:pointer; list-style:none; border-radius:16px; }
+.syllabus-module>summary::-webkit-details-marker { display:none; }
+.syllabus-module>summary:hover strong { color:var(--green-dark); }
+.syllabus-number { flex:0 0 44px; height:44px; display:grid; place-items:center; border-radius:12px; background:var(--mint); color:var(--green-dark); font-weight:800; font-size:17px; }
+.syllabus-number.is-done { background:var(--green); color:var(--card); }
+.syllabus-head { flex:1; min-width:0; display:grid; gap:6px; }
+.syllabus-head strong { font-size:18px; line-height:1.35; }
+.syllabus-meta { color:var(--ink-soft); font-size:14px; line-height:1.5; }
+.syllabus-head .syllabus-bar { height:5px; max-width:260px; }
+.syllabus-expand { color:var(--accent); font-size:26px; line-height:1; }
+.syllabus-module[open] .syllabus-expand { transform:rotate(45deg); }
+
+.syllabus-body { padding:0 24px 24px; }
+.syllabus-body h4 { font-size:16px; margin:26px 0 10px; }
+.syllabus-why { margin:4px 0 0; color:var(--ink-soft); }
+.syllabus-body ul,.syllabus-body ol { margin:0; padding-left:20px; }
+.syllabus-body li { margin-block:6px; }
+.syllabus-columns { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:24px; }
+.syllabus-columns>section { min-width:0; }
+.syllabus-columns h4 { margin-top:0; }
+.syllabus-learn ol { list-style:none; padding:0; display:grid; gap:8px; }
+.syllabus-learn li { margin:0; }
+.syllabus-learn a { display:flex; align-items:center; gap:12px; min-height:48px; padding:8px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); text-decoration:none; font-weight:600; line-height:1.45; }
+.syllabus-learn a:hover { border-color:var(--accent); }
+.syllabus-tick { flex:0 0 22px; height:22px; display:grid; place-items:center; border:2px solid var(--muted); border-radius:50%; font-size:13px; }
+.is-done .syllabus-tick { background:var(--green); border-color:var(--green); color:var(--card); }
+.syllabus-pick { background:var(--mint); border-radius:16px; padding:20px; }
+.syllabus-pick p { margin:8px 0 0; }
+.syllabus-course { font-weight:800; font-size:18px; line-height:1.4; }
+.syllabus-pick .syllabus-by { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:4px; color:var(--ink-soft); font-size:14px; }
+.syllabus-reason,.syllabus-part { color:var(--ink-soft); font-size:14px; line-height:1.6; }
+.syllabus-tag { display:inline-block; padding:2px 9px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--ink-soft); font-size:13px; font-weight:600; line-height:1.5; }
+.tag-free { color:var(--green-dark); border-color:var(--accent); }
+.syllabus-others .syllabus-part { display:block; }
+.syllabus-evidence+.syllabus-part { margin:14px 0 0; }
+.syllabus-body .syllabus-uni,.syllabus-body .syllabus-evidence { list-style:none; padding:0; display:grid; gap:14px; }
+.syllabus-uni li,.syllabus-evidence li { margin:0; }
+.syllabus-uni a { font-weight:700; }
+.syllabus-uni span { display:block; line-height:1.6; }
+.syllabus-evidence li { display:grid; grid-template-columns:1fr auto; gap:4px 12px; font-size:15px; }
+.syllabus-evidence .syllabus-bar { grid-column:1/-1; }
+.syllabus-question { border-top:1px solid var(--line); padding:12px 0; }
+.syllabus-question>summary { cursor:pointer; font-weight:600; line-height:1.6; }
+.syllabus-question p { margin:8px 0 0; color:var(--ink-soft); }
+.syllabus-sources { scroll-margin-top:90px; }
+.syllabus-sources summary { cursor:pointer; font-weight:700; padding-block:9px; }
+#syllabus-main :is(a,button,summary):focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+
+html[lang="bn"] .cpp-platform { font-family:'DM Sans','Nirmala UI','Noto Sans Bengali','Hind Siliguri','Vrinda',sans-serif; }
+html[lang="bn"] .cpp-platform :is(h1,h2,h3,h4) { font-family:'Manrope','Nirmala UI','Noto Sans Bengali','Hind Siliguri','Vrinda',sans-serif; line-height:1.4; letter-spacing:0; }
+@media(max-width:700px){
+    .syllabus-hero { padding:24px 20px; border-radius:18px; }
+    .syllabus-stats,.syllabus-stages { grid-template-columns:1fr 1fr; }
+    .syllabus-actions .button { width:100%; justify-content:center; margin-right:0; }
+    .syllabus-columns { grid-template-columns:1fr; }
+    .syllabus-module>summary { padding:16px; gap:12px; }
+    .syllabus-body { padding:0 16px 18px; }
+    .syllabus-pick { padding:16px; }
+}

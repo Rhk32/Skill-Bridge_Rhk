@@ -1,11 +1,15 @@
-function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1", lessonId = null, getLabels = () => ({})) {
+function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1", lessonId = null, getLabels = () => ({}), tutorLessonId = null) {
 
     const WORK_STORAGE_KEY = storageKey;
-    const messages = new Map(), editorLabels = [];
+    const messages = new Map(), editorLabels = [], mistakeHelp = [];
     function translated(node, key, fallback, suffix = "") {
         messages.set(node, { key, fallback, suffix });
         node.textContent = (getLabels()[key] || fallback) + suffix;
     }
+
+    const pageLanguage = () => { try { return localStorage.getItem("skillbridge.cpp.lessonLanguage.v1") === "bn" ? "bn" : "en"; } catch { return "en"; } };
+    // Lessons about the learner's own life: there is nothing to review line by line.
+    const isPersonal = ["career_hr", "career_portfolio"].includes(tutorLessonId);
 
     // Identify the plan these solutions belong to
     const isLesson = lessonId && storageKey === "skillbridge.cpp.lessonWork." + lessonId + ".v1" &&
@@ -88,6 +92,12 @@ function addCppWorkspaces(plan, output, storageKey = "skillbridge.cpp.work.v1", 
                 const latest = JSON.parse(localStorage.getItem(WORK_STORAGE_KEY));
                 if (matchesSavedPlan(latest)) savedWork = latest.solutions || {};
             } catch { /* The existing save error handler reports unavailable storage. */ }
+            // An empty box used to say "saved successfully", which looked like the answer was lost.
+            if (!editor.value.trim() && !(savedWork[index] || "").trim()) {
+                translated(status, "nothingToSave", "Write your answer in the box first, then save it.");
+                editor.focus?.();
+                return;
+            }
             savedWork[index] = editor.value;
 
             const data = {
@@ -128,7 +138,7 @@ const reviewButton = document.createElement("button");
 
 reviewButton.type = "button";
 reviewButton.className = "button button-primary";
-translated(reviewButton, "review", isGit ? "Review My Git Work with AI" : "Review My Code with AI");
+translated(reviewButton, "review", isGit ? "Review My Git Work with AI" : isSelfCheck ? "Review My Work with AI" : "Review My Code with AI");
 
 reviewButton.style.marginTop = "12px";
 
@@ -138,11 +148,11 @@ reviewStatus.setAttribute("role", "status");
 
 const reviewOutput = document.createElement("div");
 
-// Inform learners that their code will be sent to GroqCloud
+// Inform learners that their code will be sent to an AI service
 const privacyNotice = document.createElement("p");
 
 translated(privacyNotice, "privacy",
-    "AI review sends your code to GroqCloud. " +
+    "AI review sends your code to an AI service (GroqCloud, or Google Gemini as a backup). " +
     "Do not include passwords, API keys, or confidential code.");
 
 // Handle AI review requests
@@ -152,7 +162,7 @@ reviewButton.addEventListener("click", async () => {
 
     // Validate the submission
     if (!code) {
-        translated(reviewStatus, "empty", isGit ? "Please write your Git commands and explanation first." : "Please write your C++ solution first.");
+        translated(reviewStatus, "empty", isGit ? "Please write your Git commands and explanation first." : isSelfCheck ? "Please write your answer first." : "Please write your C++ solution first.");
         return;
     }
 
@@ -181,13 +191,10 @@ reviewButton.addEventListener("click", async () => {
                 "Content-Type": "application/json"
             },
 
+            // On a lesson page the server looks the exercise up; an AI-written exercise is sent along.
             body: JSON.stringify({
-                exercise: {
-                    skill_id: exercise.skill_id,
-                    title: exercise.title,
-                    detail: exercise.detail
-                },
-
+                ...(tutorLessonId ? { lessonId: tutorLessonId } : { exercise: { skill_id: exercise.skill_id, title: exercise.title, detail: exercise.detail } }),
+                language: pageLanguage(),
                 code: code
             })
 
@@ -196,44 +203,17 @@ reviewButton.addEventListener("click", async () => {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                data.error || "AI review failed."
-            );
+            throw new Error([429, 503].includes(response.status) && typeof CppMistakeHelp !== "undefined"
+                ? CppMistakeHelp.limitedText(response, pageLanguage())
+                : data.error || "AI review failed.");
         }
 
-        const review = data.review;
-
-        // Display the AI feedback safely
-        const feedbackFields = [
-            ["What Looks Correct", review.what_works, "correct"],
-            ["Potential Issues", review.potential_issue, "issues"],
-            ["Hint for Improvement", review.hint, "hint"],
-            ["Suggested Test Case", review.test_to_try, "test"]
-        ];
-
-        feedbackFields.forEach(([title, content, labelKey]) => {
-
-            const section = document.createElement("div");
-            section.className = "skill-card";
-
-            const heading = document.createElement("h4");
-            translated(heading, labelKey, title);
-
-            const paragraph = document.createElement("p");
-            paragraph.textContent = content;
-
-            paragraph.style.whiteSpace = "pre-wrap";
-
-            section.appendChild(heading);
-            section.appendChild(paragraph);
-
-            reviewOutput.appendChild(section);
-
-        });
+        // Verdict, mistakes, every line explained, honest weak points and the next step.
+        CodeReview.render(reviewOutput, data.review);
 
         translated(reviewStatus, "reviewed",
             "AI review completed. Feedback is advisory; " +
-            (isGit ? "the commands have not been executed." : "the code has not been compiled or executed."));
+            (isGit ? "the commands have not been executed." : isSelfCheck ? "nothing has been run." : "the code has not been compiled or executed."));
 
     } catch (error) {
 
@@ -247,12 +227,11 @@ reviewButton.addEventListener("click", async () => {
 
 });
 
-// Add the review interface to each exercise. Non-C++/non-Git topic exercises
-// (for example SQL or HTTP) are self-checked: the C++ reviewer must not judge them.
-if (isSelfCheck) {
+// Add the review interface to each exercise. Exercises about the learner's own experience are self-checked.
+if (isPersonal) {
     const selfCheck = document.createElement("p");
     selfCheck.className = "muted";
-    translated(selfCheck, "selfCheck", "AI review is available for C++ and Git exercises only. Check your answer against the exercise steps and the lesson's key takeaways.");
+    translated(selfCheck, "selfCheck", "This exercise is about you, so check it against the exercise steps and the lesson's key takeaways. For honest feedback, press Explain my mistake.");
     card.appendChild(selfCheck);
 } else {
 card.appendChild(privacyNotice);
@@ -260,11 +239,27 @@ card.appendChild(reviewButton);
 card.appendChild(reviewStatus);
 card.appendChild(reviewOutput);
 }
+// After an attempt, the tutor shows the mistake and the right form. On a lesson page the server looks
+// the exercise up; an AI-written exercise is sent along with the attempt.
+if (typeof CppMistakeHelp !== "undefined") {
+    const task = plan.tasks[index];
+    mistakeHelp.push(CppMistakeHelp.mount(card, {
+        key: "work:" + storageKey + ":" + index + ":" + task.title,
+        request: () => {
+            const attempt = CppMistakeHelp.attempt(editor.value);
+            if (attempt.problem) return attempt;
+            return tutorLessonId
+                ? { lessonId: tutorLessonId, activityId: "practice", interaction: { type: "work", ...attempt } }
+                : { lessonId: task.skill_id, activityId: "ai-practice", interaction: { type: "work", exercise: { title: task.title, detail: task.detail }, ...attempt } };
+        }
+    }));
+}
 
     });
     // Update only labels/status text. Keep editors, their drafts and request state mounted.
     return () => {
         for (const [node, message] of messages) node.textContent = (getLabels()[message.key] || message.fallback) + message.suffix;
         editorLabels.forEach(update => update());
+        mistakeHelp.forEach(render => render());
     };
 }

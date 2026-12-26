@@ -12,7 +12,7 @@ const analyst={ratings:{business:1,statistics:1,programming:1,prepare:1}};
 let groups=0;
 async function test(name,fn){await fn();groups++;console.log('PASS',name);}
 async function start(env={}) {
-    const mock = `global.fetch=async(url,options)=>{console.log('MOCK_UPSTREAM_CALL');const body=JSON.parse(options.body);await new Promise(r=>setTimeout(r,120));if(body.messages?.some(m=>m.content.includes('network-fail')))throw Error('DO_NOT_EXPOSE_mock_credential');const review=body.response_format?.json_schema?.name==='cpp_code_review';return {ok:true,json:async()=>url.includes('groq')?({choices:[{message:{content:JSON.stringify(review?{what_works:'Fine',potential_issue:'Boundary',hint:'Check empty',test_to_try:'Empty input'}:{summary:'Mock plan',tasks:['cpp_basics','dsa','git'].map(skill_id=>({skill_id,title:'Task',detail:'Example',proof:'Work'}))})}}]}):({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({summary:'Analyst mock',tasks:[{skill_id:'business',title:'Task',detail:'Example',proof:'Work'}]})}]}]})}};import('./server.mjs');`;
+    const mock = `global.fetch=async(url,options)=>{console.log('MOCK_UPSTREAM_CALL');const body=JSON.parse(options.body);await new Promise(r=>setTimeout(r,120));if(body.messages?.some(m=>m.content.includes('network-fail')))throw Error('DO_NOT_EXPOSE_mock_credential');const review=body.response_format?.json_schema?.name==='cpp_code_review';return {ok:true,json:async()=>url.includes('groq')?({choices:[{message:{content:JSON.stringify(review?{requirements:[{requirement:"Reads input",result:"wrong"}],lines:[{from:1,to:1,does:"Prints the value.",mark:"mistake"}],mistakes:[{line:1,wrong:"Empty input is not checked",why:"It reads past the end",hint:"What if there is nothing?",fix:"if (v.empty()) return 0;"}],weaknesses:["No test"],summary:"Empty input breaks it.",test:{input:"an empty vector",expected:"0"},next:"Practise empty inputs",verdict:"has_mistakes"}:{summary:'Mock plan',tasks:['cpp_basics','dsa','git'].map(skill_id=>({skill_id,title:'Task',detail:'Example',proof:'Work'}))})}}]}):({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({summary:'Analyst mock',tasks:[{skill_id:'business',title:'Task',detail:'Example',proof:'Work'}]})}]}]})}};import('./server.mjs');`;
     const child=spawn(process.execPath,['--input-type=module','-e',mock],{cwd:root,env:{...process.env,HOST:'',NODE_ENV:'development',RENDER:'false',PORT:'0',GROQ_API_KEY:'mock-only',OPENAI_API_KEY:'mock-only',AI_REQUEST_BUDGET:'100',AI_RATE_LIMIT_MAX_REQUESTS:'10',AI_RATE_LIMIT_WINDOW_MS:'60000',AI_MAX_CONCURRENT_REQUESTS:'2',...env},stdio:['ignore','pipe','pipe'],windowsHide:true});
     let logs='',errors='';child.stderr.on('data',b=>errors+=b);
     const address=await new Promise((resolve,reject)=>{
@@ -80,7 +80,7 @@ async function start(env={}) {
             for(const route of ['/api/cpp/plan','/api/cpp/review','/api/plan'])assert.equal((await s.post(route,{})).status,400);
             assert.equal(s.calls(),0);
             const failure=await s.post('/api/cpp/review',{...review,code:'network-fail'});assert.equal(failure.status,502);assert.doesNotMatch(JSON.stringify(await failure.json()),/DO_NOT_EXPOSE/);assert.doesNotMatch(s.logs(),/DO_NOT_EXPOSE/);
-            assert.equal((await s.post('/api/cpp/plan',legacy)).status,503);assert.equal(s.calls(),1);
+            assert.equal((await s.post('/api/cpp/plan',legacy)).status,503);assert.equal(s.calls(),2,'one budget slot: the main model, then the smaller backup model');
         }finally{await s.close();}
     });
     await test('budget zero blocks AI only; hosted-origin navigation, Data Analyst assets and private-file denial',async()=>{
@@ -102,10 +102,25 @@ async function start(env={}) {
                 assert.equal(response.headers.get('cache-control'),'no-store');
             }
             const redirected=await s.get('/');assert.equal(redirected.status,200);assert.ok(redirected.url.endsWith('/journey.html?start=1'));
-            const journey=await redirected.text();assert.match(journey,/<script src="landing.js"><\/script>/);assert.equal((await s.get('/landing.js')).status,200);
+            const journey=await redirected.text();assert.match(journey,/<script src="landing\.js\?v=[0-9a-f]{16}"><\/script>/);assert.equal((await s.get('/landing.js')).status,200);
             const analystPage=await s.get('/index.html',{redirect:'manual'});assert.equal(analystPage.status,200);assert.match(await analystPage.text(),/Entry-level data analyst/);
             for(const route of ['/cpp.html','/cpp-roadmap.html','/cpp-lesson.html?skill=git'])assert.equal((await s.get(route,{redirect:'manual'})).status,200);
             assert.equal(s.calls(),0);
+        }finally{await s.close();}
+    });
+    await test('unchanged files are reused by the browser, changed files get a new address, and private files stay private',async()=>{
+        const s=await start();try{
+            const page=await s.get('/cpp.html'),html=await page.text(),tag=page.headers.get('etag');
+            assert.equal(page.headers.get('cache-control'),'no-cache','pages are always re-checked');
+            const links=[...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))(\?v=[0-9a-f]{16})?"/g)];
+            assert.ok(links.length>20);assert.ok(links.every(m=>m[2]),'every script and style has a version');
+            const file=await s.get('/'+links[0][1]+links[0][2]);assert.equal(file.status,200);assert.match(file.headers.get('cache-control'),/immutable/);
+            for(const path of ['/'+links[0][1],'/'+links[0][1]+'?v=0000000000000000'])assert.equal((await s.get(path)).headers.get('cache-control'),'no-cache',path);
+            for(const value of [tag,'W/'+tag])assert.equal((await s.get('/cpp.html',{headers:{'If-None-Match':value}})).status,304);
+            assert.equal((await s.get('/cpp.html',{headers:{'If-None-Match':'"old"'}})).status,200);
+            const font=await s.get('/fonts/manrope-latin.woff2');assert.equal(font.status,200);assert.equal(font.headers.get('content-type'),'font/woff2');
+            assert.doesNotMatch(await (await s.get('/styles.css')).text(),/fonts\.googleapis/);
+            assert.equal((await s.get('/server.mjs?v=0000000000000000')).status,404);
         }finally{await s.close();}
     });
     await test('tracked files and publishable frontend contain no credentials or hardcoded local request URLs',()=>{

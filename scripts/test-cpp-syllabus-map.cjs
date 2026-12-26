@@ -22,8 +22,8 @@ test('public weights and item counts match the published CPA-21-02 blocks', () =
     assert.deepEqual(M.blocks.map(b => b.weightPercent), [24.5, 18, 17.5, 11, 29]);
 });
 
-test('all 24 lessons are labelled exactly once', () => {
-    assert.equal(Object.keys(all).length, 24);
+test('all 45 lessons are labelled exactly once', () => {
+    assert.equal(Object.keys(all).length, 45);
     assert.deepEqual(Object.keys(M.lessons).sort(), Object.keys(all).sort());
     assert.deepEqual(Object.values(C.topicLessons).concat(['cpp_basics', 'dsa', 'debugging', 'git']).sort(), Object.keys(M.lessons).sort());
 });
@@ -45,7 +45,7 @@ test('every label is complete and uses valid objective ids from its own blocks',
 test('"covered" claims are backed by the lesson text', () => {
     const evidence = {
         'B1.4': /bits|range|overflow|long long/i, 'B1.6': /std::string/, 'B2.1': /\bwhile\b[\s\S]*\bfor\b|\bfor\b[\s\S]*\bwhile\b/, 'B2.3': /\breturn\b/,
-        'B3.1': /declaration|function/i, 'B3.2': /\bvoid\b|return type/i, 'B3.3': /overload/i, 'B4.2': /&score|\*p|dereferenc|address/i
+        'B3.1': /declaration|function/i, 'B3.2': /\bvoid\b|return type/i, 'B3.3': /overload/i, 'B3.5': /base case/i, 'B5.1': /inherit[\s\S]*polymorphism/i, 'B5.7': /virtual[\s\S]*override/i, 'B4.2': /&score|\*p|dereferenc|address/i
     };
     for (const [id, l] of Object.entries(M.lessons)) for (const o of l.covered || []) {
         assert.ok(evidence[o], 'add evidence rule for ' + o);
@@ -56,7 +56,7 @@ test('"covered" claims are backed by the lesson text', () => {
 });
 
 test('listed gaps are really absent from all lessons (guards against stale claims)', () => {
-    const absent = { 'B2.2': /\bswitch\b/, 'B3.5': /recurs/i, 'B3.8': /#define|#ifdef|macro/i, 'B4.3': /pointer arithmetic/i, 'B5.8': /\bfriend\b/, 'B5.9': /namespace/i, 'B5.6': /dynamic_cast/, 'B1.5': /octal|hexadecimal|0x[0-9a-f]/i };
+    const absent = { 'B2.2': /\bswitch\b/, 'B3.8': /#define|#ifdef|macro/i, 'B4.3': /pointer arithmetic/i, 'B5.8': /\bfriend\b/, 'B5.9': /namespace/i, 'B5.6': /dynamic_cast/, 'B1.5': /octal|hexadecimal|0x[0-9a-f]/i };
     const st = M.objectiveStatus();
     const everything = Object.keys(all).filter(id => M.lessons[id].area === 'cpa').map(text).join(' ');
     for (const [o, re] of Object.entries(absent)) { assert.equal(st[o].status, 'gap', o); assert.ok(!re.test(everything), o + ' now appears in a C++ lesson; update the map'); }

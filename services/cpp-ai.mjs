@@ -1,6 +1,7 @@
 import CppAssessment from '../prototype/cpp-assessment.js';
 import CppAdaptive from '../prototype/cpp-adaptive.js';
-import { tagAiFailure, diagnosticFetch, diagnosticResponseJson } from './ai-diagnostics.mjs';
+import { tagAiFailure, diagnosticResponseJson } from './ai-diagnostics.mjs';
+import { aiConfigured, chatCompletion } from './ai-provider.mjs';
 const SKILLS = {
     cpp_basics: "C++ Fundamentals",
     dsa: "Data Structures & Algorithms",
@@ -108,9 +109,7 @@ export async function generateCppPlan(data, beforeRequest = () => {}) {
         );
     }
 
-    const apiKey = process.env.GROQ_API_KEY;
-
-    if (!apiKey) {
+    if (!aiConfigured()) {
         throw Object.assign(
             new Error("Groq API key is not configured."),
             { statusCode: 503, aiFailureCategory: 'missing_api_key' }
@@ -147,21 +146,7 @@ export async function generateCppPlan(data, beforeRequest = () => {}) {
     }));
 
     beforeRequest();
-    const response = await diagnosticFetch(
-        "https://api.groq.com/openai/v1/chat/completions",
-        {
-            method: "POST",
-
-            headers: {
-                Authorization: `Bearer ${apiKey}`,
-                "Content-Type": "application/json"
-            },
-
-            signal: AbortSignal.timeout(45000),
-
-            body: JSON.stringify({
-                model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-
+    const response = await chatCompletion({
                 reasoning_effort: "low",
 
                 max_completion_tokens: 1500,
@@ -278,9 +263,7 @@ Do not claim the learner is job-ready or has mastered a skill.
                         })
                     }
                 ]
-            })
-        }
-    );
+            }, { timeoutMs: 45000 });
 
     if (!response.ok) {
         throw Object.assign(

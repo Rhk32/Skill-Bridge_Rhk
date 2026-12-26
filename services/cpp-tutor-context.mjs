@@ -4,15 +4,19 @@ import challenges from '../prototype/careers/cpp-code-challenges.js';
 import {default as lessonContent} from '../prototype/careers/cpp-lessons.js';
 import {conceptualContext,sequenceDisclosure,plainAnswer} from './cpp-tutor-protection.mjs';
 import {isPageActivity,resolvePageTutor,pageLeak} from './cpp-tutor-pages.mjs';
+import {isAttempt,resolveAttempt} from './tutor-attempts.mjs';
+import {isSectorRequest,resolveSectorTutor} from './sector-tutor.mjs';
 
 export const tutorInvalid=()=>Object.assign(new Error('Invalid tutor request. Check your question and current activity.'),{statusCode:400});
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v,names)=>object(v)&&Object.keys(v).sort().join(',')===[...names].sort().join(',');
 export function tutorPolicy(env=process.env){
     const setting=(key,fallback,min,max)=>{const raw=env[key]??String(fallback),value=Number(raw);if(!/^\d+$/.test(raw)||!Number.isInteger(value)||value<min||value>max)throw Error('Invalid tutor policy: '+key);return value;};
-    return {inputChars:setting('TUTOR_INPUT_CHARS',3000,100,6000),historyMessages:setting('TUTOR_HISTORY_MESSAGES',16,2,32),historyChars:setting('TUTOR_HISTORY_CHARS',16000,2000,32000),outputTokens:setting('TUTOR_OUTPUT_TOKENS',2048,256,4096),timeoutMs:setting('TUTOR_TIMEOUT_MS',20000,1000,60000),outputChars:16000,bodyBytes:131072};
+    return {inputChars:setting('TUTOR_INPUT_CHARS',3000,100,6000),historyMessages:setting('TUTOR_HISTORY_MESSAGES',16,2,32),historyChars:setting('TUTOR_HISTORY_CHARS',16000,2000,32000),outputTokens:setting('TUTOR_OUTPUT_TOKENS',3072,256,4096),timeoutMs:setting('TUTOR_TIMEOUT_MS',25000,1000,60000),outputChars:16000,bodyBytes:131072};
 }
 export function resolveTutor(data,policy){
+    if(isSectorRequest(data))return resolveSectorTutor(data,policy,{invalid:tutorInvalid,keys});
+    if(isAttempt(data))return resolveAttempt(data,policy,{invalid:tutorInvalid,keys});
     if(isPageActivity(data))return resolvePageTutor(data,policy,{invalid:tutorInvalid,keys});
     if(!keys(data,['version','lessonId','activityId','language','question','history','interaction'])||data.version!==2||data.lessonId!=='cpp_basics'||!['en','bn'].includes(data.language)||typeof data.activityId!=='string')throw tutorInvalid();
     const activity=activities[data.lessonId].activities.find(a=>a.id===data.activityId),pack=packs[data.lessonId];
@@ -93,11 +97,19 @@ export function leaksTutorAnswer(text,resolved){
             ))return true;
         }
     }
-    return resolved.checkAnswers.some(answer=>new RegExp('(?:answer|choose|correct option|উত্তর|সঠিক উত্তর)[^\\n]{0,40}(?<![\\p{L}\\p{N}])'+answer.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])','iu').test(text));
+    return resolved.checkAnswers.some(answer=>{
+        const exact='(?<![\\p{L}\\p{N}])'+answer.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\p{N}])';
+        // A short answer such as "BFS" or "2" is also an everyday word of the lesson: "BFS answers questions
+        // about distance" gives nothing away. It counts only when it is named as the answer.
+        const named=answer.trim().length<=12
+            ?'(?:(?:correct|right|final)\\s+(?:answer|option|choice)|\\b(?:the|your)\\s+answer(?=\\s*(?:is|:|should|would))|\\bchoose|\\bselect|\\bpick|(?:সঠিক|ঠিক)\\s+(?:উত্তর|অপশন)|উত্তর(?=\\s*(?:হলো|হল|হবে|:|টি)))\\s*(?:টি|টা)?\\s*(?:is|are|should be|would be|হলো|হল|হবে|হচ্ছে)?[\\s:,*`"\'“‘–-]{0,6}(?:option\\s+)?'
+            :'(?:answer|choose|correct option|উত্তর|সঠিক উত্তর)[^\\n]{0,40}';
+        return new RegExp(named+exact,'iu').test(text);
+    });
 }
 // Reply language for one turn: an explicit request in the latest question wins ("answer in Bangla",
-// "বাংলায়", "in English"); otherwise a question written mainly in Bangla script gets Bangla; otherwise
-// the learner's language setting. Earlier history never switches the language.
+// "বাংলায়", "in English"); otherwise a question written mainly in Bangla script, or in Bangla typed with
+// English letters ("eta keno hoy bujhiye dao"), gets Bangla; otherwise the learner's language setting. Earlier history never switches the language.
 export function replyLanguage(question,selected){
     const q=String(question).normalize('NFKC').replace(/```[\s\S]*?(?:```|$)/g,'').replace(/`[^`]*`/g,'');
     const bn=/\b(?:in|into)\s+(?:bangla|bengali|bangali)\b|\b(?:bangla|bengali)(?:te|y|ay)?\s+(?:answer|reply|respond|explain|bolo|bolun|bujhao|likho)\b|\b(?:answer|reply|respond|explain)\s+(?:me\s+)?(?:in\s+)?(?:bangla|bengali)\b|বাংলায়|বাংলাতে|বাংলা\s*ভাষায়/gi;
@@ -107,6 +119,9 @@ export function replyLanguage(question,selected){
     if(askBn>=0||askEn>=0)return askBn>askEn?'bn':'en';
     const bangla=(q.match(/\p{Script=Bengali}/gu)||[]).length,latin=(q.match(/[A-Za-z]/g)||[]).length;
     if(bangla>=2&&bangla>=latin)return 'bn';
+    // Two different everyday Bangla words, none of which is an English word or a code keyword.
+    const romanized=new Set(q.toLowerCase().match(/\b(?:keno|kivabe|kibhabe|kemne|kothay|konta|bujhi|bujhini|bujhlam|bujhte|bujhiye|bujhao|bujhchi|parchi|parina|amake|amar|apni|tumi|eta|etar|eita|eitar|ota|korbo|korte|korle|korchi|koro|koren|hobe|hoyeche|hocche|hoy|dao|diye|dite|shikhbo|bolo|bolun|bolen|ektu|jonno|lagbe|kintu|mane|kaj|onno|sohoj|udahoron)\b/g)||[]);
+    if(romanized.size>=2)return 'bn';
     return selected==='bn'?'bn':'en';
 }
 // Language checks apply to explanatory prose, never C++ fences/inline code.

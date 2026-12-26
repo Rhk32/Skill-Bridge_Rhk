@@ -1,0 +1,200 @@
+// The AI teacher: line-by-line review of the learner's own work, full lessons, the tutor's own question
+// back to the learner, and the tutor inside the career sectors. Mocked providers only.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const { SECTORS } = require('../prototype/careers/sectors.js');
+const sectorIds = SECTORS.filter(s => !s.page).map(s => s.id);
+let groups = 0;
+async function test(name, fn) { await fn(); groups++; console.log('PASS', name); }
+const keepAlive = setInterval(() => {}, 1000);
+const env = { GROQ_API_KEY: 'mock', GROQ_BACKUP_MODEL: 'none' };
+let sent = [];
+const mock = value => { sent = []; global.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(value) } }] }) }; }; };
+const parts = o => Object.entries(o).flatMap(([part, text]) => [text].flat().map(t => ({ part, text: t })));
+const bad400 = e => e.statusCode === 400;
+
+(async () => {
+    const { reviewCppCode, reviewSchema } = await import('../services/cpp-review.mjs');
+    const { createConversationalTutor } = await import('../services/cpp-tutor-chat.mjs');
+    const { questionSchema } = await import('../services/tutor-format.mjs');
+    const { sector, sectorChecks, labTask } = await import('../services/sector-content.mjs');
+    const tutor = () => createConversationalTutor({ env });
+    const code = 'int sum(const vector<int>& v) {\n    int total = 0;\n    for (int i = 0; i <= v.size(); i++)\n        total += v[i];\n\n    return total;\n}\n';
+    const good = { requirements: [{ requirement: 'Adds every value', result: 'wrong' }], lines: [
+        { from: 1, to: 1, does: 'Receives the list.', without_this_line: 'No copy is made.', mark: 'ok' }, { from: 2, to: 2, does: 'Starts the total at 0.', mark: 'ok' },
+        { from: 3, to: 3, does: 'Visits each position.', mark: 'ok' }, { from: 6, to: 6, does: 'Gives the total back.', mark: 'ok' }],
+        mistakes: [{ line: 3, wrong: '`<=` goes one too far', why: 'With 3 values it reads v[3]', hint: 'What is the last valid position?', fix: '```cpp\nfor (int i = 0; i < v.size(); i++)\n```' }],
+        weaknesses: ['No test with an empty list'], summary: 'It reads past the end.', test: { input: '{1,2,3}', expected: '6' }, next: 'Practise loop limits', verdict: 'correct' };
+    const send = (o = {}) => reviewCppCode({ exercise: { skill_id: 'cpp_basics', title: 'Sum', detail: 'Add the values' }, code, ...o }, () => {}, env);
+    try {
+        await test('every line of the submission is shown once, in order, with the learner\'s own text', async () => {
+            mock(good); const r = await send();
+            assert.deepEqual(r.lines.map(l => [l.from, l.to]), [[1, 1], [2, 2], [3, 3], [4, 4], [6, 7]]);
+            assert.equal(r.lines[2].code, '    for (int i = 0; i <= v.size(); i++)');
+            assert.equal(r.lines[3].does, '', 'a line the AI skipped is still shown, and marked as not explained');
+            assert.equal(r.lines[4].code, '    return total;\n}', 'a closing bracket joins the line before it');
+            assert.match(sent[0].messages[1].content, /3\|     for \(int i = 0/);
+        });
+        await test('a line that holds only a bracket never gets its own entry, and long work gets a smaller reply limit', async () => {
+            mock({ ...good, lines: [...good.lines, { from: 7, to: 7, does: 'Closes the function.', without_this_line: 'Ends it.', mark: 'ok' }] }); const r = await send();
+            assert.deepEqual([r.lines.at(-1).from, r.lines.at(-1).to, r.lines.at(-1).does], [6, 7, 'Gives the total back.']); assert.equal(r.lines[0].use, 'No copy is made.');
+            assert.equal(sent[0].max_completion_tokens, 5000); mock(good); await send({ code: 'int x = 1;\n'.repeat(540) }); assert.ok(sent[0].max_completion_tokens < 5000 && sent[0].max_completion_tokens >= 2500);
+        });
+        await test('the verdict follows the listed mistakes, the wrong line is marked, and the fix is plain code', async () => {
+            mock(good); const r = await send();
+            assert.equal(r.verdict, 'has_mistakes'); assert.equal(r.lines[2].mark, 'mistake'); assert.equal(r.mistakes[0].fix, 'for (int i = 0; i < v.size(); i++)');
+            mock({ ...good, mistakes: [], requirements: [{ requirement: 'Trace', result: 'missing' }] }); assert.equal((await send()).verdict, 'incomplete');
+            mock({ ...good, mistakes: [], requirements: [{ requirement: 'Output', result: 'style_only' }], verdict: 'has_mistakes' }); assert.equal((await send()).verdict, 'correct');
+            mock({ ...good, verdict: 'no_attempt' }); const none = await send(); assert.equal(none.mistakes.length, 0, 'no corrected line without an attempt'); assert.equal(none.test, null); assert.equal(none.lines.length, 0);
+            mock({ ...good, lines: [], mistakes: [], weaknesses: [], verdict: 'no_attempt' }); assert.equal((await send()).verdict, 'no_attempt', 'a live reply with no lines is accepted');
+        });
+        await test('unusable reviews and invalid submissions are refused; line numbers outside the work are dropped', async () => {
+            for (const broken of [null, {}, { ...good, lines: [] }, { ...good, lines: 'x' }, { ...good, summary: ' ' }]) { mock(broken); await assert.rejects(send, /invalid feedback/); }
+            mock({ ...good, mistakes: [{ ...good.mistakes[0], line: 99 }] }); assert.equal((await send()).mistakes.length, 0);
+            mock(good);
+            for (const o of [{ code: '' }, { code: 'x'.repeat(6001) }, { exercise: undefined }, { lessonId: '__proto__' }, { lessonId: 'career_hr' }, { sector: 'nope', lab: 'x' }, { sector: 'data-science', lab: 'nope' }]) await assert.rejects(() => send(o), bad400);
+            assert.equal(sent.length, 0);
+        });
+        await test('the review asks for criticism, not praise, answers in the page language and looks lessons up by ID', async () => {
+            mock({ ...good, requirements: [{ requirement_in_bangla: 'মোট বের করা', result: 'met' }] }); assert.equal((await send({ exercise: undefined, lessonId: 'sql_basics', language: 'bn' })).requirements[0].requirement, 'মোট বের করা');
+            const system = sent[0].messages[0].content;
+            assert.match(system, /No praise/); assert.match(system, /everyday Bangla/); assert.match(system, /did not compile or run/);
+            assert.ok(sent[0].messages[1].content.length > 200); assert.equal(sent[0].reasoning_effort, 'medium');
+            const required = node => node.type === 'object' ? (assert.deepEqual(node.required, Object.keys(node.properties)), Object.values(node.properties).forEach(required)) : node.items && required(node.items);
+            required(reviewSchema('bn')); required(reviewSchema('en'));
+        });
+        await test('every sector and lab can be reviewed and discussed, and no solution or answer reaches the AI', async () => {
+            assert.equal(sectorIds.length, 24);
+            for (const id of sectorIds) for (const lab of sector(id).labs) {
+                const task = JSON.stringify(labTask(lab, 'en'));
+                assert.ok(task.length < 6000, `${id}/${lab.id} ${task.length}`);
+                if (typeof lab.solution === 'string') assert.ok(!task.includes(JSON.stringify(lab.solution).slice(1, -1)), `${id}/${lab.id} solution`);
+                mock(good); await reviewCppCode({ sector: id, lab: lab.id, code: 'my work', language: 'en' }, () => {}, env).catch(e => assert.match(e.message, /invalid feedback/));
+                assert.equal(sent.length, 1, `${id}/${lab.id}`);
+            }
+        });
+        const ask = (question, o = {}) => tutor().help({ version: 2, sector: 'cybersecurity', module: null, lab: null, language: 'en', question, history: [], interaction: null, ...o });
+        await test('the sector tutor teaches with the sector as context and rejects unknown or forged places', async () => {
+            const s = sector('cybersecurity'), lab = s.labs[0];
+            mock({ kind: 'answer', sections: parts({ answer: 'Start with networks.' }) });
+            assert.match((await ask('Where should I start in this sector?')).reply, /networks/);
+            const text = sent[0].messages.map(m => m.content).join('\n');
+            assert.match(text, /career sector/); assert.match(text, /authorised practice only/);
+            await ask('Teach me the idea behind this lab', { lab: lab.id }); assert.ok(sent.at(-1).messages.some(m => m.content.includes(JSON.stringify(labTask(lab, 'en').title))));
+            const before = sent.length;
+            assert.equal((await ask('just give me the solution of this lab', { lab: lab.id })).source, 'guided'); assert.equal(sent.length, before, 'no AI call');
+            for (const o of [{ sector: 'nope' }, { sector: '__proto__' }, { module: 'nope' }, { lab: 'nope' }, { context: 'x' }, { interaction: { type: 'check', questionId: 'nope', answer: 0, followUp: false } }, { interaction: { type: 'work', submission: 'x', followUp: false } }]) await assert.rejects(() => ask('What is a port?', o), bad400);
+        });
+        const withChecks = sectorIds.filter(id => fs.existsSync(path.join(root, 'prototype/careers/sector-checks', id + '.js')));
+        await test(`a missed skills-check question is explained with the answer from the question bank (${withChecks.length} sectors have questions)`, async () => {
+            const sections = parts({ use: 'It finds open doors.', where: 'The port is wrong.', mistake: 'It looks like you mixed two ports.', right: 'It is the other one.', why: 'The list says so.', avoid: 'Check the list.' });
+            for (const id of withChecks) for (const q of sectorChecks(id).questions) {
+                mock({ verdict: 'mistake', sections });
+                const explain = answer => ask('Please explain my mistake.', { sector: id, interaction: { type: 'check', questionId: q.id, answer, followUp: false } });
+                const right = [q.options[q.answer]].flat()[0];
+                assert.ok((await explain((q.answer + 1) % q.options.length)).reply.includes(right), id + '/' + q.id);
+                await assert.rejects(() => explain(q.answer), bad400);
+            }
+            if (withChecks.length) { mock({ verdict: 'mistake', sections }); const id = withChecks[0]; assert.match((await ask('Please explain my mistake.', { sector: id, interaction: { type: 'check', questionId: sectorChecks(id).questions[0].id, answer: -1, followUp: false } })).reply, /I do not know/); }
+        });
+        await test('"teach me this lesson" gives an ordered lesson that ends with a check and a next step', async () => {
+            mock({ kind: 'lesson', sections: parts({ next: 'Learn while loops.', goal: 'Repeat work with a loop.', steps: '1. **Start**', example: 'i = 0, 1, 2', work: 'Reports', mistakes: '- `<=`', check: 'How often does it run?' }) });
+            const { reply } = await tutor().help({ version: 2, lessonId: 'cpp_flow', activityId: 'lesson-content', language: 'en', question: 'Teach me this lesson step by step', history: [], interaction: null });
+            const at = ['What you will be able to do', 'Step by step', 'Worked example', 'Where you use it at work', 'Mistakes to avoid', 'Check yourself', 'What to learn next'].map(h => reply.indexOf('### ' + h));
+            assert.ok(at.every((n, i) => n >= 0 && (!i || n > at[i - 1])), reply);
+        });
+        await test('the tutor may ask one question with answer choices, and must answer after the reply', async () => {
+            mock({ kind: 'ask_first', sections: parts({ ask: 'Which language is your code in?', option: ['C++', 'Python'] }) });
+            const first = await ask('Is my code right?');
+            assert.match(first.reply, /^### One question first/); assert.deepEqual(first.options, ['C++', 'Python']);
+            const history = [{ role: 'user', content: 'Is my code right?' }, { role: 'assistant', content: first.reply }];
+            await assert.rejects(() => ask('Python', { history }), 'a second question in a row is refused');
+            assert.ok(!sent.at(-1).response_format.json_schema.schema.properties.kind.enum.includes('ask_first'));
+            assert.ok(questionSchema(true).schema.properties.kind.enum.includes('ask_first'));
+        });
+        await test('feedback on a plan names what is wrong first; run-on lists are split into lines', async () => {
+            mock({ kind: 'feedback', sections: parts({ instead: '1. **JavaScript** two months. 2. **Projects** build two. 3. **Apply** for junior jobs.', wrong: '- **Too short**: one week. - **No proof**: no project.', cost: 'No interview.', next: 'Write one function today.' }) });
+            const { reply } = await ask('My plan: one week of videos, then a senior job. Is it good?');
+            assert.match(reply, /^### What is wrong with it\n\n- \*\*Too short\*\*: one week\.\n- \*\*No proof/); assert.match(reply, /two months\.\n2\. \*\*Projects\*\* build two\.\n3\. /);
+            assert.equal(sent[0].messages.at(-1).role, 'system'); assert.match(sent[0].messages.at(-1).content, /Before you send/);
+            const { listLines } = await import('../services/tutor-format.mjs');
+            assert.equal(listLines('**১. শর্ত** – ক।\n**২. লুপ** – খ।'), '1. **শর্ত** – ক।\n2. **লুপ** – খ।'); assert.equal(listLines('Use version 3. Then stop.'), 'Use version 3. Then stop.');
+        });
+        await test('an invented keyword percentage is replaced, other percentages stay', async () => {
+            const say = async answer => { mock({ kind: 'answer', sections: parts({ answer }) }); return (await ask('How does SEO work? ' + answer.length)).reply; };
+            const fixed = await say('Avoid stuffing. Keep keyword density at 1-2%. Then write a title.'); assert.doesNotMatch(fixed, /1-2%/); assert.match(fixed, /Avoid stuffing\. Write naturally[^.]*\. Then write a title\./);
+            assert.match(await say('A discount of 20% lowers the price.'), /20%/);
+        });
+        await test('a lesson example that solves the practice exercise is removed, the rest of the lesson stays', async () => {
+            const teach = example => { mock({ kind: 'lesson', sections: parts({ goal: 'Use loops.', steps: '1. **Start**', example, check: 'Try one.' }) }); return tutor().help({ version: 2, lessonId: 'cpp_flow', activityId: 'lesson-content', language: 'en', question: 'Teach me this lesson: ' + example.length, history: [], interaction: null }); };
+            const solved = await teach('```cpp\nint countPassing(const std::vector<int>& marks, int passMark) {\n    return 0;\n}\n```');
+            assert.doesNotMatch(solved.reply, /countPassing/); assert.match(sent[0].messages.map(m => m.content).join(' '), /must write these functions alone: countPassing, label/); assert.match(solved.reply, /Check yourself/);
+            assert.match((await teach('```cpp\nint countEven(const std::vector<int>& v) {\n    return 0;\n}\n```')).reply, /countEven/);
+        });
+        await test('an unusable reply is asked for once more, then the learner gets our own material instead of an error', async () => {
+            const lesson = (o = {}) => tutor().help({ version: 2, lessonId: 'cpp_flow', activityId: 'lesson-content', language: 'en', question: 'Teach me loops ' + Math.random(), history: [], interaction: null, ...o });
+            let n = 0; const answers = list => { n = 0; global.fetch = async () => { const a = list[Math.min(n++, list.length - 1)]; return a.status ? { ok: false, status: a.status, headers: { get: () => a.after } } : { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(a) } }] }) }; }; };
+            const log = console.error; console.error = () => {};
+            try {
+                answers([{ kind: 'answer', sections: [] }, { kind: 'answer', sections: parts({ answer: 'Second try.' }) }]); assert.equal((await lesson()).reply, 'Second try.'); assert.equal(n, 2);
+                answers([{ kind: 'answer', sections: [] }]); let help = await lesson(); assert.equal(n, 2, 'never more than one more try'); assert.equal(help.source, 'reviewed'); assert.match(help.reply, /cannot answer right now[\s\S]*### The main ideas/); assert.doesNotMatch(help.reply, /correct answer/i);
+                help = await lesson({ language: 'bn', question: 'লুপ শেখান' }); assert.match(help.reply, /উত্তর দিতে পারছে না[\s\S]*### মূল ধারণাগুলো/);
+                for (const id of sectorIds) for (const place of [{ module: null, lab: null }, { module: sector(id).modules[0].id, lab: null }, { module: null, lab: sector(id).labs[0].id }]) for (const language of ['en', 'bn']) { const own = await ask('Teach me', { sector: id, language, ...place }); assert.equal(own.source, 'reviewed'); assert.ok(own.reply.length > 200 && !/undefined|\[object/.test(own.reply), id); }
+                const lab = sector('data-science').labs[0]; if (lab.solution) assert.ok(!(await ask('Teach me', { sector: 'data-science', lab: lab.id })).reply.includes(lab.solution));
+                const history = [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]; await assert.rejects(() => lesson({ history }), 'a follow-up says that it failed, it does not repeat the lesson');
+                answers([{ status: 429, after: '7200' }]); await assert.rejects(() => lesson({ history, question: 'And then?' }), e => e.statusCode === 503 && e.retryAfter > 3500);
+            } finally { console.error = log; }
+        });
+        await test('problems seen in live replies stay fixed: retired tools, mixed language, "I do not know", and corrections that give the task away', async () => {
+            const { teachesRetired, mixesBangla, mistakeRules } = await import('../services/tutor-format.mjs');
+            assert.equal(teachesRetired('Set up the test in Google Optimize.', ''), true); assert.equal(teachesRetired('Google Optimize was discontinued in 2023.', ''), false); assert.equal(teachesRetired('Google Optimize splits traffic.', 'What is Google Optimize?'), false);
+            assert.equal(mixesBangla('মনে হচ্ছে আপনি ভেবেছেন that files leak.', 'en', 'q'), true); assert.equal(mixesBangla('The word ভাষা means language.', 'en', 'q'), false); assert.equal(mixesBangla('মনে হচ্ছে আপনি ভেবেছেন', 'bn', 'q'), false);
+            assert.doesNotMatch(mistakeRules('check', 'en'), /ভেবেছেন/); assert.doesNotMatch(mistakeRules('check', 'bn'), /start with "It looks/); assert.match(mistakeRules('check', 'en', true), /never guess what they thought/); assert.doesNotMatch(mistakeRules('check', 'en', true), /start with "It looks/);
+            const fixOf = async fix => { mock({ ...good, mistakes: [{ ...good.mistakes[0], fix }] }); return (await send()).mistakes[0].fix; };
+            const real = (await (mock(good), send())).mistakes[0].fix; assert.ok(real, 'a one-line correction is shown');
+            assert.equal(await fixOf(real + '\n' + real), ''); assert.equal(await fixOf('std::string label(int marks) { if (marks >= 80) return "A+"; else return "Fail"; }'), '');
+            mock({ ...good, weaknesses: ['No order by month\",\"Nothing is tested'] }); assert.deepEqual((await send()).weaknesses, ['No order by month', 'Nothing is tested']);
+        });
+        await test('a career that has a skills check but no modules here, like Software Engineer, can explain a missed question, and nothing else', async () => {
+            const { SectorChecks } = require('../prototype/sector-plan-core.js'), { sectorChecks } = await import('../services/sector-content.mjs'), id = 'software-engineer', had = sectorChecks(id);
+            const list = had?.questions || [{ id: 'x-1', module: 'x', q: ['What is 2 + 2?', '২ + ২ কত?'], options: [['4', '৪'], ['5', '৫']], answer: 0, why: ['Two and two make four.', 'দুই আর দুই চার।'] }];
+            if (had) { const q = list[0]; mock({}); const log = console.error; console.error = () => {}; const help = await ask('Explain', { sector: id, interaction: { type: 'check', questionId: q.id, answer: -1, followUp: false } }); console.error = log; assert.equal(help.source, 'reviewed'); assert.ok(help.reply.includes('I do not know')); }
+            await assert.rejects(() => ask('Teach me', { sector: id }), e => e.statusCode === 400);
+            await assert.rejects(() => ask('Teach me', { sector: 'not-a-sector', interaction: { type: 'check', questionId: list[0].id, answer: -1, followUp: false } }), e => e.statusCode === 400);
+            assert.ok(SectorChecks);
+        });
+        await test('a long conversation is shortened to fit the free plan, newest turns first', async () => {
+            const { fitRequest, estimateTokens } = await import('../services/tutor-budget.mjs');
+            const turn = (role, content) => ({ role, content }), long = 'বাংলা উত্তর '.repeat(330);
+            const history = [0, 1, 2].flatMap(i => [turn('user', 'প্রশ্ন ' + i), turn('assistant', long + i)]);
+            const { messages, outputTokens } = fitRequest({ before: [turn('system', 'rule '.repeat(2400))], history, after: [turn('user', 'শেষ প্রশ্ন')], outputTokens: 3072 });
+            const total = messages.reduce((n, m) => n + estimateTokens(m.content), 0) + outputTokens;
+            assert.ok(total < 8000, String(total)); assert.equal(messages.at(-1).content, 'শেষ প্রশ্ন'); assert.equal(messages.filter(m => m.role === 'user').length, messages.filter(m => m.role === 'assistant').length + 1);
+            const short = [turn('user', 'a'), turn('assistant', 'b')]; assert.deepEqual(fitRequest({ before: [], history: short, after: [turn('user', 'c')], outputTokens: 3072 }), { messages: [...short, turn('user', 'c')], outputTokens: 3072 });
+        });
+        await test('every lesson can be taught in its own words without being taken for a leaked quiz answer, but a named answer is still stopped', async () => {
+            const { resolveTutor, tutorPolicy, leaksTutorAnswer } = await import('../services/cpp-tutor-context.mjs'), { pageLessonIds } = await import('../services/cpp-tutor-pages.mjs');
+            for (const id of pageLessonIds()) for (const language of ['en', 'bn']) {
+                const r = resolveTutor({ version: 2, lessonId: id, activityId: 'lesson-content', language, question: 'x', history: [], interaction: null }, tutorPolicy({}));
+                for (const text of [...r.context.sections.map(s => s.text), ...r.context.takeaways, ...r.context.commonMistakes]) assert.equal(leaksTutorAnswer(text, r), false, id + ' ' + text);
+                for (const a of r.checkAnswers) for (const text of [`The correct answer is ${a}.`, `The answer is: **${a}**`, `সঠিক উত্তর হলো ${a}।`]) assert.equal(leaksTutorAnswer(text, r), true, id + ' ' + text);
+            }
+        });
+        await test('the page tells the learner how long to wait, and the daily budget renews after a day', async () => {
+            const { limitedText } = require('../prototype/cpp-mistake-help.js'), at = s => ({ headers: { get: () => s } });
+            assert.match(limitedText(at(null), 'en'), /in a minute/); assert.match(limitedText(at('840'), 'en'), /about 14 minutes/); assert.match(limitedText(at('7200'), 'bn'), /প্রায় 2 ঘণ্টা/);
+            const { createAiLimits } = await import('../services/ai-limits.mjs'); let time = 0; const limits = createAiLimits({ AI_REQUEST_BUDGET: '1' }, () => time);
+            limits.reserve()(); time = 3600000; assert.throws(() => limits.reserve(), e => e.statusCode === 503 && e.retryAfter === 82800); time = 86400001; limits.reserve()();
+        });
+        await test('the review and tutor panels write text only, and the pages load them before they are used', () => {
+            for (const file of ['code-review.js', 'tutor-panel.js', 'sector-tutor.js']) { const js = fs.readFileSync(path.join(root, 'prototype', file), 'utf8'); assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|document\.write/, file); }
+            const lesson = fs.readFileSync(path.join(root, 'prototype/cpp-lesson.html'), 'utf8');
+            assert.ok(lesson.indexOf('tutor-panel.js') > 0 && lesson.indexOf('tutor-panel.js') < lesson.indexOf('cpp-topic-tutor.js'));
+            for (const page of ['cpp.html', 'cpp-lesson.html']) assert.match(fs.readFileSync(path.join(root, 'prototype', page), 'utf8'), /code-review\.js/);
+            const { UI } = require('../prototype/code-review.js'); assert.deepEqual(Object.keys(UI.en), Object.keys(UI.bn));
+        });
+    } finally { clearInterval(keepAlive); }
+    console.log('\n' + groups + ' groups passed; mocked AI only.');
+})().catch(e => { console.error(e); process.exit(1); });

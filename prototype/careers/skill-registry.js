@@ -59,6 +59,12 @@ const SkillRegistry=(()=>{
         'testing.regression':{topicId:'testing.general',lessonId:'testing_general'},
         'database.sql':{topicId:'data.sql',lessonId:'sql_basics'},
         'networking.http':{topicId:'network.http',lessonId:'http_basics'},
+        'backend.rest-api':{topicId:'api.rest-basics',lessonId:'rest_api_basics',partial:true},
+        'dsa.dp':{topicId:'dsa.dynamic',lessonId:'dsa_dynamic'},
+        'web.html-css':{topicId:'web.basics',lessonId:'web_basics',partial:true},
+        'security.authentication':{topicId:'api.auth-testing',lessonId:'rest_auth_testing',partial:true},
+        'infrastructure.docker':{topicId:'delivery.docker-ci',lessonId:'delivery_docker_ci',partial:true},
+        'infrastructure.ci':{topicId:'delivery.docker-ci',lessonId:'delivery_docker_ci',partial:true},
         'systems.linux':{topicId:'linux.shell',lessonId:'linux_shell',partial:true}
     };
     const normalize=s=>typeof s==='string'?aliases.get(s.trim().toLowerCase())||null:null;

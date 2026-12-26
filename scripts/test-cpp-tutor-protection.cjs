@@ -40,7 +40,7 @@ async function server(){
         }finally{global.fetch=old;}
     });
     await test('ordinary conceptual questions continue to use dynamic AI with relevant bounded context',async()=>{
-        const old=global.fetch,sent=[];global.fetch=async(url,options)=>{const body=JSON.parse(options.body);sent.push(body);const bn=body.messages[0].content.includes('natural Bangla');return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({reply:bn?'value parameter আলাদা কপি পায়। reference মূল ভেরিয়েবলের আরেকটি নাম। আলাদা উদাহরণ দিয়ে পরিবর্তনটি অনুসরণ করুন।':'A value parameter has a separate copy. A reference names the original object. Use a different example to trace the change.'})}}]})};};try{
+        const old=global.fetch,sent=[];global.fetch=async(url,options)=>{const body=JSON.parse(options.body);sent.push(body);const bn=body.messages[0].content.includes('natural Bangla');return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({kind:'answer',sections:[{part:'answer',text:bn?'value parameter আলাদা কপি পায়। reference মূল ভেরিয়েবলের আরেকটি নাম। আলাদা উদাহরণ দিয়ে পরিবর্তনটি অনুসরণ করুন।':'A value parameter has a separate copy. A reference names the original object. Use a different example to trace the change.'}]})}}]})};};try{
             for(const q of allowed)await createConversationalTutor({env:{GROQ_API_KEY:'mock-only'}}).help(request(q));
             assert.equal(sent.length,allowed.length);
             for(const body of sent){const raw=body.messages[1].content;assert.ok(!raw.includes('sequence-start'));assert.ok(!raw.includes('tryCopy'));assert.ok(!raw.includes('award'));assert.ok(!raw.includes('int score'));assert.ok(!raw.includes('completedWork'));assert.match(raw,/conceptual_help_only/);}
@@ -69,8 +69,8 @@ async function server(){
         const attempted=request('Why did my attempt fail?');attempted.interaction.incorrectAttempts=[attempted.interaction.selection];const ctx=resolveTutor(attempted,policy).context;assert.equal(ctx.incorrectAttempts.length,1);assert.ok(Object.values(ctx.incorrectAttempts[0]).every(v=>v.includes('variable')));
     });
     await test('output failures make one inference, use existing error contract and do not automatically retry',async()=>{
-        const old=global.fetch;let calls=0;global.fetch=async()=>{calls++;return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({reply:leaked})}}]})};};try{
-            const tutor=createConversationalTutor({env:{GROQ_API_KEY:'mock-only'}});await assert.rejects(tutor.help(request('Why did my choice fail?')),e=>e.aiFailureCategory==='output_validation');assert.equal(calls,1);
+        const old=global.fetch;let calls=0;global.fetch=async()=>{calls++;return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({kind:'answer',sections:[{part:'answer',text:leaked}]})}}]})};};try{
+            const tutor=createConversationalTutor({env:{GROQ_API_KEY:'mock-only'}});await assert.rejects(tutor.help(request('Why did my choice fail?')),e=>e.aiFailureCategory==='output_validation');assert.equal(calls,2,'one more try, then no reply');
         }finally{global.fetch=old;}
     });
     await test('guided policy responses are distinguishable from AI assistance and preserve deterministic results/reveal',()=>{

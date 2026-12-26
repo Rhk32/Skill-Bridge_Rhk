@@ -1,0 +1,64 @@
+/* One "Ask AI Tutor" panel, used on lesson pages and in the career sectors. The page supplies the texts and
+   the request; the panel keeps the conversation in this tab only. When the tutor asks the learner a question
+   first, its answer choices become buttons. */
+const TutorPanel = (() => {
+    const LANG_KEY = 'skillbridge.cpp.lessonLanguage.v1';
+    const pageLanguage = () => { try { return localStorage.getItem(LANG_KEY) === 'bn' ? 'bn' : 'en'; } catch { return 'en'; } };
+    const UI = {
+        en: { title: 'Ask AI Tutor', question: 'Your question', send: 'Ask', loading: 'Thinking…', you: 'You', tutor: 'Tutor', start: 'Quick start', choose: 'Choose an answer, or type your own', error: 'The tutor could not answer this time. Your question is still in the box: press Ask again, or ask it in a shorter way.', privacy: 'Questions are sent to an AI service (GroqCloud, or Google Gemini as a backup). Do not share personal information. Tutor replies can be wrong; check them against the lesson.' },
+        bn: { title: 'AI টিউটরকে জিজ্ঞাসা করুন', question: 'আপনার প্রশ্ন', send: 'জিজ্ঞাসা করুন', loading: 'ভাবছি…', you: 'আপনি', tutor: 'টিউটর', start: 'দ্রুত শুরু', choose: 'একটি উত্তর বাছুন, অথবা নিজে লিখুন', error: 'টিউটর এবার উত্তর দিতে পারেনি। আপনার প্রশ্ন ঘরেই আছে: আবার পাঠান, অথবা ছোট করে জিজ্ঞাসা করুন।', privacy: 'প্রশ্ন AI সেবায় পাঠানো হয় (GroqCloud, বিকল্প হিসেবে Google Gemini)। ব্যক্তিগত তথ্য শেয়ার করবেন না। টিউটরের উত্তর ভুল হতে পারে; পাঠের সাথে মিলিয়ে নিন।' }
+    };
+    // Kept while the page is open, so a redraw or a language switch does not lose the conversation.
+    const threads = new Map();
+    // texts: {en:{intro, quick:[...]}, bn:{...}}; request(question, history, language) returns the body to send.
+    function mount(host, { key, texts, request, inputId = 'tutor-question', heading = 'h2', language = pageLanguage }) {
+        if (!threads.has(key)) threads.set(key, { messages: [], busy: false, status: '', draft: '' });
+        const state = threads.get(key);
+        const el = (tag, text, parent, className) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (className) n.className = className; parent.appendChild(n); return n; };
+        const press = (text, parent, run) => { const b = el('button', text, parent, 'button button-secondary'); b.type = 'button'; b.disabled = state.busy; b.addEventListener('click', run); return b; };
+        let shown = language();
+        function render() {
+            shown = language(); state.render = render;
+            const t = UI[shown], own = texts[shown];
+            host.replaceChildren(); host.lang = shown; host.setAttribute('aria-label', t.title);
+            el(heading, t.title, host); el('p', own.intro, host, 'muted');
+            if (!state.messages.length) { const quick = el('div', undefined, host, 'tutor-quick'); quick.setAttribute('role', 'group'); quick.setAttribute('aria-label', t.start); own.quick.forEach(q => press(q, quick, () => ask(q))); }
+            const log = el('div', undefined, host, 'lesson-tutor-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-label', t.title); let lastRow = null;
+            for (const m of state.messages) {
+                const row = lastRow = el('article', undefined, log); el('strong', m.role === 'user' ? t.you : t.tutor, row);
+                const body = el('div', undefined, row, 'lesson-tutor-msg');
+                // The choices are buttons under the newest reply, so they are not listed twice.
+                const content = m === state.messages.at(-1) && m.options?.length ? m.content.replace(m.options.map(o => '- ' + o).join('\n'), '').trim() : m.content;
+                if (m.role === 'assistant' && typeof CppTutorMarkdown !== 'undefined') CppTutorMarkdown.render(content, body); else body.textContent = content;
+            }
+            const last = state.messages.at(-1);
+            if (last?.options?.length && !state.busy) { const choices = el('div', undefined, host, 'tutor-quick'); choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', t.choose); el('p', t.choose, choices, 'muted'); last.options.forEach(o => press(o, choices, () => ask(o))); }
+            const st = el('p', state.busy ? t.loading : t[state.status] || state.status, host); st.setAttribute('role', 'status'); st.setAttribute('aria-live', 'polite');
+            const form = el('form', undefined, host), label = el('label', t.question, form), input = el('textarea', undefined, form);
+            input.id = inputId; label.htmlFor = input.id; input.maxLength = 1000; input.rows = 3; input.value = state.draft; input.disabled = state.busy; input.addEventListener('input', () => { state.draft = input.value; });
+            const send = el('button', state.busy ? t.loading : t.send, form, 'button button-primary'); send.type = 'submit'; send.disabled = state.busy;
+            form.addEventListener('submit', e => { e.preventDefault(); ask(state.draft); });
+            el('p', t.privacy, host, 'muted');
+            // Start reading at the top of the newest reply, not at its end.
+            if (lastRow && last.role === 'assistant') log.scrollTop = lastRow.offsetTop - log.offsetTop; else log.scrollTop = log.scrollHeight;
+        }
+        async function ask(text) {
+            const question = text.trim(); if (!question || state.busy) return;
+            const history = state.messages.slice(-6).map(m => ({ role: m.role, content: m.content })); if (history.length % 2) history.shift();
+            state.busy = true; state.status = ''; state.draft = ''; state.messages.push({ role: 'user', content: question }); state.render();
+            try {
+                const res = await fetch('/api/cpp/tutor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(35000), body: JSON.stringify(request(question, history, language())) });
+                const data = await res.json();
+                if (!res.ok) { state.status = res.status === 429 || res.status === 503 ? CppMistakeHelp.limitedText(res, language()) : 'error'; throw Error('unavailable'); }
+                if (typeof data?.help?.reply !== 'string' || !data.help.reply.trim()) throw Error('invalid');
+                const options = Array.isArray(data.help.options) ? data.help.options.filter(o => typeof o === 'string' && o.trim()).slice(0, 4) : [];
+                state.messages.push({ role: 'assistant', content: data.help.reply, options });
+            } catch { state.status ||= 'error'; state.messages.pop(); state.draft = question; }
+            finally { state.busy = false; state.render(); }
+        }
+        render();
+        return { render, sync: () => { if (language() !== shown) render(); } };
+    }
+    return { mount, pageLanguage, LANG_KEY };
+})();
+if (typeof module !== 'undefined') module.exports = TutorPanel;

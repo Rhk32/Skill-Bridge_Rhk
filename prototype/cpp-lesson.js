@@ -97,6 +97,11 @@
         element("h3", `${check.score}/${check.total} - ${check.passed ? (interactive?.labels().passed || "Passed") : (interactive?.labels().notPassed || "Completed; not yet passed")}`, output);
         (interactive?.questions(lesson.questions)||lesson.questions).forEach((q, i) => {
             element("p", `${i + 1}. ${check.answers[i] === q.answer ? (interactive?.labels().correct || "Correct") : (interactive?.labels().incorrect || "Incorrect")}. ${q.explanation}`, output);
+            const answer = check.answers[i];
+            if (answer !== q.answer && typeof CppMistakeHelp !== "undefined") CppMistakeHelp.mount(output, {
+                key: `check:${id}:${i}:${answer}`,
+                request: () => ({ lessonId: id, activityId: "knowledge-check", interaction: { type: "check", question: i, answer } })
+            });
         });
         document.querySelector("#retry-check").hidden = false;
         const bn = interactive?.language?.() === "bn";
@@ -114,16 +119,14 @@
         section.hidden = !record.studiedAt || !record.check;
         if (section.hidden) return;
         document.querySelector("#practice-guidance").textContent = record.check.passed
-            ? "You passed the knowledge check. Apply the concept in the exercise below; run C++ tests or Git commands yourself in an appropriate local practice environment."
+            ? "You passed the knowledge check. Now try the exercise below. Run your code or commands on your own computer, then write your answer in the box."
             : "You completed the check but have not passed yet. Review the explanations and retry. You can also use the exercise below to explore the concept.";
         if (practiceRendered) return;
         // General AI plans identify broad competencies, not verified lesson topics.
         // Keep their exercises/solutions in AI Practice; use this lesson's authored task.
         const plan = { summary: "Guided practice", tasks: [lesson.exercise] };
         const key = "skillbridge.cpp.lessonWork." + id + ".v1";
-        const source = "This is an authored exercise matched to this lesson, not an AI-generated exercise. " +
-            "A verified lesson-specific AI exercise is not available. Your saved general AI exercises and solutions remain in AI Practice. " +
-            "AI code review is available here when the server is configured.";
+        const source = "This exercise was written for this lesson. After you save your answer, you can ask the AI to review it.";
         document.querySelector("#practice-source").textContent = source;
         const output = document.querySelector("#lesson-exercise-output");
         plan.tasks.forEach(task => {
@@ -132,7 +135,7 @@
             element("p", task.detail, card, "practice-exercise-detail").style.whiteSpace = "pre-wrap";
             element("p", "Deliverable: " + task.proof, card, "practice-exercise-proof");
         });
-        localizeWorkspace = addCppWorkspaces(plan, output, key, lesson.exercise.translations ? id : null, () => interactive?.practiceLabels() || {});
+        localizeWorkspace = addCppWorkspaces(plan, output, key, lesson.exercise.translations ? id : null, () => interactive?.practiceLabels() || {}, id);
         interactive?.mountLanguageControl(document.querySelector('#practice-language-control'), 'practice-language');
         practiceRendered = true;
     }
@@ -168,7 +171,7 @@
                 }catch{/* Invalid answers never create a successful check. */}
             }
             storageStatus.dataset.state="error";
-            storageStatus.textContent = interactive ? (answers?.some(a=>a===null)?interactive.labels().missing:interactive.labels().unsaved) : error.message + " Progress was not saved; existing records were kept. Lessons remain readable.";
+            storageStatus.textContent = interactive ? (answers?.some(a=>a===null)?interactive.labels().missing:interactive.labels().unsaved) : error.message + " Your earlier progress is safe.";
         }
     }
     try { record = readCppLearning()[id] || {}; }
@@ -215,6 +218,12 @@
             const input = questions.querySelector(`input[name="check-${i}"]:checked`);
             return input ? Number(input.value) : null;
         });
+        // Say what is missing next to the button and move to it; the status line at the top is easily missed.
+        const first = answers.indexOf(null);
+        let missing = document.querySelector("#answers-missing");
+        if (first >= 0 && !missing) { missing = element("p", "", document.querySelector("#lesson-check-form"), "answers-missing"); missing.id = "answers-missing"; missing.setAttribute("role", "status"); }
+        if (missing) missing.textContent = first >= 0 ? (interactive?.labels().missing || "Please answer every question first.") : "";
+        if (first >= 0) { questions.querySelector(`input[name="check-${first}"]`)?.focus(); }
         save("check", answers);
     });
     document.querySelector("#retry-check").addEventListener("click", () => {

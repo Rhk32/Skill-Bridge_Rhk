@@ -1,0 +1,189 @@
+// Sector pages: sectors.html shows every sector, sectors.html#<sector> shows one with its modules and labs.
+// No AI call. Progress is saved in this browser only (skillbridge.sectors.v1).
+(() => {
+    const LANG_KEY = 'skillbridge.cpp.lessonLanguage.v1', root = document.getElementById('sectors-content');
+    let lang = 'en', search = '', shown = 0;
+    try { if (localStorage.getItem(LANG_KEY) === 'bn') lang = 'bn'; } catch { /* Storage blocked: English. */ }
+    const pick = pair => typeof pair === 'string' ? pair : pair[lang === 'bn' ? 1 : 0], t = (en, bn) => lang === 'bn' ? bn : en;
+    const num = n => lang === 'bn' ? n.toLocaleString('bn-BD') : String(n);
+    function add(tag, text, parent, className) { const el = document.createElement(tag); if (text !== undefined && text !== '') el.textContent = text; if (className) el.className = className; parent?.append(el); return el; }
+    function link(text, href, parent, className) { const a = add('a', text, parent, className); a.href = href; if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener'; } return a; }
+    function bar(value, max, label, parent) { const track = add('span', '', parent, 'syllabus-bar'); track.setAttribute('role', 'img'); track.setAttribute('aria-label', label); add('span', '', track).style.width = (max ? 100 * value / max : 0) + '%'; }
+    const ACCESS = { free: ['Free', 'বিনামূল্যে'], account: ['Free with an account', 'Account খুললে বিনামূল্যে'], mixed: ['Partly free, partly paid', 'কিছু বিনামূল্যে, কিছু টাকায়'], paid: ['Paid', 'টাকা লাগে'] };
+    const KIND = { course: ['Course', 'কোর্স'], lab: ['Practice', 'অনুশীলন'], book: ['Book', 'বই'], docs: ['Guide', 'গাইড'], tool: ['Tool', 'টুল'], cert: ['Certificate', 'সার্টিফিকেট'], video: ['Video', 'ভিডিও'] };
+    const tag = (access, parent) => add('span', pick(ACCESS[access]), parent, 'syllabus-tag tag-' + access);
+    let warning = '';
+    function progress() { try { warning = ''; return SkillSectors.progress(); } catch { warning = t('Your saved progress could not be read. Nothing was changed.', 'সংরক্ষিত অগ্রগতি পড়া যায়নি। কিছুই বদলানো হয়নি।'); return { labs: {}, modules: {} }; } }
+    const labsDone = (id, p) => Object.keys(p.labs).filter(k => k.startsWith(id + '/')).length;
+
+    function list() {
+        document.title = t('Career sectors and labs — SkillBridge', 'ক্যারিয়ার সেক্টর ও ল্যাব — SkillBridge');
+        const p = progress(), totals = SECTORS.reduce((s, x) => ({ labs: s.labs + (x.labs || 0), modules: s.modules + (x.modules || 0) }), { labs: 0, modules: 0 });
+        const hero = add('section', '', root, 'syllabus-hero');
+        add('h1', t('Choose what you want to be good at', 'কোন কাজে দক্ষ হতে চান, বেছে নিন'), hero);
+        add('p', t('Every sector gives you the main ideas, small labs you do right here, and links to the best practice sites. Free ones come first, and paid ones say so.', 'প্রতিটি সেক্টরে আছে মূল ধারণা, এখানেই করার মতো ছোট ল্যাব, আর সেরা অনুশীলনের সাইটের link। বিনামূল্যেরগুলো আগে, আর টাকা লাগলে তা লেখা আছে।'), hero, 'syllabus-lead');
+        if (warning) add('p', warning, hero, 'syllabus-warning').setAttribute('role', 'status');
+        const stats = add('dl', '', hero, 'syllabus-stats sector-stats');
+        for (const [value, name] of [[SECTORS.length, t('sectors', 'সেক্টর')], [totals.modules, t('modules, plus the Software Engineer path', 'মডিউল, সঙ্গে সফটওয়্যার ইঞ্জিনিয়ার পথ')], [totals.labs, t('hands-on labs', 'হাতে-কলমে ল্যাব')], [Object.keys(p.labs).length, t('labs you finished', 'আপনার শেষ করা ল্যাব')]]) { const d = add('div', '', stats); add('dt', name, d); add('dd', num(value), d); }
+        const label = add('label', t('Search sectors', 'সেক্টর খুঁজুন'), root, 'sector-search'), input = add('input', '', label); input.type = 'search'; input.value = search; input.placeholder = t('For example: security, design, AI', 'যেমন: security, design, AI');
+        const box = add('div', '', root), empty = add('p', '', root); empty.setAttribute('role', 'status');
+        function cards() {
+            box.replaceChildren(); const q = search.trim().toLowerCase(); let count = 0;
+            for (const group of SECTOR_GROUPS) {
+                const hit = SECTORS.filter(s => s.group === group.id && (!q || [...s.name, ...s.line, ...group.title, s.id].join(' ').toLowerCase().includes(q)));
+                if (!hit.length) continue;
+                count += hit.length;
+                const section = add('section', '', box, 'sector-group'); add('h2', pick(group.title), section);
+                const grid = add('div', '', section, 'sector-grid');
+                for (const s of hit) {
+                    const a = link('', s.page || '#' + s.id, grid, 'sector-card'), done = labsDone(s.id, p);
+                    add('strong', pick(s.name), a); add('span', pick(s.line), a, 'sector-line');
+                    add('span', s.page ? t('Full syllabus', 'পূর্ণ সিলেবাস') : t(`${s.modules} modules · ${s.labs} labs · ${s.days} study days`, `${num(s.modules)}টি মডিউল · ${num(s.labs)}টি ল্যাব · ${num(s.days)} দিনের পড়া`), a, 'sector-count');
+                    if (done && !s.page) { const text = t(`${done} of ${s.labs} labs finished`, `${num(s.labs)}টির মধ্যে ${num(done)}টি ল্যাব শেষ`); bar(done, s.labs, text, a); }
+                }
+            }
+            empty.textContent = count ? '' : t('No sector matches. Try a shorter word.', 'কোনো সেক্টর মেলেনি। ছোট শব্দ দিয়ে খুঁজুন।');
+        }
+        input.addEventListener('input', () => { search = input.value; cards(); }); cards();
+    }
+
+    function labCard(sector, id, p, parent) {
+        const lab = sector.labs.find(l => l.id === id), key = sector.id + '/' + id, done = Boolean(p.labs[key]);
+        const a = link('', 'lab.html#' + key, parent, 'sector-lab' + (done ? ' is-done' : ''));
+        add('span', done ? '✓' : '▶', a, 'sector-lab-mark').setAttribute('aria-hidden', 'true');
+        const text = add('span', '', a); add('strong', pick(lab.title), text);
+        add('span', t(`Lab · about ${lab.minutes} minutes`, `ল্যাব · প্রায় ${num(lab.minutes)} মিনিট`) + (done ? t(' · finished', ' · শেষ') : ''), text, 'syllabus-part');
+    }
+    function practice(sector, items, parent) {
+        const order = ['free', 'account', 'mixed', 'paid'], ul = add('ul', '', parent, 'sector-practice');
+        for (const { key, do: what } of [...items].sort((a, b) => order.indexOf(sector.resources[a.key].access) - order.indexOf(sector.resources[b.key].access))) {
+            const r = sector.resources[key], li = add('li', '', ul), head = add('div', '', li); link(r.name, r.url, head); tag(r.access, head);
+            add('span', r.by + '. ' + pick(what), li, 'syllabus-part');
+        }
+    }
+    const span = (from, count) => count === 1 ? t(`Day ${from}`, `দিন ${num(from)}`) : t(`Days ${from}–${from + count - 1}`, `দিন ${num(from)}–${num(from + count - 1)}`);
+    function moduleCard(sector, m, index, p, parent, first, plan, quiz) {
+        const card = add('details', '', parent, 'syllabus-module'), key = sector.id + '/' + m.id; card.id = 'module-' + m.id;
+        const summary = add('summary', '', card), learned = Boolean(p.modules[key]);
+        const number = add('span', learned ? '✓' : num(index + 1), summary, 'syllabus-number' + (learned ? ' is-done' : ''));
+        const head = add('span', '', summary, 'syllabus-head'); add('strong', pick(m.title), head);
+        add('span', span(first, SkillSectors.days(m)) + (m.labs.length ? ' · ' + t(`${m.labs.length} ${m.labs.length === 1 ? 'lab' : 'labs'}`, `${num(m.labs.length)}টি ল্যাব`) : ''), head, 'syllabus-meta');
+        const level = quiz && plan ? SectorPlan.moduleState(quiz, plan.checks.at(-1), m.id) : 'unknown';
+        if (level !== 'unknown') add('span', pick(CHECKED[level]), head, 'syllabus-meta');
+        add('span', '+', summary, 'syllabus-expand').setAttribute('aria-hidden', 'true');
+        const body = add('div', '', card, 'syllabus-body');
+        add('p', pick(m.why), body, 'syllabus-why');
+        add('h4', t('Main ideas', 'মূল ধারণা'), body);
+        const ideas = add('dl', '', body, 'sector-ideas');
+        for (const c of m.concepts) { const d = add('div', '', ideas); add('dt', pick(c.name), d); add('dd', pick(c.text), d); }
+        add('h4', t('Day by day, 3 to 4 hours a day', 'দিন ধরে ধরে, প্রতিদিন ৩ থেকে ৪ ঘণ্টা'), body); const days = add('ol', '', body, 'sector-days');
+        for (const step of m.plan) { const li = add('li', '', days); add('strong', span(first, step.days), li); add('span', pick(step.text), li); first += step.days; }
+        if (m.labs.length) { add('h4', t('Do it here', 'এখানেই করুন'), body); const labs = add('div', '', body, 'sector-labs'); m.labs.forEach(id => labCard(sector, id, p, labs)); }
+        add('h4', t('Practise more on these sites', 'এসব সাইটে আরও অনুশীলন করুন'), body); practice(sector, m.practice, body);
+        const build = add('section', '', body, 'sector-build'); add('h4', t('Build this before you move on', 'এগোনোর আগে এটি বানান'), build); add('p', pick(m.build), build);
+        proof(sector, m, build, plan);
+        const label = add('label', '', body, 'sector-done'), check = add('input', '', label); check.type = 'checkbox'; check.checked = learned;
+        add('span', t('I have learned this module', 'এই মডিউল শিখেছি'), label);
+        const honest = add('p', '', body, 'proof-status'); honest.setAttribute('role', 'status');
+        // Ticking is allowed, but a tick without proof is answered honestly.
+        const judge = () => {
+            const missing = check.checked && plan ? lacks(SectorPlan.moduleProof(sector, m, SectorPlan.read(sector.id), SkillSectors.progress())) : [];
+            honest.textContent = missing.length ? t(`Not proved yet: ${missing.join(', ')}. An employer cannot see a tick, only work.`, `এখনো প্রমাণিত নয়: ${missing.join(', ')}। নিয়োগদাতা টিক দেখেন না, কাজ দেখেন।`) : check.checked && plan ? t('Proved: labs, goals and your own work are all here.', 'প্রমাণিত: ল্যাব, লক্ষ্য ও নিজের কাজ সবই আছে।') : '';
+        };
+        body.addEventListener('proof', judge); try { judge(); } catch { /* Unreadable progress is already reported at the top. */ }
+        tutorBox(body, sector, m.id);
+        check.addEventListener('change', () => {
+            try { SkillSectors.mark('modules', key, check.checked); judge(); number.textContent = check.checked ? '✓' : num(index + 1); number.classList.toggle('is-done', check.checked); }
+            catch { check.checked = !check.checked; add('p', t('This could not be saved in your browser.', 'আপনার browser-এ সংরক্ষণ করা যায়নি।'), body, 'syllabus-warning').setAttribute('role', 'status'); }
+        });
+    }
+    const CHECKED = { strong: ['Your check: solid', 'আপনার যাচাই: শক্ত'], partial: ['Your check: partly there', 'আপনার যাচাই: আংশিক আছে'], gap: ['Your check: gap', 'আপনার যাচাই: ঘাটতি'] };
+    // What still counts as missing proof for a module, in words.
+    function lacks(p) {
+        const out = [];
+        if (p.labs < p.labTotal) out.push(t(`${p.labTotal - p.labs} ${p.labTotal - p.labs === 1 ? 'lab' : 'labs'} to finish`, `${num(p.labTotal - p.labs)}টি ল্যাব বাকি`));
+        if (p.lines < p.lineTotal) out.push(t(`${p.lineTotal - p.lines} ${p.lineTotal - p.lines === 1 ? 'goal' : 'goals'} to confirm`, `${num(p.lineTotal - p.lines)}টি লক্ষ্য বাকি`));
+        if (!p.linked) out.push(t('no link to your work', 'আপনার কাজের link নেই'));
+        return out;
+    }
+    // "Move on when you can": each goal is ticked by itself and the learner links the work that shows it.
+    function proof(sector, m, parent, plan) {
+        add('h4', t('Move on when you can', 'এগুলো পারলে তবেই এগোন'), parent);
+        if (!plan) { const ul = add('ul', '', parent); m.done.forEach(x => add('li', pick(x), ul)); return; }
+        const saved = plan.proof[m.id] || { done: [], link: '' }, done = new Set(saved.done), ul = add('ul', '', parent, 'proof-lines');
+        const label = document.createElement('label'); label.className = 'proof-link'; add('span', t('Link to the work that shows it (GitHub, Drive, Behance, a live page)', 'যে কাজ এটি প্রমাণ করে তার link (GitHub, Drive, Behance, live পেজ)'), label);
+        const input = add('input', '', label); input.type = 'url'; input.value = saved.link; input.placeholder = 'https://'; const say = document.createElement('p'); say.className = 'proof-status'; say.setAttribute('role', 'status');
+        const save = () => {
+            const url = input.value.trim(); say.textContent = url && !/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(url) ? t('Write the full link, starting with https://', 'পুরো link লিখুন, https:// দিয়ে শুরু') : '';
+            try { const now = SectorPlan.read(sector.id); SectorPlan.save(sector.id, { proof: { ...now.proof, [m.id]: { done: [...done].sort(), link: url } } }); parent.dispatchEvent(new Event('proof', { bubbles: true })); return true; }
+            catch { say.textContent = t('This could not be saved in your browser.', 'আপনার browser-এ সংরক্ষণ করা যায়নি।'); return false; }
+        };
+        m.done.forEach((x, i) => { const l = add('label', '', add('li', '', ul)), box = add('input', '', l); box.type = 'checkbox'; box.checked = done.has(i); add('span', pick(x), l); box.addEventListener('change', () => { box.checked ? done.add(i) : done.delete(i); if (!save()) { box.checked = !box.checked; box.checked ? done.add(i) : done.delete(i); } }); });
+        input.addEventListener('change', save); parent.append(label, say);
+    }
+    function tutorBox(parent, sector, module) { const box = add('div', '', parent); box.dataset.sectorTutor = ''; box.dataset.sector = sector.id; if (module) box.dataset.module = module; return box; }
+    function detail(sector, meta, check) {
+        let plan = null; try { plan = SectorPlan.read(sector.id); } catch { /* Said below, and nothing is overwritten. */ }
+        document.title = pick(meta.name) + ' — SkillBridge';
+        const p = progress(), done = labsDone(sector.id, p);
+        link(t('← All sectors', '← সব সেক্টর'), 'sectors.html', root, 'sector-back').addEventListener('click', e => { e.preventDefault(); location.hash = ''; });
+        const hero = add('section', '', root, 'syllabus-hero');
+        add('p', pick(SECTOR_GROUPS.find(g => g.id === meta.group).title), hero, 'syllabus-kicker'); add('h1', pick(meta.name), hero); add('p', pick(sector.intro), hero, 'syllabus-lead');
+        const status = add('div', '', hero, 'syllabus-progress'), label = t(`${done} of ${sector.labs.length} labs finished`, `${num(sector.labs.length)}টির মধ্যে ${num(done)}টি ল্যাব শেষ`);
+        add('strong', label, status); bar(done, sector.labs.length, label, status);
+        if (warning || !plan) add('p', warning || t('Your saved plan could not be read. Nothing was changed.', 'সংরক্ষিত পরিকল্পনা পড়া যায়নি। কিছুই বদলানো হয়নি।'), hero, 'syllabus-warning').setAttribute('role', 'status');
+        const actions = add('div', '', hero, 'syllabus-actions'), checked = plan?.checks.length;
+        const next = sector.modules.flatMap(m => m.labs).find(id => !p.labs[sector.id + '/' + id]);
+        if (next) link((done ? t('Next lab: ', 'পরের ল্যাব: ') : t('Start with this lab: ', 'এই ল্যাব দিয়ে শুরু করুন: ')) + pick(sector.labs.find(l => l.id === next).title), 'lab.html#' + sector.id + '/' + next, actions, 'button ' + (checked ? 'button-primary' : 'button-secondary')).id = 'sector-next';
+        const go = link(checked ? t('My roadmap', 'আমার রোডম্যাপ') : t(`Check my skills first (${check ? check.skills.length : sector.modules.length * 2} essential skills)`, `আগে দক্ষতা যাচাই করুন (${num(check ? check.skills.length : sector.modules.length * 2)}টি মূল দক্ষতা)`), 'sector-plan.html#' + sector.id + (checked ? '' : '/check'), actions, 'button ' + (checked ? 'button-secondary' : 'button-primary')); go.id = 'sector-check'; if (!checked) { actions.prepend(go); link(t('See the roadmap', 'রোডম্যাপ দেখুন'), 'sector-plan.html#' + sector.id, actions).id = 'sector-roadmap'; }
+        const facts = add('dl', '', hero, 'sector-facts');
+        for (const [name, value] of [[t('Jobs this leads to', 'যে ধরনের কাজ পাওয়া যায়'), sector.jobs], [t('Time you need', 'কত সময় লাগবে'), t(`${meta.days} study days of 3 to 4 hours. With one day off a week, that is about ${Math.round(meta.days / 6)} weeks.`, `প্রতিদিন ৩ থেকে ৪ ঘণ্টা করে ${num(meta.days)} দিন। সপ্তাহে এক দিন ছুটি রাখলে প্রায় ${num(Math.round(meta.days / 6))} সপ্তাহ।`)], [t('Know this first', 'আগে যা জানা দরকার'), sector.start]]) { const d = add('div', '', facts); add('dt', name, d); add('dd', pick(value), d); }
+        if (sector.rules) { const box = add('section', '', root, 'sector-rules'); add('h2', t('Stay legal and safe', 'আইন মেনে, নিরাপদে'), box); const ul = add('ul', '', box); sector.rules.forEach(r => add('li', pick(r), ul)); }
+        if (check) { const box = add('section', '', root, 'sector-pro'); add('h2', t('What separates a professional from a beginner here', 'এই কাজে পেশাদার আর নতুনের পার্থক্য কোথায়'), box); const ul = add('ul', '', box); check.pro.forEach(x => add('li', pick(x), ul)); }
+        add('h2', t('Modules, in order', 'মডিউল, ক্রম অনুযায়ী'), root, 'sector-heading');
+        let day = 1;
+        sector.modules.forEach((m, i) => {
+            if (m.level !== sector.modules[i - 1]?.level) {
+                const same = sector.modules.filter(x => x.level === m.level), count = same.reduce((sum, x) => sum + SkillSectors.days(x), 0);
+                const h = add('h3', pick(SkillSectors.LEVELS[m.level - 1]), root, 'sector-level'); h.append(' '); add('span', span(day, count), h);
+            }
+            moduleCard(sector, m, i, p, root, day, plan, check); day += SkillSectors.days(m);
+        });
+        const project = add('section', '', root, 'syllabus-pick sector-project'); add('h2', t('Build this for your portfolio', 'Portfolio-র জন্য এটি বানান'), project); add('p', pick(sector.project), project);
+        const ask = add('section', '', root, 'panel'); add('h2', t('Practise interview questions', 'Interview প্রশ্ন অনুশীলন করুন'), ask); add('p', t('Answer aloud first, then open the answer. These questions are our own.', 'আগে মুখে উত্তর দিন, তারপর উত্তর খুলুন। প্রশ্নগুলো আমাদের নিজের।'), ask, 'syllabus-part');
+        for (const { q, a } of sector.questions) { const d = add('details', '', ask, 'syllabus-question'); add('summary', pick(q), d); add('p', pick(a), d); }
+        tutorBox(root, sector);
+        const src = add('section', '', root, 'panel syllabus-sources'); add('h2', t('Where this comes from', 'এসব কোথা থেকে এসেছে'), src);
+        add('p', t('We compared the outlines of the courses and guides below and grouped the shared topics. The choice of links is our own opinion, and no site or university has endorsed this page. The study days are our own estimate for a beginner who practises 3 to 4 hours a day. You may need more or less. The free and paid labels were collected in December 2026 and can change, so look at the page before you pay.', 'নিচের কোর্স ও গাইডের বিষয়সূচি মিলিয়ে আমরা একই বিষয়গুলো সাজিয়েছি। Link বাছাই আমাদের নিজের মত, কোনো সাইট বা বিশ্ববিদ্যালয় এই পাতা অনুমোদন করেনি। দিনের হিসাব আমাদের নিজের অনুমান, দিনে ৩ থেকে ৪ ঘণ্টা অনুশীলন করা নতুন শিক্ষার্থীর জন্য। আপনার কম বা বেশি লাগতে পারে। বিনামূল্যে নাকি টাকা লাগে, সে তথ্য ডিসেম্বর ২০২৬-এ সংগ্রহ করা, পরে বদলাতে পারে। তাই টাকা দেওয়ার আগে পাতাটি দেখুন।'), src);
+        const uni = sector.university || {}, names = { buet: ['BUET', 'https://cse.buet.ac.bd/academics/ug_courses'], du: ['University of Dhaka', 'https://ssl.du.ac.bd/fontView/images/syllabus/1726402653CSEDU_UG_Curriculum_Web_VERSION_26Pages.pdf'] };
+        const ul = add('ul', '', src, 'syllabus-uni');
+        for (const [k, [name, url]] of Object.entries(names)) { const li = add('li', '', ul); link(name + ', CSE', url, li); add('span', uni[k]?.length ? uni[k].join('; ') : t('We found no CSE course title for this sector.', 'এই সেক্টরের জন্য কোনো CSE কোর্সের নাম পাইনি।'), li); }
+        const all = add('details', '', src); add('summary', t(`All ${Object.keys(sector.resources).length} links`, `সব ${num(Object.keys(sector.resources).length)}টি link`), all);
+        const links = add('ul', '', all); for (const r of Object.values(sector.resources)) { const li = add('li', '', links); link(r.name, r.url, li); li.append(' · ' + r.by + ' · ' + pick(KIND[r.kind]) + ' '); tag(r.access, li); if (r.note) add('span', pick(r.note), li, 'syllabus-part sector-note'); }
+    }
+
+    async function render(scroll) {
+        const [id, module] = decodeURIComponent(location.hash.slice(1)).split('/'), turn = ++shown;
+        document.documentElement.lang = lang; SkillBridgeNav.setLanguage(lang);
+        document.querySelectorAll('#syllabus-language [data-language]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.language === lang)));
+        const meta = SECTORS.find(s => s.id === id), open = new Set([...root.querySelectorAll('.syllabus-module[open]')].map(d => d.id));
+        if (meta?.page) { location.replace(meta.page); return; }
+        let sector = null, check = null;
+        if (meta) { try { [sector, check] = await Promise.all([SkillSectors.load(id), SectorChecks.load(id).catch(() => null)]); } catch { /* Shown below. */ } }
+        if (turn !== shown) return;
+        root.replaceChildren();
+        if (!meta) { list(); }
+        else if (sector) {
+            detail(sector, meta, check);
+            root.querySelectorAll('.syllabus-module').forEach(d => { d.open = open.has(d.id) || d.id === 'module-' + module; });
+            // The tutor of a module starts when its card is opened, the one for the whole sector at once.
+            root.querySelectorAll('[data-sector-tutor]').forEach(box => { const card = box.closest('details'), mount = () => { if (!card || card.open) window.SectorTutor?.mount(box); }; card?.addEventListener('toggle', mount, { once: true }); mount(); });
+            if (scroll && module) { document.getElementById('module-' + module)?.scrollIntoView(); return; }
+        } else { add('p', t('This sector did not load. Check your connection and try again.', 'সেক্টরটি খোলেনি। Internet দেখে আবার চেষ্টা করুন।'), root).setAttribute('role', 'alert'); const b = add('button', t('Try again', 'আবার চেষ্টা করুন'), root, 'button button-primary'); b.type = 'button'; b.addEventListener('click', () => render()); }
+        if (scroll) window.scrollTo(0, 0);
+    }
+    document.querySelectorAll('#syllabus-language [data-language]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.language; try { localStorage.setItem(LANG_KEY, lang); } catch { /* This page only. */ } render(); }));
+    window.addEventListener('hashchange', () => render(true));
+    window.addEventListener('pageshow', e => { if (e.persisted) render(); });
+    render(true);
+})();

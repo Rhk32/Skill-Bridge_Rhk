@@ -1,4 +1,4 @@
-// Alignment of the 24 Software Engineer lessons to the PUBLIC exam syllabus of the C++ Institute
+// Alignment of the 45 Software Engineer lessons to the PUBLIC exam syllabus of the C++ Institute
 // "CPA - C++ Certified Associate Programmer" (exam CPA-21-02).
 // Source (fetched 12 Dec 2026): https://cppinstitute.org/cpa  (syllabus section: https://cppinstitute.org/cpa#syllabus)
 // Wording rule: say "aligned to the public syllabus of CPA". Never "certified", "official preparation" or "endorsed".
@@ -57,7 +57,7 @@ const CPP_SYLLABUS_MAP = {
             { id: 'B5.8', title: 'friend classes and functions' },
             { id: 'B5.9', title: 'Namespaces (named, anonymous, aliases) and scope resolution' } ] }
     ],
-    // One entry per lesson id (4 core lessons in cpp-lessons.js + 20 in cpp-topic-lessons.js).
+    // One entry per lesson id (4 core lessons in cpp-lessons.js + 41 in cpp-topic-lessons.js).
     // area 'cpa' = the lesson is C++ and can map to CPA objectives; area 'outside' = not part of the CPA syllabus.
     lessons: {
         cpp_basics:  { area: 'cpa', blocks: ['B3'], covered: ['B3.2'], partial: ['B3.4'], note: 'Value vs reference parameters; pointer passing is not taught here.' },
@@ -66,11 +66,30 @@ const CPP_SYLLABUS_MAP = {
         git:         { area: 'outside', reason: 'Git workflow is not part of the CPA syllabus.' },
         cpp_variables: { area: 'cpa', blocks: ['B1'], covered: ['B1.4', 'B1.6'], partial: ['B1.2', 'B1.8', 'B1.9'], note: 'Types, ranges, overflow, integer division, static_cast and const; no bitwise, literals or sizeof.' },
         cpp_flow:    { area: 'cpa', blocks: ['B2'], covered: ['B2.1', 'B2.3'], partial: [], note: 'if/else, for, while, break, continue, return. switch and goto are not taught.' },
-        cpp_functions: { area: 'cpa', blocks: ['B3'], covered: ['B3.1', 'B3.2', 'B3.3'], partial: ['B3.4'], note: 'Overloading and default arguments are taught; recursion, main() rules and preprocessor are not.' },
+        cpp_functions: { area: 'cpa', blocks: ['B3'], covered: ['B3.1', 'B3.2', 'B3.3'], partial: ['B3.4'], note: 'Overloading and default arguments are taught; recursion has its own lesson. main() rules and the preprocessor are not taught.' },
         cpp_pointers: { area: 'cpa', blocks: ['B4'], covered: ['B4.2'], partial: ['B4.1', 'B4.4'], note: 'Pointers, & and *, nullptr, ->. Manual new/delete is only shown as a risk; smart pointers are taught instead. No pointer arithmetic or delete[].' },
         cpp_oop:     { area: 'cpa', blocks: ['B5'], covered: [], partial: ['B5.1', 'B5.2', 'B5.3', 'B5.7'], note: 'Encapsulation, constructors (incl. explicit), const members, composition, a short mention of inheritance/virtual. No destructors, this, friend, operator overloading or namespaces.' },
         dsa_collections: { area: 'cpa', blocks: ['B1'], covered: [], partial: ['B1.7'], note: 'std::vector and a struct; the lesson goal is choosing containers (STL is beyond CPA).' },
         dsa_graphs:  { area: 'cpa', blocks: ['B4'], covered: [], partial: ['B4.1'], note: 'Node* links and nullptr reinforce pointers; the lesson goal is data structures.' },
+        cpp_recursion: { area: 'cpa', blocks: ['B3'], covered: ['B3.5'], partial: [], note: 'Base case, recursive step, call traces and tree recursion.' },
+        cpp_inheritance: { area: 'cpa', blocks: ['B5'], covered: ['B5.1', 'B5.7'], partial: ['B5.3', 'B5.5'], note: 'Abstract base class, override, virtual destructor and runtime polymorphism; no multiple inheritance or protected access.' },
+        dsa_stack_dfs: { area: 'outside', reason: 'Uses STL stacks and graph search, which go beyond the CPA syllabus.' },
+        dsa_dynamic: { area: 'outside', reason: 'Algorithm design, not a CPA objective.' },
+        math_basics: { area: 'outside', reason: 'Discrete maths, not a CPA objective.' },
+        sql_transactions: { area: 'outside', reason: 'SQL, not part of the CPA syllabus.' },
+        net_transport: { area: 'outside', reason: 'Networking, not part of the CPA syllabus.' },
+        web_basics: { area: 'outside', reason: 'Web pages, not C++.' },
+        web_react: { area: 'outside', reason: 'React, not C++.' },
+        rest_auth_testing: { area: 'outside', reason: 'Web APIs, not part of the CPA syllabus.' },
+        security_basics: { area: 'outside', reason: 'Web security, not part of the CPA syllabus.' },
+        os_scheduling: { area: 'outside', reason: 'Operating system concepts, not part of the CPA syllabus.' },
+        design_solid: { area: 'outside', reason: 'Software design practice, not a CPA objective.' },
+        design_system: { area: 'outside', reason: 'System design, not part of the CPA syllabus.' },
+        delivery_docker_ci: { area: 'outside', reason: 'Release workflow, not part of the CPA syllabus.' },
+        delivery_cloud: { area: 'outside', reason: 'Cloud hosting, not part of the CPA syllabus.' },
+        team_agile: { area: 'outside', reason: 'Teamwork, not part of the CPA syllabus.' },
+        ai_engineering: { area: 'outside', reason: 'AI tools, not part of the CPA syllabus.' },
+        career_hr: { area: 'outside', reason: 'Career preparation, not part of the CPA syllabus.' },
         testing_general: { area: 'outside', reason: 'Test design is a general engineering skill, not a CPA objective.' },
         engineering_modularity: { area: 'outside', reason: 'Software design practice, not a CPA objective.' },
         java_objects: { area: 'outside', reason: 'Java, not C++.' },
@@ -80,6 +99,8 @@ const CPP_SYLLABUS_MAP = {
         sql_basics:  { area: 'outside', reason: 'SQL, not part of the CPA syllabus.' },
         db_schema:   { area: 'outside', reason: 'Database design, not part of the CPA syllabus.' },
         http_basics: { area: 'outside', reason: 'Networking, not part of the CPA syllabus.' },
+        rest_api_basics: { area: 'outside', reason: 'Web APIs, not part of the CPA syllabus.' },
+        os_basics: { area: 'outside', reason: 'Operating system concepts and threads, not part of the CPA syllabus.' },
         delivery_releases: { area: 'outside', reason: 'Release workflow, not part of the CPA syllabus.' },
         career_portfolio: { area: 'outside', reason: 'Career preparation, not part of the CPA syllabus.' },
         career_interviews: { area: 'outside', reason: 'Career preparation, not part of the CPA syllabus.' },

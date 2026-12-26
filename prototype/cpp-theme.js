@@ -1,3 +1,19 @@
+// Loaded first on every learning page, so this also makes sure that the pages open when the browser gives no storage.
+// Blocked storage (all cookies blocked, some private windows): memory that lasts until the page is left. The learner is told.
+(() => {
+    const memory = () => { const m = new Map(); return { getItem: k => m.has(String(k)) ? m.get(String(k)) : null, setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+    let works = true;
+    for (const name of ['localStorage', 'sessionStorage']) {
+        try { window[name].getItem('x'); } catch { if (name === 'localStorage') works = false; try { Object.defineProperty(window, name, { value: memory(), configurable: true }); } catch { /* The page then shows its own message. */ } }
+    }
+    if (works) try { localStorage.setItem('skillbridge.probe', '1'); localStorage.removeItem('skillbridge.probe'); } catch { works = false; }
+    if (!works) document.addEventListener('DOMContentLoaded', () => {
+        const note = document.createElement('p'); note.id = 'storage-warning'; note.className = 'storage-warning'; note.setAttribute('role', 'status');
+        note.textContent = 'This browser is not saving anything here: its storage is blocked or full. You can look around, but your answers and progress will be lost. Allow site data for this page, or use a normal window. ';
+        const bn = document.createElement('span'); bn.lang = 'bn'; bn.textContent = 'এই browser কিছু জমা রাখছে না: storage বন্ধ বা ভরা। ঘুরে দেখতে পারেন, কিন্তু উত্তর ও অগ্রগতি হারিয়ে যাবে। এই পাতার জন্য site data চালু করুন, অথবা সাধারণ window ব্যবহার করুন।'; note.append(bn);
+        document.body.prepend(note);
+    });
+})();
 (() => {
     const key = 'skillbridge.cpp.theme.v1';
     let saved;

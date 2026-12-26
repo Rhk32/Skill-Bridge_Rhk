@@ -36,9 +36,9 @@ const CppTopicLesson = (() => {
     const PRACTICE = {
         en: {
             title: 'Apply what you learned', submission: 'Deliverable: ',
-            passed: 'You passed the knowledge check. Apply the concept in the exercise below, running code or commands yourself in your own practice environment.',
+            passed: 'You passed the knowledge check. Now try the exercise below. Run your code or commands on your own computer, then write your answer in the box.',
             notPassed: 'You completed the check but have not passed yet. Review the explanations and retry. You can also use the exercise below to explore the concept.',
-            source: 'This is an authored exercise matched to this lesson, not an AI-generated exercise. Your saved general AI exercises and solutions remain in AI Practice.',
+            source: 'This exercise was written for this lesson. Your other AI exercises are under AI practice in the menu.',
             aiPractice: 'Generate or revisit AI practice exercises', beforeFollowup: 'After practising and reviewing feedback, ', followup: 'take the follow-up assessment', afterFollowup: '.'
         },
         bn: {
@@ -51,14 +51,14 @@ const CppTopicLesson = (() => {
     };
     // Workspace labels per exercise kind. English falls back to cpp-workspace.js defaults.
     const WORKSPACE_BN = {
-        common: { save: 'আমার উত্তর সংরক্ষণ করুন', saved: 'আপনার উত্তর সংরক্ষণ করা হয়েছে।', saveFailed: 'আপনার উত্তর সংরক্ষণ করা যায়নি।',
+        common: { save: 'আমার উত্তর সংরক্ষণ করুন', saved: 'আপনার উত্তর সংরক্ষণ করা হয়েছে।', saveFailed: 'আপনার উত্তর সংরক্ষণ করা যায়নি।', nothingToSave: 'আগে ঘরে আপনার উত্তর লিখুন, তারপর সংরক্ষণ করুন।',
             submissionHelp: 'এখানে কোড, command ও পরীক্ষার ফলের বিবরণ টেক্সট হিসেবে পেস্ট করুন। ফাইল বা স্ক্রিনশট আপলোড করা যায় না।',
-            privacy: 'AI পর্যালোচনার জন্য আপনার লেখা GroqCloud-এ পাঠানো হয়। পাসওয়ার্ড, API key বা গোপন কোড দেবেন না।',
-            tooLong: 'আপনার উত্তর 6000 অক্ষরের মধ্যে হতে হবে।', correct: 'যা সঠিক মনে হচ্ছে', issues: 'সম্ভাব্য সমস্যা', hint: 'উন্নতির ইঙ্গিত', test: 'প্রস্তাবিত পরীক্ষা',
+            privacy: 'AI পর্যালোচনার জন্য আপনার লেখা AI সেবায় পাঠানো হয় (GroqCloud, বিকল্প হিসেবে Google Gemini)। পাসওয়ার্ড, API key বা গোপন কোড দেবেন না।',
+            tooLong: 'আপনার উত্তর 6000 অক্ষরের মধ্যে হতে হবে।',
             reviewed: 'AI পর্যালোচনা শেষ হয়েছে। এটি কেবল পরামর্শ; কিছুই চালানো হয়নি।', reviewFailed: 'পর্যালোচনা করা যায়নি: ' },
         cpp: { solution: 'আপনার C++ সমাধান', placeholder: 'আপনার C++ সমাধান লিখুন বা পেস্ট করুন...', review: 'AI দিয়ে আমার কোড পর্যালোচনা করুন', empty: 'আগে আপনার C++ সমাধান লিখুন।', reviewing: 'AI আপনার কোড পর্যালোচনা করছে...' },
         git: { solution: 'আপনার Git command ও ব্যাখ্যা', placeholder: 'আপনার Git command ও ব্যাখ্যা এখানে লিখুন...', review: 'AI দিয়ে আমার Git কাজ পর্যালোচনা করুন', empty: 'আগে আপনার Git command ও ব্যাখ্যা লিখুন।', reviewing: 'AI আপনার কাজ পর্যালোচনা করছে...' },
-        self: { solution: 'আপনার উত্তর', placeholder: 'আপনার উত্তর, কোড বা command এখানে লিখুন...', selfCheck: 'AI পর্যালোচনা শুধু C++ ও Git অনুশীলনের জন্য। অনুশীলনের ধাপ ও পাঠের মূল কথার সঙ্গে মিলিয়ে নিজের উত্তর যাচাই করুন।' }
+        self: { solution: 'আপনার উত্তর', placeholder: 'আপনার উত্তর, কোড বা command এখানে লিখুন...', review: 'AI দিয়ে আমার কাজ পর্যালোচনা করুন', empty: 'আগে আপনার উত্তর লিখুন।', reviewing: 'AI আপনার কাজ পর্যালোচনা করছে...', selfCheck: 'এই অনুশীলন আপনার নিজের অভিজ্ঞতা নিয়ে, তাই ধাপ ও পাঠের মূল কথার সঙ্গে মিলিয়ে নিজে যাচাই করুন। সৎ মতামত চাইলে "আমার ভুলটি বুঝিয়ে দিন" চাপুন।' }
     };
     function mount(id, root, storage = localStorage) {
         const lesson = typeof cppLessonContent === 'function' ? cppLessonContent(id) : null;

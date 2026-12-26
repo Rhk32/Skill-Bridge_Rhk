@@ -1,4 +1,4 @@
-// "Ask AI Tutor" on every lesson page (all 24): server-resolved context (no answer keys), shared
+// "Ask AI Tutor" on every lesson page (all 45): server-resolved context (no answer keys), shared
 // answer-leak/guided protections, the interactive cpp_basics tutor untouched, always-visible page panel.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -16,11 +16,11 @@ const req = (lessonId, o = {}) => ({ version: 2, lessonId, activityId: 'lesson-c
     const { createConversationalTutor } = await import('../services/cpp-tutor-chat.mjs');
     const { pageLessonIds } = await import('../services/cpp-tutor-pages.mjs');
     const policy = tutorPolicy({});
-    const mock = reply => { const calls = []; global.fetch = async (url, o) => { calls.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ reply }) } }] }) }; }; return calls; };
+    const mock = reply => { const calls = []; global.fetch = async (url, o) => { calls.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ kind: 'answer', sections: [{ part: 'answer', text: reply }] }) } }] }) }; }; return calls; };
 
-    await test('all 24 lessons resolve in English and Bangla; context never carries questions, options or answer keys', () => {
+    await test('all 45 lessons resolve in English and Bangla; context never carries questions, options or answer keys', () => {
         assert.deepEqual(pageLessonIds().sort(), Object.keys(all).sort());
-        assert.equal(pageLessonIds().length, 24);
+        assert.equal(pageLessonIds().length, 45);
         for (const id of Object.keys(all)) for (const lang of ['en', 'bn']) for (const activityId of ['lesson-content', 'knowledge-check', 'practice']) {
             const r = resolveTutor(req(id, { language: lang, activityId }), policy);
             assert.equal(r.page, true); assert.equal(r.protectedTask, true);
@@ -41,7 +41,7 @@ const req = (lessonId, o = {}) => ({ version: 2, lessonId, activityId: 'lesson-c
         const id = 'cpp_variables', right = topics[id].questions[0].options[topics[id].questions[0].answer];
         let calls = mock('The correct answer is ' + right + '.');
         const tutor = createConversationalTutor({ env: { GROQ_API_KEY: 'mock' } });
-        await assert.rejects(() => tutor.help(req(id)), 'leaking reply must be rejected');
+        const leaked = await tutor.help(req(id)); assert.equal(leaked.source, 'reviewed', 'a leaking reply is replaced by the lesson\'s own text'); assert.ok(!leaked.reply.includes('The correct answer is'));
         calls = mock('Integer division drops the fractional part, so try 9 / 2 with your own values and trace it.');
         const ok = await tutor.help(req(id, { question: 'Why does dividing two ints lose the decimals?' }));
         assert.match(ok.reply, /fractional/); assert.equal(calls.length, 1);
@@ -59,12 +59,12 @@ const req = (lessonId, o = {}) => ({ version: 2, lessonId, activityId: 'lesson-c
         // A core (non-topic) lesson works through the same path with the same protection.
         const dsaRight = core.dsa.questions[0].options[core.dsa.questions[0].answer];
         mock('The correct answer is ' + dsaRight + '.');
-        await assert.rejects(() => tutor.help(req('dsa')), 'core lesson answers are protected too');
+        assert.equal((await tutor.help(req('dsa'))).source, 'reviewed', 'core lesson answers are protected too');
         assert.equal(leaksTutorAnswer('Explain loops', resolveTutor(req('cpp_flow'), policy)), false);
     });
 
     await test('page wiring: an always-visible panel on every lesson, no attempt gate, shared endpoint, bilingual, core tutor files untouched', () => {
-        const js = read('prototype/cpp-topic-tutor.js'), html = read('prototype/cpp-lesson.html');
+        const js = read('prototype/cpp-topic-tutor.js') + read('prototype/tutor-panel.js'), html = read('prototype/cpp-lesson.html');
         assert.match(js, /Ask AI Tutor/); assert.match(js, /AI টিউটরকে জিজ্ঞাসা করুন/); assert.match(js, /activityId: 'lesson-content'/); assert.match(js, /\/api\/cpp\/tutor'/);
         assert.doesNotMatch(js, /NEEDED|hidden = /, 'no attempt gate');
         assert.ok(html.indexOf('cpp-topic-tutor.js') > html.indexOf('cpp-topic-lessons.js') && html.indexOf('cpp-topic-tutor.js') < html.indexOf('cpp-lesson.js"'));

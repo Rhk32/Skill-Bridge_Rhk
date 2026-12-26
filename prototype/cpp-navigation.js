@@ -46,7 +46,7 @@
         document.querySelector('#legacy-followup-section').dataset.view='legacy';
         document.querySelector('#expanded-followup-form').closest('section').dataset.view='followup';
         const achievements=document.createElement('section');achievements.className='panel';achievements.dataset.view='progress';
-        achievements.innerHTML='<p class="eyebrow">YOUR LEARNING RECORD</p><h1>Progress, one step at a time.</h1><p id="achievement-summary"></p><a class="button button-primary" href="cpp-roadmap.html">Explore My Personalized Learning Roadmap</a><h2>Assessment comparisons</h2><p><a href="#followup">Take expanded follow-up</a> · <a href="#legacy">View legacy comparison</a></p>';
+        achievements.innerHTML='<p class="eyebrow">YOUR LEARNING RECORD</p><h1>Progress, one step at a time.</h1><p id="achievement-summary"></p><a class="button button-primary" href="cpp-roadmap.html">Open my roadmap</a><h2>Before and after</h2><p>To measure change, take the fixed check once, study, then take the follow-up check.</p><p><a href="#followup">Take the follow-up check</a> <a href="#legacy">See older results</a></p>';
         const result=document.querySelector('#expanded-comparison');achievements.appendChild(result);
         const baselineResults=document.querySelector('#cpp-assessment-result');
         const followupResults=document.querySelector('#expanded-followup-result');
@@ -95,7 +95,7 @@
             });
             if(raw==='fixed-diagnostic'){const fixed=document.querySelector('#fixed-diagnostic');if(fixed){fixed.open=true;setTimeout(()=>fixed.scrollIntoView({block:'start'}),0);}}
             const p=document.querySelector('#achievement-summary');
-            try{const records=readCppLearning();const passed=Object.values(records).filter(r=>r.studiedAt&&r.check?.passed).length;p.textContent=`${passed}/4 available introductory lessons completed. AI feedback is advisory; projects are not yet implemented.`;}
+            try{const records=readCppLearning();const passed=Object.values(records).filter(r=>r.studiedAt&&r.check?.passed).length;const total=Object.keys(CPP_LESSONS).length+(typeof CPP_TOPIC_LESSONS!=='undefined'?Object.keys(CPP_TOPIC_LESSONS).length:0);p.textContent=`You have completed ${passed} of ${total} lessons.`;}
             catch{p.textContent='Saved lesson progress could not be read. Existing records were kept.';}
             document.title=({assessment:'Initial assessment',practice:'AI practice',followup:'Follow-up assessment',legacy:'Legacy assessment history',progress:'Learning progress'}[view])+' — SkillBridge';
         }
