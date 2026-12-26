@@ -1,0 +1,220 @@
+/* The bridge on the first page: slide a light along it. The road joins in front of the light, the lamps stay on behind it,
+   and each of the five learning steps is a stop with a small live picture of what happens there.
+   The bridge is our own 3D scene, rendered to pictures (docs/ui-design.md). This file picks the picture for the place of the
+   light and adds what reacts to the learner: light under the pointer, rings on the water and a slight look around.
+   It reads saved progress through SkillBridgeGuide and never changes it. */
+const SkillBridgeScene = (() => {
+    if (typeof document === 'undefined') return null;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)'), saver = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType || '');
+    const UP = { imageOrientation: 'flipY', colorSpaceConversion: 'none' };   // WebGL counts rows from the bottom.
+    const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), STOP = [0, 1, 2, 3, 4].map(k => .03 + k * .235);
+    const bangla = () => document.documentElement.lang === 'bn', t = (en, bn) => bangla() ? bn : en, num = n => bangla() ? String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
+    const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
+
+    /* ---- the pictures: one file with a small index, read while it downloads, coarse steps first ---- */
+    async function readPack(url, got, signal) {
+        const answer = await fetch(url, { signal }); if (!answer.ok || !answer.body) throw new Error('No pictures');
+        const reader = answer.body.getReader(); let data = new Uint8Array(0), index = null, next = 0;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (value) { const more = new Uint8Array(data.length + value.length); more.set(data); more.set(value, data.length); data = more; }
+            if (!index && data.length > 4) { const n = new DataView(data.buffer).getUint32(0, true); if (data.length >= 4 + n) { index = JSON.parse(new TextDecoder().decode(data.subarray(4, 4 + n))); data = data.slice(4 + n); got(index); } }
+            while (index && next < index.files.length && data.length >= index.files[next].size) { const f = index.files[next++]; got(index, f, new Blob([data.slice(0, f.size)], { type: 'image/webp' })); data = data.slice(f.size); }
+            if (done) return;
+        }
+    }
+
+    const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+    const FRAG = `precision highp float;varying vec2 v;uniform sampler2D a,b,nd,al;uniform float k,time,lit,ready;uniform vec4 fit;uniform vec2 look,range,px;uniform vec3 cam,lp;uniform mat3 rot;uniform vec2 fov;uniform vec4 ring[5];
+    float far(vec2 q){return range.x*pow(range.y/range.x,texture2D(nd,q).b);}
+    vec3 place(vec2 q,float d){return cam+rot*vec3((q-.5)*fov,-1.)*d;}
+    void main(){
+      vec2 q=fit.xy+v*fit.zw;float glow=0.;
+      if(ready>.5){
+        float d=far(q);q+=look*(clamp(150./d,0.,1.6)-.5);q=clamp(q,.001,.999);d=far(q);vec3 P=place(q,d);
+        float wet=smoothstep(1.2,.3,P.z)*step(d,range.y*.93);
+        if(wet>0.){
+          float w=0.;for(int i=0;i<5;i++){float age=ring[i].z;if(age<0.||age>5.)continue;float r=length(P.xy-ring[i].xy),R=age*17.;w+=sin((r-R)*.75)*exp(-pow((r-R)/9.,2.))*exp(-age*.8)*ring[i].w;}
+          float swell=sin(P.x*.21+time*1.1)*sin(P.y*.13-time*.8)*.35;
+          q.y+=wet*(w*.011+swell*.0011)*clamp(90./d,.15,1.4);q.x+=wet*w*.003;glow=wet*max(w,0.)*.10;
+        }
+      }
+      vec3 c=mix(texture2D(a,q).rgb,texture2D(b,q).rgb,k);
+      if(ready>.5&&lit>.004){
+        float d=far(q);vec3 P=place(q,d),g=texture2D(nd,q).rgb;vec2 n2=g.rg*2.-1.;vec3 N=rot*vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));
+        vec3 L=lp-P;float D=dot(L,L);vec3 A=texture2D(al,q).rgb;L*=inversesqrt(D+.01);
+        vec3 H=normalize(L+normalize(cam-P));float e=max(dot(N,L),0.)*.9+.08,s=pow(max(dot(N,H),0.),36.);
+        vec3 on=(A*e*1.5+s*.22)*vec3(1.,.70,.40)*lit*(620./(D+300.))*step(d,range.y*.93);c=c+on*(1.-c*.7);
+      }
+      c+=glow*vec3(.55,.65,.8);gl_FragColor=vec4(c,1.);}`;
+
+    function stage(canvas, poster) {
+        const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
+        const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; }, prog = gl.createProgram();
+        gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+        gl.useProgram(prog); const at = name => gl.getUniformLocation(prog, name);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog); gl.useProgram(prog); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        const U = Object.fromEntries('a b nd al k time lit ready fit look range cam lp rot fov'.split(' ').map(n => [n, at(n)])); U.ring = at('ring[0]');
+        const tex = image => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v); return x; };
+        ['a', 'b', 'nd', 'al'].forEach((n, i) => gl.uniform1i(U[n], i));
+        return { gl, U, tex, bind: (unit, texture) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); }, poster };
+    }
+
+    /* ---- small live pictures, one for each step. They use names and lessons that are already on the platform. ---- */
+    const example = head => el('span', 'live-tag', head, t('Example', 'উদাহরণ'));
+    const PANELS = [
+        { // choose a career: the list moves by itself and stops at one
+            art: 'blocks', href: 'journey.html#explore', action: ['See careers', 'ক্যারিয়ার দেখুন'], time: 6200, build(box, head, run) {
+                const pick = ['software-engineer', 'data-science', 'cybersecurity', 'ui-ux', 'ai-ml', 'networking'].map(id => SECTORS.find(s => s.id === id)).filter(Boolean), list = el('div', 'live-list', box);
+                const rows = pick.map(s => { const r = el('div', 'live-row', list), i = el('img', '', r); i.src = SkillArt.url(s.id); i.alt = ''; i.width = i.height = 44; el('b', '', r, s.name[bangla() ? 1 : 0]); el('span', '', r, s.page ? t('45 lessons', '৪৫টি পাঠ') : t(`${s.labs} labs`, `${num(s.labs)}টি ল্যাব`)); r.dataset.g = SkillArt.groupOf(s.id); return r; });
+                rows.forEach((r, i) => run(500 + i * 620, () => { rows.forEach(x => x.classList.toggle('is-on', x === r)); list.style.setProperty('--row', Math.max(0, Math.min(rows.length - 4, i - 1))); }));
+                run(500 + 6 * 620, () => { rows.forEach((x, i) => x.classList.toggle('is-on', i === 4)); list.style.setProperty('--row', 2); rows[4]?.classList.add('is-chosen'); });
+            } },
+        { // check your skills: bars fill one after another
+            art: 'target', href: 'cpp.html#assessment', action: ['Start the skills check', 'দক্ষতা যাচাই শুরু করুন'], time: 6000, build(box, head, run) {
+                example(head);
+                [['C++', .8], [t('Data structures', 'ডেটা স্ট্রাকচার'), .55], [t('Debugging', 'ডিবাগিং'), .25], ['Git', .7]].forEach(([name, level], i) => {
+                    const r = el('div', 'live-skill', box); el('b', '', r, name); const n = el('span', '', r, ''), bar = el('i', '', r); bar.style.setProperty('--to', level);
+                    run(350 + i * 850, () => { r.classList.add('is-on'); if (level < .4) r.classList.add('is-low'); count(n, level * 100, 800, x => num(x) + '%'); });
+                });
+            } },
+        { // learn: a lesson example writes itself
+            art: 'software-engineer', href: 'cpp-roadmap.html', action: ['Open my roadmap', 'আমার roadmap খুলুন'], time: 7200, build(box, head, run) {
+                const block = CPP_TOPIC_LESSONS.cpp_flow.blocks[1], code = block.code.split('\n\n')[0].replace(/ *\/\/.*/g, ''), pre = el('pre', 'live-code', box), c = el('code', '', pre);
+                [...code].forEach((ch, i) => run(300 + i * 42, () => { c.textContent = code.slice(0, i + 1); }));
+                const row = el('div', 'live-trace', box); [1, 3, 6, 10].forEach((n, i) => { const s = el('span', '', row, 'sum ' + num(n)); run(300 + code.length * 42 + 250 + i * 330, () => s.classList.add('is-on')); });
+            } },
+        { // practise: a try, an answer, another try
+            art: 'embedded', href: 'sectors.html', action: ['See all 25 sectors with labs', 'ল্যাবসহ সব ২৫টি সেক্টর দেখুন'], time: 6600, build(box, head, run) {
+                const task = Object.values(CPP_CODE_CHALLENGES)[0], words = task[bangla() ? 'bn' : 'en']; el('p', 'live-title', box, words.title);
+                const blocks = el('div', 'live-blocks', box), parts = task.blocks.map(b => el('code', '', blocks, b.code)), say = el('p', 'live-say', box, words.incorrect);
+                parts.forEach((p, i) => run(500 + i * 500, () => parts.forEach(x => x.classList.toggle('is-on', x === p))));
+                run(2100, () => parts.forEach((x, i) => x.classList.toggle('is-on', i === 1))); run(2700, () => parts[1].classList.add('is-wrong')); run(3000, () => say.classList.add('is-on'));
+                run(4600, () => { say.classList.remove('is-on'); parts[1].classList.remove('is-wrong', 'is-on'); parts[2].classList.add('is-on'); });
+            } },
+        { // see your progress: a line that grows
+            art: 'data-science', href: 'journey.html#impact', action: ['See my progress', 'আমার অগ্রগতি দেখুন'], time: 6200, build(box, head, run) {
+                example(head); const total = Object.keys(CPP_LESSONS).length + Object.keys(CPP_TOPIC_LESSONS).length, big = el('p', 'live-number', box), n = el('b', '', big, num(0)); el('span', '', big, t(`of ${total} lessons`, `/ ${num(total)}টি পাঠ`));
+                const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 300 96'); svg.classList.add('live-graph'); box.append(svg);
+                for (const [cls, d] of [['area', 'M0 90C50 86 70 78 100 66S160 52 190 40 250 26 292 10V96H0Z'], ['line', 'M0 90C50 86 70 78 100 66S160 52 190 40 250 26 292 10']]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); p.setAttribute('pathLength', 1); svg.append(p); }
+                run(300, () => { svg.classList.add('is-on'); count(n, 18, 2400, num); });
+            } }
+    ];
+    function count(node, to, time, say) {
+        if (calm.matches) { node.textContent = say(Math.round(to)); return; } const from = performance.now();
+        const go = now => { const x = clamp((now - from) / time), y = 1 - Math.pow(1 - x, 3); node.textContent = say(Math.round(to * y)); if (x < 1 && node.isConnected) requestAnimationFrame(go); }; requestAnimationFrame(go);
+    }
+
+    function mount(host, title, lead) {
+        const life = new AbortController(), on = (node, type, fn, more) => node.addEventListener(type, fn, { signal: life.signal, ...more });
+        const box = el('section', 'bridge'), view = el('div', 'bridge-view', box), poster = el('img', 'bridge-poster', view), canvas = el('canvas', 'bridge-canvas', view), words = el('div', 'bridge-words', box);
+        poster.alt = ''; poster.fetchPriority = 'high'; canvas.setAttribute('aria-hidden', 'true'); title.before(box); words.append(title, lead);
+        const pins = el('div', 'bridge-pins', view), panel = el('div', 'bridge-live', box); box.setAttribute('aria-label', t('Your path', 'আপনার পথ')); pins.setAttribute('aria-hidden', 'true');
+        const hint = el('span', 'bridge-hint', pins, t('Slide the light', 'আলোটা সরান')), pin = STOP.map((_, i) => { const b = el('span', 'bridge-pin', pins); el('b', '', b, num(i + 1)); return b; });
+        const slider = el('input', 'bridge-slider', view); Object.assign(slider, { type: 'range', min: 0, max: 4, step: 1 }); slider.setAttribute('aria-label', t('Move the light along the bridge', 'সেতু ধরে আলো সরান'));
+
+        const facts = (() => { try { return SkillBridgeGuide.next(SkillBridgeGuide.facts(localStorage)); } catch { return null; } })(), steps = SkillBridgeGuide.steps, mine = Math.max(0, steps.findIndex(s => s[0] === facts?.step));
+        let tall = null, index = null, S = null, pics = [], ready = null, s = STOP[0], goal = s, step = -1, raf = 0, last = 0, visible = true, drag = null, loader = null;
+        let lit = 0, litGoal = 0, spot = null, look = [0, 0], lookGoal = [0, 0], rings = [], ring = 0, clock = 0, awake = 0, playing = !calm.matches, touring = false, jobs = [], tour = 0, rounds = 0;
+        const cache = new Map(), size = { w: 1, h: 1 };
+
+        /* where a point of the picture is on the page, and back */
+        const fit = () => { const r = index ? index.ratio : tall ? .8 : 16 / 9, q = size.w / size.h, w = q > r ? 1 : q / r, h = q > r ? r / q : 1, fx = tall ? .5 : .46, fy = tall ? .55 : .42; return [(1 - w) * fx, (1 - h) * fy, w, h]; };
+        const toPage = ([x, y]) => { const f = fit(); return [(x - f[0]) / f[2] * size.w, (1 - (y - f[1]) / f[3]) * size.h]; };
+        const toPicture = (x, y) => { const f = fit(); return [f[0] + x / size.w * f[2], f[1] + (1 - y / size.h) * f[3]]; };
+        const along = value => { const p = index.path, n = p.length - 1; for (let i = 0; i < n; i++) if (value <= p[i + 1][0]) { const k = clamp((value - p[i][0]) / (p[i + 1][0] - p[i][0])); return [p[i][1] + (p[i + 1][1] - p[i][1]) * k, p[i][2] + (p[i + 1][2] - p[i][2]) * k]; } return [p[n][1], p[n][2]]; };
+        const nearest = (x, y) => { let best = 0, far = 1e9; for (let i = 0; i <= 200; i++) { const [a, b] = toPage(along(i / 200)), d = (a - x) ** 2 + ((b - y) * .35) ** 2; if (d < far) { far = d; best = i / 200; } } return [best, Math.sqrt(far)]; };
+
+        function place() {
+            size.w = view.clientWidth || 1; size.h = view.clientHeight || 1; if (!index) return;
+            index.stops.forEach((q, i) => { const [x, y] = toPage(q); pin[i].style.transform = `translate(${x}px,${y}px)`; });
+            const ratio = Math.min(devicePixelRatio || 1, 1.75), scale = Math.min(1, 1700 / (size.w * ratio)); canvas.width = Math.round(size.w * ratio * scale); canvas.height = Math.round(size.h * ratio * scale); wake();
+        }
+        async function picture(i) { // decoded pictures are few and large, so only the last ones are kept
+            const p = pics[i]; if (cache.has(i)) { const x = cache.get(i); cache.delete(i); cache.set(i, x); return x; }
+            if (p.busy) return null; p.busy = true;
+            try { const image = await createImageBitmap(p.blob, UP); if (!S || !pics.includes(p)) return null; const x = S.tex(image); image.close?.(); cache.set(i, x); while (cache.size > 14) { const [old, gone] = cache.entries().next().value; cache.delete(old); S.gl.deleteTexture(gone); } wake(); return x; } catch { return null; } finally { p.busy = false; }
+        }
+        function draw() {
+            if (!S || !index) return; const { gl, U, bind } = S, have = pics.map((p, i) => p && p.blob ? [i, p.s] : null).filter(Boolean); if (!have.length) return;
+            let a = have[0], b = have.at(-1); for (const h of have) { if (h[1] <= s && h[1] >= a[1]) a = h; if (h[1] >= s && h[1] <= b[1]) b = h; } if (a[1] > s) a = b; if (b[1] < s) b = a;
+            for (const [i] of [a, b]) if (!cache.has(i)) picture(i); const ta = cache.get(a[0]) || cache.get(b[0]) || [...cache.values()].at(-1), tb = cache.get(b[0]) || ta; if (!ta) return;
+            const k = b[1] > a[1] ? (s - a[1]) / (b[1] - a[1]) : 0; gl.viewport(0, 0, canvas.width, canvas.height); bind(0, ta); bind(1, tb); if (ready) { bind(2, ready.nd); bind(3, ready.al); }
+            gl.uniform1f(U.k, k); gl.uniform1f(U.time, clock); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ready, ready ? 1 : 0); gl.uniform4fv(U.fit, fit()); gl.uniform2f(U.look, look[0], look[1]);
+            if (ready) { const m = index.cam; gl.uniform3fv(U.cam, m.at); gl.uniformMatrix3fv(U.rot, false, m.turn); gl.uniform2fv(U.fov, m.fov); gl.uniform2fv(U.range, m.range); gl.uniform3fv(U.lp, spot || [0, 0, 0]); const r = new Float32Array(20); for (let i = 0; i < 5; i++) r.set(rings[i] ? [rings[i][0], rings[i][1], clock - rings[i][2], rings[i][3]] : [0, 0, -1, 0], i * 4); gl.uniform4fv(U.ring, r); }
+            gl.drawArrays(gl.TRIANGLES, 0, 3); if (!canvas.dataset.ready) canvas.dataset.ready = '';
+        }
+        function wake() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+        function frame(now) {
+            raf = 0; if (!box.isConnected) return end(); const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+            const ease = r => calm.matches ? 1 : 1 - Math.exp(-dt * r), gap = goal - s, most = drag ? 9 : .34;
+            s += calm.matches ? gap : clamp(gap * ease(drag ? 14 : 3.4), -most * dt, most * dt); lit += (litGoal - lit) * ease(7); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
+            if (index) { const [x, y] = toPage(along(s)); view.style.setProperty('--x', x + 'px'); view.style.setProperty('--y', y + 'px'); box.style.setProperty('--s', clamp((s - STOP[0]) / (STOP[4] - STOP[0]))); pin.forEach((p, i) => { p.classList.toggle('is-lit', s >= STOP[i] - .02); }); }
+            draw(); const water = !calm.matches && (now < awake || touring);
+            if (Math.abs(goal - s) > .0006 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5) || water) raf = requestAnimationFrame(frame);
+        }
+
+        /* ---- the step the light stands at ---- */
+        const later = (ms, fn) => { if (calm.matches) fn(); else jobs.push(setTimeout(fn, ms)); };
+        function open(k, instant) {
+            slider.value = k; slider.setAttribute('aria-valuetext', `${num(k + 1)}. ${steps[k][bangla() ? 2 : 1]}`); for (const li of box.querySelectorAll('.next-step-list li')) li.classList.toggle('is-here', [...li.parentNode.children].indexOf(li) === k); pin.forEach((p, i) => p.classList.toggle('is-here', i === k));
+            if (k === step) return; step = k; jobs.forEach(clearTimeout); jobs = []; const show = PANELS[k]; panel.replaceChildren(); panel.dataset.step = k; const card = el('div', 'live-card' + (instant ? '' : ' is-new'), panel), head = el('div', 'live-head', card);
+            el('span', 'live-dot', head, num(k + 1)); el('h2', '', head, steps[k][bangla() ? 2 : 1]); const area = el('div', 'live-area', card); area.setAttribute('aria-hidden', 'true');
+            try { show.build(area, head, later); } catch { area.remove(); }
+            const own = k === mine && facts, foot = el('div', 'live-foot', card); if (own) el('p', '', foot, facts.text[bangla() ? 1 : 0]); else { const i = el('img', '', foot); i.alt = ''; i.src = SkillArt.url(show.art); } const a = el('a', 'button button-primary', foot, (own ? facts.action : show.action)[bangla() ? 1 : 0]); a.href = own ? facts.href : show.href;
+            const track = el('span', 'live-time', card); track.style.setProperty('--time', show.time + 'ms'); track.setAttribute('aria-hidden', 'true'); if (touring) card.classList.add('is-touring');
+        }
+        const go = k => { goal = STOP[k]; open(k); awake = performance.now() + 5000; wake(); };
+        function next() { clearTimeout(tour); if (!playing || !touring) return; tour = setTimeout(() => { if (!visible || document.hidden) return next(); const k = (step + 1) % 5; go(k); if (k === mine && ++rounds >= 3) return pause(); next(); }, PANELS[step].time); }
+        function play() { playing = touring = true; rounds = 0; panel.querySelector('.live-card')?.classList.add('is-touring'); label(); next(); wake(); }
+        function pause() { playing = touring = false; clearTimeout(tour); panel.querySelector('.live-card')?.classList.remove('is-touring'); label(); }
+        const button = el('button', 'bridge-play', box); button.type = 'button'; on(button, 'click', () => playing ? pause() : play());
+        function label() { button.dataset.on = playing; button.setAttribute('aria-label', playing ? t('Pause the tour', 'ঘোরা থামান') : t('Play the tour', 'ঘুরে দেখান')); }
+
+        /* ---- touch, mouse and keys ---- */
+        const where = e => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        function ground(x, y) { // the point of the scene under the pointer
+            if (!ready) return null; const [u, v] = toPicture(x, y), d = ready.depth, i = Math.round(clamp(u) * (d.w - 1)), j = Math.round(clamp(v) * (d.h - 1)), m = index.cam, far = m.range[0] * Math.pow(m.range[1] / m.range[0], d.data[(j * d.w + i) * 4 + 2] / 255);
+            const q = [(u - .5) * m.fov[0], (v - .5) * m.fov[1], -1], T = m.turn, dir = [0, 1, 2].map(r => T[r] * q[0] + T[3 + r] * q[1] + T[6 + r] * q[2]); return { p: m.at.map((c, r) => c + dir[r] * far), dir, far, sky: far > m.range[1] * .9 };
+        }
+        function shine(x, y) { const g = ground(x, y); if (!g || g.sky) { litGoal = 0; return g; } const back = Math.min(16, g.far * .12); spot = g.p.map((c, i) => c - g.dir[i] * back + (i === 2 ? 4 : 0)); litGoal = 1; return g; }
+        function drop(g, power) { if (!g || g.sky || g.p[2] > 1.2 || calm.matches) return; rings[ring++ % 5] = [g.p[0], g.p[1], clock, power]; }
+        let lastDrop = [0, 0];
+        on(view, 'pointermove', e => {
+            const [x, y] = where(e); if (e.pointerType !== 'touch') lookGoal = calm.matches ? [0, 0] : [(x / size.w - .5) * -.012, (y / size.h - .5) * .006];
+            if (drag) { const [k] = nearest(x + drag.dx, y + drag.dy); goal = clamp(k); drag.moved = drag.moved || Math.hypot(x - drag.x, y - drag.y) > 5; const n = STOP.reduce((a, q, i) => Math.abs(q - goal) < Math.abs(STOP[a] - goal) ? i : a, 0); open(n); }
+            else if (e.pointerType !== 'touch') { const g = shine(x, y); if (Math.hypot(x - lastDrop[0], y - lastDrop[1]) > 70) { lastDrop = [x, y]; drop(g, .35); } }
+            awake = performance.now() + 4000; wake();
+        });
+        on(view, 'pointerleave', () => { litGoal = 0; lookGoal = [0, 0]; wake(); });
+        on(view, 'pointerdown', e => {
+            if (e.button || !index) return; const [x, y] = where(e), [k, far] = nearest(x, y), light = toPage(along(s)), hold = Math.hypot(light[0] - x, light[1] - y) < 64; pause(); drop(shine(x, y), 1); awake = performance.now() + 5000;
+            if (hold || far < 90) { drag = { x, y, dx: hold ? light[0] - x : 0, dy: hold ? light[1] - y : 0 }; if (!hold) goal = k; try { view.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } box.classList.add('is-dragging', 'is-used'); } wake();
+        });
+        const release = e => { if (e.pointerType === 'touch') litGoal = 0; if (!drag) return wake(); drag = null; box.classList.remove('is-dragging'); go(STOP.reduce((a, q, i) => Math.abs(q - goal) < Math.abs(STOP[a] - goal) ? i : a, 0)); };
+        on(view, 'pointerup', release); on(view, 'pointercancel', release);
+        on(slider, 'input', () => { pause(); box.classList.add('is-used'); go(+slider.value); });
+        on(box, 'click', e => { const li = e.target.closest('.next-step-list li'); if (!li) return; pause(); go([...li.parentNode.children].indexOf(li)); });
+        // Reading or using the panel holds the tour.
+        on(panel, 'pointerenter', () => clearTimeout(tour)); on(panel, 'pointerleave', next); on(panel, 'focusin', () => { if (playing) pause(); });
+
+        /* ---- pictures for this width ---- */
+        function load() {
+            const want = view.clientWidth < view.clientHeight * 1.15; if (tall === want) return place(); tall = want; loader?.abort(); loader = new AbortController(); index = null; ready = null; pics = []; cache.clear(); delete canvas.dataset.ready; box.classList.toggle('is-tall', tall);
+            const name = 'art/bridge-' + (tall ? 'tall' : 'wide'); poster.src = name + '.webp'; if (!S) S = stage(canvas); if (!S) { box.classList.add('is-still'); }
+            const mark = loader.signal, extra = {};
+            poster.decode().catch(() => {}).then(() => readPack(name + '.bin', (i, f, blob) => {
+                if (mark.aborted) return; if (!index) { index = i; box.classList.add('has-path'); place(); start(); } if (!f || !S) { if (f && !S) loader.abort(); return; }
+                if (f.kind) { extra[f.kind] = createImageBitmap(blob, UP); if (extra.nd && extra.al) Promise.all([extra.nd, extra.al]).then(([nd, al]) => { if (mark.aborted) return; const c = el('canvas'); c.width = nd.width; c.height = nd.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(nd, 0, 0); ready = { nd: S.tex(nd), al: S.tex(al), depth: { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data } }; wake(); }, () => {}); return; }
+                pics[f.frame] = { s: f.s, blob }; if (saver && pics.filter(Boolean).length > 9) loader.abort(); wake();
+            }, mark)).catch(() => {});
+        }
+        let started = false;
+        function start() { if (started) return; started = true; if (calm.matches) { goal = s = STOP[mine]; open(mine, true); label(); wake(); return; } later(500, () => { go(mine); if (playing) { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); next(); } }); }
+        const sized = new ResizeObserver(load), seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
+        function end() { life.abort(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+        on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });
+        label(); open(mine, true); sized.observe(view); seen.observe(box); return { box, end, open: () => open(step) };
+    }
+    return { mount };
+})();

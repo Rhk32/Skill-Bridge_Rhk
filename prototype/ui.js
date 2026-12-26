@@ -1,14 +1,15 @@
-/* The look and feel layer: 3D pictures, hover light and tilt, page-change loader, small celebration.
+/* The look and feel layer: pictures, hover light and tilt, numbers that count up, page-change loader, small celebration.
    It only adds decoration around what the pages already show. It reads no answers, saves nothing and changes no text,
-   so every page works the same without it. Colours and motion rules are in ui.css, the 3D engine is scene3d.js. */
+   so every page works the same without it. Colours and motion rules are in ui.css, the pictures are in art.js, the bridge in bridge.js. */
 (() => {
     const html = document.documentElement, body = document.body, page = location.pathname.split('/').pop() || 'journey.html';
     const calm = matchMedia('(prefers-reduced-motion: reduce)'), mouse = matchMedia('(hover: hover) and (pointer: fine)');
     const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
+    const main = document.querySelector('main');
     const hash = () => decodeURIComponent(location.hash.slice(1));
     const scene = name => { const c = el('canvas', 'ui-scene'); c.dataset.scene = name; c.setAttribute('aria-hidden', 'true'); return c; };
-    const has = id => typeof Scene3D !== 'undefined' && Scene3D && Scene3D.has(id);
-    const groupOf = id => has(id) ? Scene3D.groupOf(id) : 'software';
+    const has = id => typeof SkillArt !== 'undefined' && SkillArt && SkillArt.has(id);
+    const groupOf = id => has(id) ? SkillArt.groupOf(id) : 'software';
 
     /* ---- which picture belongs where ---- */
     const VIEW = { home: 'bridge', explore: 'blocks', industry: 'product', gaps: 'target', plan: 'steps', impact: 'data-science', guide: 'llm-engineering', academic: 'fullstack', discover: 'blocks', compare: 'qa' };
@@ -29,10 +30,19 @@
     }
 
     /* ---- add the pictures. Runs again after a page redraws itself; it never adds one twice. ---- */
-    const put = (host, canvas, options) => { host.prepend(canvas); if (typeof Scene3D !== 'undefined' && Scene3D) Scene3D.add(canvas, options); };
+    const put = (host, canvas, options) => { host.prepend(canvas); if (typeof SkillArt !== 'undefined' && SkillArt) SkillArt.add(canvas, options); };
     let current = '';
+    // The first page: the bridge takes in the title, the lead and the next-step bar. Other pages get the bar back.
+    let bridge = null;
+    function bridgeHero(now) {
+        const root = document.querySelector('#journey-content'), title = root?.querySelector('h1'), lead = root?.querySelector('.home-lead'), bar = document.querySelector('.next-step-bar') || bridge?.bar;
+        if (now.view !== 'home') { if (bridge) { bridge.end(); if (bridge.bar && main) main.before(bridge.bar); bridge = null; } return; }
+        if (bridge && !bridge.box.isConnected) { bridge.end(); if (bridge.bar && main) main.before(bridge.bar); bridge = null; }
+        if (!bridge && title && lead && typeof SkillBridgeScene !== 'undefined' && SkillBridgeScene) bridge = SkillBridgeScene.mount(root, title, lead);
+        if (bridge && bar && bar.parentNode !== bridge.box) { bridge.bar = bar; bridge.box.append(bar); bridge.open(); }
+    }
     function heroArt(now) {
-        if (!now.art) return;
+        bridgeHero(now); if (!now.art || now.art === 'bridge') { document.querySelector('.ui-hero-art')?.remove(); return; }
         const root = document.querySelector('#journey-content,#tree-content');
         const host = now.view === 'assessment' ? document.querySelector('.intro-copy') : now.view === 'practice' || now.view === 'progress' ? [...document.querySelectorAll('main .panel')].find(p => p.offsetParent !== null && p.querySelector('h1,h2')) :
             document.querySelector('main .syllabus-hero') || (now.view === 'lab' ? document.querySelector('#lab-content') : now.view === 'roadmap' ? document.querySelector('.career-intro') : now.view === 'stage' || now.view === 'subject' ? document.querySelector('.level-intro') : root);
@@ -40,9 +50,8 @@
         if (old && (old.parentNode !== host && old.parentNode?.parentNode !== host || old.dataset.scene !== now.art)) old.remove(); else if (old) return;
         if (!host || !host.querySelector('h1,h2')) return;
         const canvas = scene(now.art); canvas.classList.add('ui-hero-art');
-        const options = { hero: true, args: now.args, build: now.art === 'bridge' };
-        if (now.art === 'bridge') { const lead = host.querySelector('.home-lead'); if (!lead) return; lead.after(canvas); if (typeof Scene3D !== 'undefined' && Scene3D) Scene3D.add(canvas, options); }
-        else put(host, canvas, options);
+        const options = { hero: true };
+        put(host, canvas, options);
     }
     function cardArt(card, name, options = {}) {
         if (card.querySelector(':scope > .ui-scene') || !has(name)) return;
@@ -57,10 +66,21 @@
         document.querySelectorAll('.home-choices > .journey-card').forEach((c, i) => cardArt(c, ['blocks', 'steps', 'target'][i] || 'blocks', { group: ['software', 'data', 'security'][i], args: i === 1 ? [4, 2] : undefined }));
         for (const c of document.querySelectorAll('.phase-card,.subject-card')) { const q = new URLSearchParams((c.querySelector('a.button')?.getAttribute('href') || '#').split('#')[1]); cardArt(c, q.has('stage') ? stageScene(q.get('stage')) : SUBJECT[q.get('subject')] || 'software-engineer'); }
         for (const c of document.querySelectorAll('.optional-path-card')) cardArt(c, stageScene((c.getAttribute('href') || '').split('stage=')[1] || ''));
+        document.querySelectorAll('.syllabus-stats').forEach(liven);
         const win = document.querySelector('.lab-finish'); if (win && !win.dataset.cheered) { win.dataset.cheered = ''; if (touched) cheer(win); }
     }
+    // Numbers count up once when they come into view, then a light walks from one to the next, twice.
+    const alive = new WeakSet();
+    function liven(list) {
+        if (alive.has(list) || calm.matches || !('IntersectionObserver' in window)) return; alive.add(list);
+        const cells = [...list.children], numbers = cells.map(c => c.querySelector('dd')).filter(Boolean); if (cells.length < 2) return;
+        new IntersectionObserver((entries, me) => {
+            if (!entries[0].isIntersecting) return; me.disconnect(); const from = performance.now(), last = numbers.map(n => n.textContent), bn = /[০-৯]/, plain = s => +s.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)), goal = last.map(s => /^[\d০-৯]{1,4}$/.test(s.trim()) ? plain(s.trim()) : 0);
+            const tick = now => { const x = Math.min(1, (now - from) / 900), y = 1 - Math.pow(1 - x, 3); numbers.forEach((n, i) => { if (!goal[i]) return; const v = String(Math.round(goal[i] * y)); n.textContent = x === 1 ? last[i] : bn.test(last[i]) ? v.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : v; }); if (x < 1 && list.isConnected) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+            let k = 0; const walk = () => { cells.forEach((c, i) => c.classList.toggle('is-lit', i === k % cells.length)); if (k++ < cells.length * 2 && list.isConnected) setTimeout(walk, 2000); else cells.forEach(c => c.classList.remove('is-lit')); }; list.classList.add('is-alive'); setTimeout(walk, 900);
+        }, { threshold: .4 }).observe(list);
+    }
     let queued = 0; const soon = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; decorate(); }); };
-    const main = document.querySelector('main');
     if (main) new MutationObserver(soon).observe(main, { childList: true, subtree: true });
     // A new view inside the same page slides in, like a page change.
     addEventListener('hashchange', () => { if (view().view === 'lesson') return soon(); body.classList.remove('ui-enter'); requestAnimationFrame(() => { decorate(); body.classList.add('ui-enter'); }); });
@@ -81,15 +101,15 @@
         const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
         card.style.setProperty('--mx', x * r.width + 'px'); card.style.setProperty('--my', y * r.height + 'px');
         if (card.matches(TILT) && !calm.matches) { card.style.setProperty('--ry', (x - .5) * 7 + 'deg'); card.style.setProperty('--rx', (.5 - y) * 7 + 'deg'); }
-        const art = card.querySelector(':scope > .ui-card-art'); if (art) Scene3D.over(art, true, x * 2 - 1, y * 2 - 1);
+        const art = card.querySelector(':scope > .ui-card-art'); if (art) SkillArt.over(art, true, x * 2 - 1, y * 2 - 1);
     }
-    function rest(c) { for (const v of ['--rx', '--ry']) c.style.removeProperty(v); const art = c.querySelector(':scope > .ui-card-art'); if (art) Scene3D.over(art, false); }
+    function rest(c) { for (const v of ['--rx', '--ry']) c.style.removeProperty(v); const art = c.querySelector(':scope > .ui-card-art'); if (art) SkillArt.over(art, false); }
     if (mouse.matches) {
         addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; at = e; if (!wait) wait = requestAnimationFrame(follow); }, { passive: true });
         html.addEventListener('pointerleave', () => { if (card) rest(card); card = null; dots?.classList.remove('is-on'); });
     }
     // Keyboard users see the same life in the cards.
-    addEventListener('focusin', e => { const c = e.target.closest?.(LIT), art = c?.querySelector(':scope > .ui-card-art'); if (art) Scene3D.over(art, true); });
+    addEventListener('focusin', e => { const c = e.target.closest?.(LIT), art = c?.querySelector(':scope > .ui-card-art'); if (art) SkillArt.over(art, true); });
     addEventListener('focusout', e => { const c = e.target.closest?.(LIT); if (c && c !== card) rest(c); });
     for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { touched = true; }, { once: true, capture: true });
 
@@ -97,9 +117,10 @@
     let timer = 0, loader = null;
     function hide() { clearTimeout(timer); timer = 0; html.classList.remove('ui-leaving'); loader?.remove(); loader = null; }
     function show() {
-        if (loader) return; loader = el('div', 'ui-loader', body); const c = scene('bridge'); loader.append(c);
+        if (loader) return; loader = el('div', 'ui-loader', body);
+        // The bridge as one line: a light runs along the road and the lamps come on behind it.
+        loader.innerHTML = '<svg viewBox="0 0 640 190" aria-hidden="true"><path class="far" d="M10 138H630M176 26V176M464 26V176M10 128C90 112 140 70 176 34 250 150 390 150 464 34 500 70 550 112 630 128"/><path class="near" pathLength="1" d="M10 138H630"/><g class="lamps">' + Array.from({ length: 15 }, (_, i) => `<circle cx="${40 + i * 40}" cy="124" r="3.2" style="--i:${i}"/>`).join('') + '</g><circle class="glow" r="26" cy="138"/><circle class="dot" r="7" cy="138"/></svg>';
         const say = el('p', '', loader); say.setAttribute('role', 'status'); const bn = html.lang === 'bn'; say.textContent = bn ? 'খুলছে…' : 'Opening…'; say.lang = bn ? 'bn' : 'en';
-        if (typeof Scene3D !== 'undefined' && Scene3D) Scene3D.add(c, { hero: true, build: true, pace: .3 });
         loader.addEventListener('click', hide); timer = setTimeout(hide, 45000);
     }
     addEventListener('click', e => {
@@ -116,7 +137,7 @@
     function cheer(target) {
         if (calm.matches || !target.animate) return; const r = target.getBoundingClientRect(), box = el('div', 'ui-cheer', body); box.setAttribute('aria-hidden', 'true');
         for (let i = 0; i < 36; i++) {
-            const b = el('i', '', box), a = -Math.PI * (.12 + .76 * Math.random()), far = 140 + Math.random() * 260; b.style.cssText = `left:${r.left + r.width / 2}px;top:${Math.max(90, r.top + 40)}px;background:${Object.values(Scene3D?.hues || { a: ['#ff5a1f'] })[i % 6][0]};border-radius:${i % 3 ? 3 : 50}${i % 3 ? 'px' : '%'}`;
+            const b = el('i', '', box), a = -Math.PI * (.12 + .76 * Math.random()), far = 140 + Math.random() * 260; b.style.cssText = `left:${r.left + r.width / 2}px;top:${Math.max(90, r.top + 40)}px;background:${Object.values(SkillArt?.hues || { a: '#ff5a1f' })[i % 6]};border-radius:${i % 3 ? 3 : 50}${i % 3 ? 'px' : '%'}`;
             b.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * far}px,${Math.sin(a) * far}px) rotate(${Math.random() * 500}deg)`, opacity: 1, offset: .45, easing: 'ease-in' }, { transform: `translate(${Math.cos(a) * far * 1.25}px,${Math.sin(a) * far + 420}px) rotate(${Math.random() * 900}deg)`, opacity: 0 }], { duration: 1500 + Math.random() * 700, easing: 'cubic-bezier(.15,.8,.4,1)', fill: 'forwards' });
         }
         setTimeout(() => box.remove(), 2400);

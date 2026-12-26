@@ -67,7 +67,8 @@ async function lab(l, SQL, sector) {
     where = 'list'; ok(new Set(SECTORS.map(s => s.id)).size === SECTORS.length, 'ids are unique'); SECTOR_GROUPS.forEach(g => pair(g.title, g.id)); SECTORS.forEach(s => { pair(s.name, s.id); pair(s.line, s.id); ok(SECTOR_GROUPS.some(g => g.id === s.group), 'group of ' + s.id); if (s.page) ok(fs.existsSync(path.join(root, s.page)), s.page); });
     for (const meta of list) {
         try {
-            where = meta.id; const file = path.join(root, 'careers/sectors', meta.id + '.js'); ok(fs.existsSync(file), 'file is missing');
+            where = meta.id; for (const kind of ['', '-turn']) ok(fs.existsSync(path.join(root, 'art', meta.id + kind + '.webp')), 'picture art/' + meta.id + kind + '.webp');
+            const file = path.join(root, 'careers/sectors', meta.id + '.js'); ok(fs.existsSync(file), 'file is missing');
             const source = fs.readFileSync(file, 'utf8'); ok(source.length < 160000, 'file is over 160 KB'); ok(!/localhost|127\.0\.0\.1:/.test(source), 'no localhost address');
             require(file); const s = SkillSectors.loaded[meta.id]; ok(s, 'SkillSectors.add with this id');
             for (const k of ['intro', 'jobs', 'start', 'project']) pair(s[k], k); s.rules?.forEach(r => pair(r, 'rule')); ok(s.checkedOn === '2026-12-23', 'checkedOn');
