@@ -308,14 +308,14 @@ def studio():
     area((-3.6,-4.2,5),420,2.6,(1,.93,.85)); area((4.6,.8,2.4),420,.7,(1,.78,.6),4); area((-4.2,2.8,1.6),380,.8,(.62,.78,1),4); area((.5,-5.5,-.6),60,3,(1,1,1)); area((0,2.5,4.6),220,2.4,(1,.95,.9))
     bpy.ops.mesh.primitive_plane_add(size=30,location=(0,0,-1.32)); f=bpy.context.object; f.is_shadow_catcher=True
     c=D.cameras.new('c'); c.lens=88; o=D.objects.new('c',c); o.location=(0,-9.2,2.9); o.rotation_euler=(Vector((0,0,-.08))-o.location).to_track_quat('-Z','Y').to_euler(); S.collection.objects.link(o); S.camera=o
-N=20
+N=60     # views in a full turn; view 0 is the front, the same as the still
 if __name__=='__main__':
-    ids=IDS or list(MODELS)
+    ids=IDS or list(MODELS); step=int(os.environ.get('STEP',1))     # STEP=15 gives four quick views of each object for a check
     for n in ids:
         t0=time.time(); build(n)
-        for f in ([N//2] if MODE=='still' else range(N)):
+        for f in ([0] if MODE=='still' else range(0,N,step)):
             p=f'{OUT}/{n}-{f:02d}.png'
             if os.path.exists(p): continue
-            ROOT.rotation_euler[2]=math.radians(-52+f*104/(N-1)) if MODE!='still' else -.0; ROOT.rotation_euler[2]+=.38
+            ROOT.rotation_euler[2]=.38+2*pi*f/N
             S.render.filepath=p; bpy.ops.render.render(write_still=True)
         print('OBJ',n,round(time.time()-t0,1),flush=True)

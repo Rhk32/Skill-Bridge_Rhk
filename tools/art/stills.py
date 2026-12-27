@@ -11,11 +11,12 @@ if len(sys.argv)<2:
     print('stills',t//1024,'KB')
 else:
     from concurrent.futures import ProcessPoolExecutor
+    Q=320; ROW=8; SIDES=60   # the same numbers are in prototype/art.js
     def one(n):
-        fs=[f'tn/{n}-{k:02d}.png' for k in range(20)]
+        fs=[f'tn/{n}-{k:02d}.png' for k in range(SIDES)]
         if not all(map(os.path.exists,fs)): return n,0
-        s=Image.new('RGBA',(384*5,384*4)); 
-        for k,f in enumerate(fs): s.paste(soft(Image.open(f)),(k%5*384,k//5*384))
-        p=f'{out}/{n}-turn.webp'; s.save(p,quality=68,alpha_quality=80,method=5); return n,os.path.getsize(p)//1024
-    ns=sorted({os.path.basename(f).rsplit('-',1)[0] for f in glob.glob('ob/*.png')})
+        s=Image.new('RGBA',(Q*ROW,Q*-(-SIDES//ROW)))
+        for k,f in enumerate(fs): s.paste(soft(Image.open(f)).resize((Q,Q),3),(k%ROW*Q,k//ROW*Q))
+        p=f'{out}/{n}-turn.webp'; s.save(p,quality=62,alpha_quality=80,method=5); return n,os.path.getsize(p)//1024
+    ns=sorted({os.path.basename(f).rsplit('-',1)[0] for f in glob.glob('tn/*.png')})
     with ProcessPoolExecutor(4) as e: print(list(e.map(one,ns)))

@@ -98,7 +98,7 @@ const SkillBridgeScene = (() => {
     const example = head => el('span', 'live-tag', head, t('Example', 'উদাহরণ'));
     const PANELS = [
         { // choose a career: the learner scrolls the list; the career under the pointer or in the click lights up
-            art: 'blocks', href: 'journey.html#explore', action: ['See careers', 'ক্যারিয়ার দেখুন'], time: 6200, use: true, build(box) {
+            art: 'blocks', href: 'journey.html#explore', action: ['See careers', 'ক্যারিয়ার দেখুন'], time: 9000, use: true, build(box) {
                 const list = el('div', 'live-list', box); list.setAttribute('role', 'group'); list.setAttribute('aria-label', t('All careers', 'সব ক্যারিয়ার')); let mouseY = null;
                 const rows = SECTORS.map((s, i) => { const r = el('button', 'live-row', list), p = el('img', '', r); r.type = 'button'; r.tabIndex = i ? -1 : 0; r.setAttribute('aria-pressed', 'false'); p.loading = 'lazy'; p.alt = ''; p.width = p.height = 44; p.src = SkillArt.url(s.id); el('b', '', r, s.name[bangla() ? 1 : 0]); el('span', '', r, s.page ? t('45 lessons', '৪৫টি পাঠ') : t(`${s.labs} labs`, `${num(s.labs)}টি ল্যাব`)); return r; });
                 const pick = i => {
@@ -179,7 +179,7 @@ const SkillBridgeScene = (() => {
 
         const facts = (() => { try { return SkillBridgeGuide.next(SkillBridgeGuide.facts(localStorage)); } catch { return null; } })(), steps = SkillBridgeGuide.steps, mine = Math.max(0, steps.findIndex(s => s[0] === facts?.step));
         let tall = null, index = null, S = null, pics = [], ready = null, s = STOP[0], goal = s, step = -1, raf = 0, last = 0, visible = true, drag = null, loader = null;
-        let lit = 0, litGoal = 0, spot = null, look = [0, 0], lookGoal = [0, 0], rings = [], ring = 0, clock = 0, awake = 0, rush = 0, playing = !calm.matches, touring = false, jobs = [], tour = 0, rounds = 0;
+        let lit = 0, litGoal = 0, spot = null, look = [0, 0], lookGoal = [0, 0], rings = [], ring = 0, clock = 0, awake = 0, rush = 0, touring = false, jobs = [], tour = 0, left = 0, since = 0, gliding = 0; const holds = new Set();
         const cache = new Map(), size = { w: 1, h: 1 };
 
         /* where a point of the picture is on the page, and back */
@@ -195,7 +195,7 @@ const SkillBridgeScene = (() => {
         const nearest = (x, y) => { let best = 0, far = 1e9; for (let i = 0; i <= 200; i++) { const [a, b] = toPage(along(i / 200)), d = (a - x) ** 2 + ((b - y) * .35) ** 2; if (d < far) { far = d; best = i / 200; } } return [best, Math.sqrt(far)]; };
 
         function place() {
-            size.w = view.clientWidth || 1; size.h = view.clientHeight || 1; if (step >= 0) { flow(step); const card = panel.firstElementChild; if (card) bendPanel(card); } bendPlay(button); if (tongue) bendTongue(tongue); if (!index) return;
+            size.w = view.clientWidth || 1; size.h = view.clientHeight || 1; if (step >= 0) { flow(step); const card = panel.firstElementChild; if (card) bendPanel(card); } if (tongue) bendTongue(tongue); if (!index) return;
             index.stops.forEach((q, i) => { const [x, y] = toPage(q); pin[i].style.transform = `translate(${x}px,${y}px)`; });
             const ratio = Math.min(devicePixelRatio || 1, 1.75), scale = Math.min(1, 1700 / (size.w * ratio)); canvas.width = Math.round(size.w * ratio * scale); canvas.height = Math.round(size.h * ratio * scale); wake();
         }
@@ -234,7 +234,7 @@ const SkillBridgeScene = (() => {
         }
 
         /* ---- the step the light stands at ---- */
-        const bendPanel = glass(box, { radius: 26, rim: 34, bend: 46, blur: 1.6 }), bendPill = glass(box, { radius: 24, rim: 22, bend: 30, blur: .8 }), bendPlay = glass(box, { radius: 22, rim: 20, bend: 22, blur: .6 }), bendTongue = glass(box, { radius: 24, rim: 18, bend: 24, blur: .8 }), tongue = document.getElementById('journey-language'); let pill = null, settle = 0;
+        const bendPanel = glass(box, { radius: 26, rim: 34, bend: 46, blur: 1.6 }), bendPill = glass(box, { radius: 24, rim: 22, bend: 30, blur: .8 }), bendTongue = glass(box, { radius: 24, rim: 18, bend: 24, blur: .8 }), tongue = document.getElementById('journey-language'); let pill = null, settle = 0;
         // The drop of glass on the step list: its front edge runs ahead and its back edge follows.
         function flow(k) {
             const list = box.querySelector('.next-step-list'), li = list?.children[k]; if (!li) return;
@@ -242,21 +242,42 @@ const SkillBridgeScene = (() => {
             const from = li.firstElementChild.getBoundingClientRect(), to = li.lastElementChild.getBoundingClientRect(), base = pill.offsetParent.getBoundingClientRect(), left = from.left - base.left - 9, right = base.right - (to.width ? to.right : from.right) - (to.width ? 16 : 9);
             pill.dataset.way = left > (parseFloat(pill.style.left) || 0) ? 'on' : 'back'; pill.style.left = left + 'px'; pill.style.right = right + 'px'; pill.style.top = from.top - base.top + from.height / 2 - 24 + 'px'; clearTimeout(settle); settle = setTimeout(() => { if (pill?.isConnected) bendPill(pill); }, calm.matches ? 0 : 640);
         }
+        // Where the drop lands it wobbles like water: a ring runs out, a few droplets jump up and small bubbles rise and burst.
+        function splash(k, was) {
+            if (calm.matches || !pill?.animate) return; const list = box.querySelector('.next-step-list'), from = list.children[was]?.firstElementChild.getBoundingClientRect(), to = list.children[k].firstElementChild.getBoundingClientRect(); if (!from || !to.width) return;
+            box.querySelector('.glass-splash')?.remove(); const pool = el('span', 'glass-splash'), base = pill.offsetParent.getBoundingClientRect(); pool.setAttribute('aria-hidden', 'true'); list.before(pool);
+            const a = [from.left + from.width / 2 - base.left, from.top + from.height / 2 - base.top], b = [to.left + to.width / 2 - base.left, a[1]], wide = Math.max(28, pill.parentNode.clientWidth - (parseFloat(pill.style.left) || 0) - (parseFloat(pill.style.right) || 0)), way = Math.sign(b[0] - a[0]) || 1, land = 330;
+            const bead = (size, x, y, frames, timing) => { const n = el('i', '', pool); Object.assign(n.style, { width: size + 'px', height: size + 'px', left: x - size / 2 + 'px', top: y - size / 2 + 'px' }); n.animate(frames, { fill: 'both', ...timing }).finished.then(() => n.remove(), () => {}); };
+            const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+            for (let i = 0; i < 6; i++) { const x = mix(a[0], b[0], (i + .5) / 6), y = a[1] + rnd(-9, 9); bead(rnd(8, 17), x, y, [{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1, offset: .25 }, { scale: .95, opacity: 1, offset: .6 }, { scale: .2, opacity: 0, translate: (b[0] - x) * .5 + 'px 0' }], { delay: 40 + i * 42, duration: 760, easing: 'ease-in-out' }); }
+            const mid = b[0] - 24 + wide / 2;
+            for (let i = 0; i < 9; i++) { const x = rnd(-wide * .42, wide * .42), up = rnd(26, 62), far = x * .5 + way * rnd(0, 22); bead(rnd(6, 13), mid + x, b[1] - 18, [{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1, offset: .12 }, { translate: `${far * .5}px ${-up}px`, offset: .46, easing: 'cubic-bezier(.5,0,.9,.6)' }, { opacity: 1, offset: .86 }, { translate: `${far}px 6px`, scale: .5, opacity: 0 }], { delay: land + rnd(0, 70), duration: rnd(620, 860), easing: 'cubic-bezier(.1,.6,.4,1)' }); }
+            for (let i = 0; i < 11; i++) { const x = rnd(-wide * .5, wide * .5), up = rnd(60, 150), sway = rnd(6, 16) * (i % 2 ? 1 : -1); bead(rnd(8, 24), mid + x, b[1] - 14, [{ scale: .2, opacity: 0 }, { scale: 1, opacity: 1, translate: `${sway}px ${-up * .25}px`, offset: .2 }, { translate: `${-sway}px ${-up * .6}px`, offset: .58 }, { translate: `${sway * .6}px ${-up * .95}px`, scale: 1.05, opacity: 1, offset: .92 }, { translate: `${sway * .6}px ${-up}px`, scale: 1.7, opacity: 0 }], { delay: land + 80 + i * 55, duration: rnd(1300, 2100), easing: 'ease-in-out' }); }
+            for (const wait of [0, 170]) { const n = el('b', '', pool); Object.assign(n.style, { width: wide + 'px', left: mid - wide / 2 + 'px', top: b[1] - 24 + 'px' }); n.animate([{ scale: '.8 .7', opacity: 0 }, { opacity: .9, offset: .15 }, { scale: '1.42 1.75', opacity: 0 }], { delay: land + wait, duration: 900, easing: 'cubic-bezier(.15,.6,.4,1)', fill: 'both' }).finished.then(() => n.remove(), () => {}); }
+            pill.animate([{ scale: '1 1' }, { scale: '1.06 .8', offset: .16 }, { scale: '.95 1.17', offset: .36 }, { scale: '1.03 .92', offset: .56 }, { scale: '.988 1.05', offset: .76 }, { scale: '1 1' }], { delay: land - 60, duration: 980, easing: 'ease-in-out' });
+            setTimeout(() => { if (ready && box.isConnected) { drop({ p: [0, metres(s), 0], sky: false }, 1.5); awake = performance.now() + 4500; wake(); } }, land + 250);
+        }
+        const mix = (a, b, k) => a + (b - a) * k;
         const later = (ms, fn) => { if (calm.matches) fn(); else jobs.push(setTimeout(fn, ms)); };
         function open(k, instant) {
             slider.value = k; slider.setAttribute('aria-valuetext', `${num(k + 1)}. ${steps[k][bangla() ? 2 : 1]}`); for (const li of box.querySelectorAll('.next-step-list li')) li.classList.toggle('is-here', [...li.parentNode.children].indexOf(li) === k); pin.forEach((p, i) => p.classList.toggle('is-here', i === k));
-            flow(k); if (k === step) return; step = k; jobs.forEach(clearTimeout); jobs = []; const show = PANELS[k]; panel.replaceChildren(); panel.dataset.step = k; const card = el('div', 'live-card' + (instant ? '' : ' is-new'), panel), head = el('div', 'live-head', card);
+            flow(k); if (k === step) return; if (!instant && step >= 0) splash(k, step); step = k; jobs.forEach(clearTimeout); jobs = []; const show = PANELS[k]; panel.replaceChildren(); panel.dataset.step = k; const card = el('div', 'live-card' + (instant ? '' : ' is-new'), panel), head = el('div', 'live-head', card);
             el('span', 'live-dot', head, num(k + 1)); el('h2', '', head, steps[k][bangla() ? 2 : 1]); const area = el('div', 'live-area', card), own = k === mine && facts, more = el('div', 'live-more', card); if (!show.use) area.setAttribute('aria-hidden', 'true');
             try { show.build(area, head, later); } catch { area.remove(); }
             const foot = el('div', 'live-foot', card); if (own) el('p', '', more, facts.text[bangla() ? 1 : 0]); else { const i = el('img', '', more); i.alt = ''; i.src = SkillArt.url(show.art); } const a = el('a', 'button button-primary', foot, (own ? facts.action : show.action)[bangla() ? 1 : 0]); a.href = own ? facts.href : show.href;
             const track = el('span', 'live-time', card); track.style.setProperty('--time', show.time + 'ms'); track.setAttribute('aria-hidden', 'true'); if (touring) card.classList.add('is-touring'); bendPanel(card);
         }
-        const go = k => { goal = STOP[k]; open(k); awake = performance.now() + 5000; wake(); };
-        function next() { clearTimeout(tour); if (!playing || !touring) return; tour = setTimeout(() => { if (!visible || document.hidden) return next(); const k = (step + 1) % 5; go(k); if (k === mine && ++rounds >= 3) return pause(); next(); }, PANELS[step].time); }
-        function play() { playing = touring = true; rounds = 0; panel.querySelector('.live-card')?.classList.add('is-touring'); label(); next(); wake(); }
-        function pause() { playing = touring = false; clearTimeout(tour); panel.querySelector('.live-card')?.classList.remove('is-touring'); label(); }
-        const button = el('button', 'bridge-play', box); button.type = 'button'; on(button, 'click', () => playing ? pause() : play());
-        function label() { button.dataset.on = playing; button.setAttribute('aria-label', playing ? t('Pause the tour', 'ঘোরা থামান') : t('Play the tour', 'ঘুরে দেখান')); }
+        const go = k => { goal = STOP[k]; open(k); awake = performance.now() + 5000; wake(); if (touring) { left = PANELS[k].time; run(); } };
+        /* The steps follow one another without end. They wait only while a mouse, a finger or the keyboard is on the panel, and
+           then go on from the same moment. */
+        function run() { clearTimeout(tour); if (!touring || holds.size) return; since = performance.now(); tour = setTimeout(() => { if (!visible || document.hidden) { left = 1200; return run(); } go((step + 1) % 5); }, left); glide(); }
+        function holdFor(why) { if (!touring || holds.has(why)) return; if (!holds.size) { left = Math.max(900, left - (performance.now() - since)); clearTimeout(tour); } holds.add(why); box.classList.add('is-held'); }
+        function free(why) { if (!holds.delete(why) || holds.size) return; box.classList.remove('is-held'); run(); }
+        // The career list moves along by itself too, from wherever the learner left it.
+        function glide() {
+            cancelAnimationFrame(gliding); const list = panel.querySelector('.live-list'); if (!list) return; let at = list.scrollTop, before = performance.now(); const start = before + (at ? 0 : 900);
+            const move = now => { if (!list.isConnected || holds.size || !touring) return; const dt = Math.min(.05, (now - before) / 1000); before = now; if (now > start && visible) { at += dt * 46; if (at >= list.scrollHeight - list.clientHeight) at = 0; list.scrollTop = at; } gliding = requestAnimationFrame(move); }; gliding = requestAnimationFrame(move);
+        }
 
         /* ---- touch, mouse and keys ---- */
         const where = e => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -275,15 +296,17 @@ const SkillBridgeScene = (() => {
         });
         on(view, 'pointerleave', () => { litGoal = 0; lookGoal = [0, 0]; wake(); });
         on(view, 'pointerdown', e => {
-            if (e.button || !index) return; const [x, y] = where(e), [k, far] = nearest(x, y), light = toPage(along(s)), hold = Math.hypot(light[0] - x, light[1] - y) < 64; pause(); drop(shine(x, y), 1); awake = performance.now() + 5000;
-            if (hold || far < 90) { drag = { x, y, dx: hold ? light[0] - x : 0, dy: hold ? light[1] - y : 0 }; if (!hold) goal = k; try { view.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } box.classList.add('is-dragging', 'is-used'); } wake();
+            if (e.button || !index) return; const [x, y] = where(e), [k, far] = nearest(x, y), light = toPage(along(s)), hold = Math.hypot(light[0] - x, light[1] - y) < 64; drop(shine(x, y), 1); awake = performance.now() + 5000;
+            if (hold || far < 90) { drag = { x, y, dx: hold ? light[0] - x : 0, dy: hold ? light[1] - y : 0 }; if (!hold) goal = k; holdFor('drag'); try { view.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } box.classList.add('is-dragging', 'is-used'); } wake();
         });
-        const release = e => { if (e.pointerType === 'touch') litGoal = 0; if (!drag) return wake(); drag = null; box.classList.remove('is-dragging'); go(STOP.reduce((a, q, i) => Math.abs(q - goal) < Math.abs(STOP[a] - goal) ? i : a, 0)); };
+        const release = e => { if (e.pointerType === 'touch') litGoal = 0; if (!drag) return wake(); drag = null; box.classList.remove('is-dragging'); go(STOP.reduce((a, q, i) => Math.abs(q - goal) < Math.abs(STOP[a] - goal) ? i : a, 0)); free('drag'); };
         on(view, 'pointerup', release); on(view, 'pointercancel', release);
-        on(slider, 'input', () => { pause(); box.classList.add('is-used'); go(+slider.value); });
-        on(box, 'click', e => { const li = e.target.closest('.next-step-list li'); if (!li) return; pause(); go([...li.parentNode.children].indexOf(li)); });
-        // Reading or using the panel holds the tour.
-        on(panel, 'pointerenter', () => clearTimeout(tour)); on(panel, 'pointerleave', next); for (const type of ['focusin', 'wheel', 'pointerdown']) on(panel, type, () => { if (playing) pause(); }, { passive: true });
+        on(slider, 'input', () => { box.classList.add('is-used'); go(+slider.value); });
+        on(box, 'click', e => { const li = e.target.closest('.next-step-list li'); if (!li) return; go([...li.parentNode.children].indexOf(li)); });
+        // Reading or using the panel holds the steps.
+        let lifted = 0; on(panel, 'pointerenter', e => { if (e.pointerType === 'mouse') holdFor('mouse'); }); on(panel, 'pointerleave', e => { if (e.pointerType === 'mouse') free('mouse'); });
+        on(panel, 'touchstart', () => { clearTimeout(lifted); holdFor('touch'); }, { passive: true }); for (const type of ['touchend', 'touchcancel']) on(panel, type, () => { clearTimeout(lifted); lifted = setTimeout(() => free('touch'), 2500); }, { passive: true });
+        on(box, 'focusin', e => { if (e.target.matches(':focus-visible')) holdFor('keys'); }); on(box, 'focusout', () => free('keys'));
 
         /* ---- pictures for this width ---- */
         function load() {
@@ -297,11 +320,11 @@ const SkillBridgeScene = (() => {
             }, mark)).catch(() => {});
         }
         let started = false;
-        function start() { if (started) return; started = true; if (calm.matches) { goal = s = STOP[mine]; open(mine, true); label(); wake(); return; } later(500, () => { go(mine); if (playing) { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); next(); } }); }
+        function start() { if (started) return; started = true; if (calm.matches) { goal = s = STOP[mine]; open(mine, true); wake(); return; } later(500, () => { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); go(mine); }); }
         const sized = new ResizeObserver(load), seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
-        function end() { life.abort(); tongue?.classList.remove('is-bent'); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+        function end() { life.abort(); tongue?.classList.remove('is-bent'); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); cancelAnimationFrame(gliding); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
         on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });
-        label(); open(mine, true); sized.observe(view); seen.observe(box); return { box, end, open: () => open(step) };
+        open(mine, true); sized.observe(view); seen.observe(box); return { box, end, open: () => open(step) };
     }
     return { mount };
 })();

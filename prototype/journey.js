@@ -28,6 +28,18 @@
             // With a goal already chosen, go straight on instead of back to the career list.
             button(t(...actions[id]),()=>{save({journey:id});if(id==='develop'&&profile.goal==='software-engineer')location.href='cpp-roadmap.html';else location.hash=id!=='explore'&&profile.goal?target:'explore';},s);
         }
+        // The other pages of the menu, with the names of the menu.
+        const more=node('nav');more.className='home-more';more.setAttribute('aria-label',t('More pages','আরও পাতা'));
+        for(const [id,art,en,bn] of [
+            ['sectors','ai-automation','25 career sectors, each with modules and hands-on labs.','২৫টি ক্যারিয়ার সেক্টর, প্রতিটিতে মডিউল ও হাতে-কলমে ল্যাব।'],
+            ['sectorplan','cybersecurity','Check the essential skills of a career and get a dated roadmap.','একটি ক্যারিয়ারের মূল দক্ষতা যাচাই করুন, তারিখসহ রোডম্যাপ পান।'],
+            ['industry','product','See job adverts and what they ask for.','চাকরির বিজ্ঞাপন ও তাতে কী চাওয়া হয় দেখুন।'],
+            ['gaps','qa','See which skills your goal still needs.','লক্ষ্যের জন্য কোন দক্ষতা এখনো বাকি তা দেখুন।'],
+            ['plan','ui-ux','Plan your learning by the hours you have each week.','সপ্তাহে যত ঘণ্টা সময় আছে, সেই অনুযায়ী শেখার পরিকল্পনা করুন।'],
+            ['impact','data-science','See what you have learned so far.','এ পর্যন্ত কী শিখেছেন দেখুন।']]){
+            const item=SkillBridgeNav.groups[0].items.find(x=>x[0]===id),a=link('',item[1],more);a.className='page-card';a.dataset.art=art;
+            node('strong',t(item[2],item[3]),a);node('span',t(en,bn),a);
+        }
         if(career())node('p',t('Saved goal: ','সংরক্ষিত লক্ষ্য: ')+localized(career().name));
     }
     function explore(){
@@ -35,8 +47,8 @@
         node('p',t('Open a career to see what the work is like, then choose it as your goal. The order here is not a ranking.','কাজ কেমন তা দেখতে একটি ক্যারিয়ার খুলুন, তারপর সেটিকে লক্ষ্য হিসেবে বাছুন। এখানকার ক্রম কোনো ranking নয়।'));
         const controls=node('div');controls.className='journey-controls';const label=node('label',t('Search careers','ক্যারিয়ার খুঁজুন'),controls),search=node('input',undefined,label);search.type='search';search.id='career-search';
         const filter=selectControl(t('Category','বিভাগ'),[['all',t('All','সব')],['applications',t('Applications','অ্যাপ্লিকেশন')],['systems',t('Systems','সিস্টেম')],['data',t('Data and AI','ডেটা ও এআই')],['quality',t('Quality','গুণমান')]],'all',()=>cards(),controls);filter.id='career-category';
-        link(t('Compare shortlisted careers','shortlist-এর ক্যারিয়ার তুলনা'),'#compare');node('span',' · ');link(t('Optional discovery questions','ঐচ্ছিক আগ্রহের প্রশ্ন'),'#discover');node('span',' · ');link(t('Ask the Career Guide','ক্যারিয়ার গাইডকে জিজ্ঞাসা করুন'),'#guide');
-        const more=node('p');more.className='journey-note';node('span',t('Looking for design, video, marketing, security, LLM or networking? ','ডিজাইন, ভিডিও, মার্কেটিং, নিরাপত্তা, LLM বা networking খুঁজছেন? '),more);link(t('See all 25 sectors with labs','ল্যাবসহ সব ২৫টি সেক্টর দেখুন'),'sectors.html',more);
+        const help=node('div');help.className='explore-help';link(t('Compare shortlisted careers','shortlist-এর ক্যারিয়ার তুলনা'),'#compare',help);link(t('Optional discovery questions','ঐচ্ছিক আগ্রহের প্রশ্ন'),'#discover',help);link(t('Ask the Career Guide','ক্যারিয়ার গাইডকে জিজ্ঞাসা করুন'),'#guide',help);
+        link(t('See all 25 sectors with labs','ল্যাবসহ সব ২৫টি সেক্টর দেখুন'),'sectors.html',help);
         const list=node('div');list.id='career-results';
         function cards(){
             list.replaceChildren();const results=CareerJourney.search(search.value,filter.value);
@@ -54,7 +66,7 @@
         search.addEventListener('input',cards);cards();
     }
     function detail(c){
-        link(t('Back to careers','ক্যারিয়ারে ফিরুন'),'#explore');title(c.name.en,c.name.bn);node('p',support(c)).className='journey-note';
+        link(t('← Back to careers','← ক্যারিয়ারে ফিরুন'),'#explore');title(c.name.en,c.name.bn);node('p',support(c)).className='journey-note';
         // Main action first: 4 of 9 testers could not find the assessment when it sat below all the facts.
         const actions=node('div');actions.className='career-actions';
         const supported=!!c.support.assessment;

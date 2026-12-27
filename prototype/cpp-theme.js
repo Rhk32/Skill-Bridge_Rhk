@@ -37,3 +37,13 @@
     });
     window.addEventListener('storage', event => { if (event.key === key && ['light','dark'].includes(event.newValue)) apply(event.newValue); });
 })();
+// The learner scrolled on from another page (scenes.js): its large picture is there from the first moment and then settles in place.
+(() => {
+    let from = null; try { from = JSON.parse(sessionStorage.getItem('skillbridge.travel') || 'null'); sessionStorage.removeItem('skillbridge.travel'); } catch { return; }
+    if (!from || !/^[a-z]+$/.test(from.name) || !(Date.now() - from.at < 15000)) return;
+    const html = document.documentElement, cover = document.createElement('div'), picture = document.createElement('img'); cover.id = 'page-travel'; cover.setAttribute('aria-hidden', 'true');
+    cover.style.cssText = `position:fixed;z-index:70;overflow:hidden;left:${+from.left || 0}px;top:0;width:calc(100vw - ${+from.left || 0}px);height:100vh`;
+    picture.alt = ''; picture.src = `art/page-${from.name}.webp`; picture.style.cssText = 'width:100%;height:100%;object-fit:cover'; cover.append(picture); html.append(cover); html.classList.add('is-travelling');
+    setTimeout(() => { if (!html.dataset.landed) { cover.remove(); html.classList.remove('is-travelling'); } }, 6000);
+    addEventListener('DOMContentLoaded', () => { if (typeof SkillScenes !== 'undefined' && SkillScenes) { html.dataset.landed = ''; SkillScenes.land(); } });
+})();

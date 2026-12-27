@@ -84,8 +84,10 @@ const MIME_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
+  '.mp4': 'video/mp4',
   '.txt': 'text/plain; charset=utf-8',
   '.wasm': 'application/wasm',
+  '.webm': 'video/webm',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2'
 };
@@ -306,7 +308,7 @@ async function serveStatic(pathname, response, { version = null, ifNoneMatch = '
     const hash = extension === '.html' ? contentHash(content) : asset.hash;
     const headers = {
       'Cache-Control': version === hash ? 'public, max-age=31536000, immutable'
-        : ['.woff2', '.webp', '.bin'].includes(extension) ? 'public, max-age=2592000' : 'no-cache',
+        : ['.woff2', '.webp', '.bin', '.webm', '.mp4'].includes(extension) ? 'public, max-age=2592000' : 'no-cache',
       'Content-Type': MIME_TYPES[extension] || 'application/octet-stream',
       ETag: `"${hash}"`,
       'Referrer-Policy': 'no-referrer',

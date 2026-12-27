@@ -42,10 +42,10 @@
         if (bridge && bar && bar.parentNode !== bridge.box) { bridge.bar = bar; bridge.box.append(bar); bridge.open(); }
     }
     function heroArt(now) {
-        bridgeHero(now); if (!now.art || now.art === 'bridge') { document.querySelector('.ui-hero-art')?.remove(); return; }
+        bridgeHero(now); if (!now.art || now.art === 'bridge' || typeof SkillScenes !== 'undefined' && SkillScenes?.alone(now.view)) { document.querySelector('.ui-hero-art')?.remove(); return; }
         const root = document.querySelector('#journey-content,#tree-content');
         const host = now.view === 'assessment' ? document.querySelector('.intro-copy') : now.view === 'practice' || now.view === 'progress' ? [...document.querySelectorAll('main .panel')].find(p => p.offsetParent !== null && p.querySelector('h1,h2')) :
-            document.querySelector('main .syllabus-hero') || (now.view === 'lab' ? document.querySelector('#lab-content') : now.view === 'roadmap' ? document.querySelector('.career-intro') : now.view === 'stage' || now.view === 'subject' ? document.querySelector('.level-intro') : root);
+            document.querySelector('main .syllabus-hero') || (now.view === 'lab' ? document.querySelector('#lab-content') : now.view === 'roadmap' ? document.querySelector('.career-intro') : now.view === 'stage' || now.view === 'subject' ? document.querySelector('.level-intro') : root?.querySelector(':scope > .scene-hero') || root);
         const old = document.querySelector('.ui-hero-art');
         if (old && (old.parentNode !== host && old.parentNode?.parentNode !== host || old.dataset.scene !== now.art)) old.remove(); else if (old) return;
         if (!host || !host.querySelector('h1,h2')) return;
@@ -60,9 +60,11 @@
     function decorate() {
         const now = view(), key = now.view + '|' + (now.art || '');
         if (key !== current) { current = key; body.dataset.uiView = now.view; if (now.group) html.dataset.g = now.group; else delete html.dataset.g; }
+        if (typeof SkillScenes !== 'undefined' && SkillScenes) { SkillScenes.dress(now.view); SkillScenes.ahead(now.view); }
         heroArt(now);
         for (const c of document.querySelectorAll('.sector-card')) { const id = (c.getAttribute('href') || '').replace('#', ''); cardArt(c, has(id) ? id : 'software-engineer'); }
         for (const c of document.querySelectorAll('.career-card')) { const id = c.querySelector('.card-link')?.getAttribute('href')?.split('career=')[1]; if (id) cardArt(c, id); }
+        for (const c of document.querySelectorAll('.home-more > .page-card')) cardArt(c, c.dataset.art);
         document.querySelectorAll('.home-choices > .journey-card').forEach((c, i) => cardArt(c, ['blocks', 'steps', 'target'][i] || 'blocks', { group: ['software', 'data', 'security'][i], args: i === 1 ? [4, 2] : undefined }));
         for (const c of document.querySelectorAll('.phase-card,.subject-card')) { const q = new URLSearchParams((c.querySelector('a.button')?.getAttribute('href') || '#').split('#')[1]); cardArt(c, q.has('stage') ? stageScene(q.get('stage')) : SUBJECT[q.get('subject')] || 'software-engineer'); }
         for (const c of document.querySelectorAll('.optional-path-card')) cardArt(c, stageScene((c.getAttribute('href') || '').split('stage=')[1] || ''));
@@ -81,8 +83,8 @@
         }, { threshold: .4 }).observe(list);
     }
     /* ---- like a feed: words and cards below the screen arrive one after another, each time the learner scrolls down to them ---- */
-    const UNIT = 'h1,h2,h3,h4,p,li,dt,dd,tr,summary,figure,form,fieldset,pre,.button,.bar-fill,.ui-card-art,.sector-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.plan-row,.skill-card,.impact-tile,.topic-detail,.chart-card';
-    const CARD = '.sector-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.skill-card,.impact-tile,.topic-detail,.chart-card', watched = new WeakSet();
+    const UNIT = 'h1,h2,h3,h4,p,li,dt,dd,tr,summary,figure,form,fieldset,pre,.button,.bar-fill,.ui-card-art,.sector-card,.page-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.plan-row,.skill-card,.impact-tile,.topic-detail,.chart-card';
+    const CARD = '.sector-card,.page-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.skill-card,.impact-tile,.topic-detail,.chart-card', watched = new WeakSet();
     const eye = calm.matches || !('IntersectionObserver' in window) || !body.animate ? null : new IntersectionObserver(list => {
         const come = []; for (const e of list) { const n = e.target; if (e.isIntersecting) { if (n.classList.contains('ui-wait')) come.push(e); } else if (e.boundingClientRect.height && e.boundingClientRect.top >= innerHeight - 1) n.classList.add('ui-wait'); }
         come.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left).forEach((e, i) => {
@@ -103,8 +105,8 @@
     decorate();
 
     /* ---- hover: light that follows the pointer, a slight tilt, and the picture in the card wakes up ---- */
-    const LIT = '.sector-card,.journey-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.syllabus-stages a,.plan-row,.skill-card,.impact-tile,.next-step-bar,.topic-detail,.syllabus-hero';
-    const TILT = '.sector-card,.home-choices .journey-card,.optional-path-card,.syllabus-stages a,.sector-lab,.impact-tile';
+    const LIT = '.sector-card,.page-card,.journey-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.syllabus-stages a,.plan-row,.skill-card,.impact-tile,.next-step-bar,.topic-detail,.syllabus-hero';
+    const TILT = '.sector-card,.page-card,.home-choices .journey-card,.optional-path-card,.syllabus-stages a,.sector-lab,.impact-tile';
     let card = null, spot = null, touched = false, wait = 0, at = null;
     const dots = mouse.matches && !calm.matches ? el('div', 'ui-dots', body) : null; dots?.setAttribute('aria-hidden', 'true');
     function follow() {
@@ -117,13 +119,17 @@
         const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
         card.style.setProperty('--mx', x * r.width + 'px'); card.style.setProperty('--my', y * r.height + 'px');
         if (card.matches(TILT) && !calm.matches) { card.style.setProperty('--ry', (x - .5) * 7 + 'deg'); card.style.setProperty('--rx', (.5 - y) * 7 + 'deg'); }
-        const art = card.querySelector(':scope > .ui-card-art'); if (art) SkillArt.over(art, true, x * 2 - 1, y * 2 - 1);
+        const art = card.querySelector(':scope > .ui-card-art'); if (art) SkillArt.over(art, true);
     }
     function rest(c) { for (const v of ['--rx', '--ry']) c.style.removeProperty(v); const art = c.querySelector(':scope > .ui-card-art'); if (art) SkillArt.over(art, false); }
     if (mouse.matches) {
         addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; at = e; if (!wait) wait = requestAnimationFrame(follow); }, { passive: true });
         html.addEventListener('pointerleave', () => { if (card) rest(card); card = null; dots?.classList.remove('is-on'); });
     }
+    // A finger on a card turns its object too, until the finger is lifted or scrolls away.
+    let held = null; const drop = () => { if (held) SkillArt.over(held, false); held = null; };
+    addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; drop(); held = e.target.closest?.(LIT)?.querySelector(':scope > .ui-card-art') || null; if (held) SkillArt.over(held, true); }, { passive: true });
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.pointerType === 'touch') setTimeout(drop, 500); }, { passive: true });
     // Keyboard users see the same life in the cards.
     addEventListener('focusin', e => { const c = e.target.closest?.(LIT), art = c?.querySelector(':scope > .ui-card-art'); if (art) SkillArt.over(art, true); });
     addEventListener('focusout', e => { const c = e.target.closest?.(LIT); if (c && c !== card) rest(c); });

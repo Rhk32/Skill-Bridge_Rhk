@@ -271,8 +271,12 @@ for y in (0,SPAN):
             q=D.lights.new('F','SPOT'); q.color=(1,.52,.22); q.spot_size=1.0; q.spot_blend=.9; q.shadow_soft_size=.6; o=D.objects.new('F',q); o.location=(sx*(HW+7),y+sy*17,DECK-2); o.rotation_euler=(Vector((sx*(HW+1),y,DECK+52))-o.location).to_track_quat('-Z','Y').to_euler(); S.collection.objects.link(o); flood.append((y,q))
 # ---------- camera
 cam=D.cameras.new('c'); cam.sensor_width=36; cam.sensor_fit='HORIZONTAL'; cam.clip_end=20000; cam.clip_start=.1; co=D.objects.new('c',cam); S.collection.objects.link(co); S.camera=co
-CAMS=dict(wide=((104,-124,52),(-94,150,62),22),tall=((50,-112,60),(-6,120,50),22))
+CAMS=dict(wide=((104,-124,52),(-94,150,62),22),tall=((50,-112,60),(-6,120,50),22),
+    # the scenes above the other pages: two pictures each, before (frame 0) and after (frame 71) the light has passed
+    explore=((190,-40,150),(20,190,30),26),sectors=((-96,250,52),(70,420,58),24),plans=((2.6,-74,30.4),(-21,40,49),23),industry=((-66,206,74),(-34,520,60),26),
+    gaps=((72,70,44),(-4,196,24),24),plan=((-62,-46,9),(8,70,62),20),impact=((-9,-64,128),(-52,170,24),24))
 def where(P):       # even steps on screen, not in metres, so the light never seems to crawl or jump
+    if VIEW not in ('wide','tall'): return mix(-66,SPAN+SIDE-10,P)
     if not hasattr(where,'t'):
         bpy.context.view_layer.update(); inv=co.matrix_world.inverted(); T=[]
         for k in range(301):
@@ -284,7 +288,7 @@ def where(P):       # even steps on screen, not in metres, so the light never se
 def pose(fr):
     P=fr/(NF-1); p,look,cam.lens=CAMS[VIEW]; p,look=Vector(p),Vector(look)
     co.location=p; co.rotation_euler=(look-p).to_track_quat('-Z','Y').to_euler()
-    ly=where(P); lamp.location=(LX,ly,DECK+6.6+.5*math.sin(P*25))
+    ly=where(P) if VIEW in ('wide','tall') or P else -170; lamp.location=(LX,ly,DECK+6.6+.5*math.sin(P*25))
     for k,q in enumerate(rings): q.rotation_euler=(P*(14-5*k)+k,P*(9+4*k)+k*1.3,k)
     if fr==int(FR[0]) or not getattr(pose,'done',0):
         img.pixels.foreach_set(np.concatenate([sky_blue(),np.ones((1024,2048,1),np.float32)],-1).ravel()); img.update(); pose.done=1
