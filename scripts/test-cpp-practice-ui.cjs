@@ -711,7 +711,7 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
                 assert.equal(await evaluate(`!!document.querySelector('main > #lesson-tutor') && (document.querySelector('#lesson-practice').compareDocumentPosition(document.querySelector('#lesson-tutor'))&Node.DOCUMENT_POSITION_FOLLOWING)>0 && !document.querySelector('#lesson-tutor').hidden`),true,id);
                 assert.match(await text('#lesson-tutor h2'),/Ask AI Tutor/);assert.equal(await evaluate(`!!document.querySelector('#lesson-tutor textarea') && !!document.querySelector('#lesson-tutor button[type=submit]')`),true,id);
             }
-            await evaluate(`localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','bn')`);await load(origin+'/cpp-lesson.html?skill=cpp_flow');assert.match(await text('#lesson-tutor h2'),/AI টিউটরকে জিজ্ঞাসা করুন/);
+            await evaluate(`localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','bn')`);await load(origin+'/cpp-lesson.html?skill=cpp_flow');assert.match(await text('#lesson-tutor h2'),/AI টিউটরকে জিজ্ঞেস করুন/);
             await evaluate(`localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','en')`);await load(origin+'/journey.html#home');
         });
         await test('Explain my mistake: only under wrong answers, right request, follow-ups, Bangla, and practice attempts',async()=>{

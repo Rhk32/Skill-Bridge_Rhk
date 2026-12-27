@@ -166,7 +166,7 @@
         const card = add('article', '', parent, 'check-answer' + (missed ? ' is-missed' : '')), mine = last.picks?.[q.id]; card.dataset.question = q.id; add('h4', pick(q.q), card); if (q.code) { const pre = add('pre', q.code, card, 'lab-output'); pre.tabIndex = 0; pre.lang = 'en'; }
         const dl = add('dl', '', card), line = (name, text) => { const d = add('div', '', dl); add('dt', name, d); add('dd', text, d); };
         if (missed) line(t('Your answer', 'আপনার উত্তর'), mine >= 0 ? pick(q.options[mine]) : t('I don’t know', 'জানি না'));
-        line(t('Right answer', 'সঠিক উত্তর'), pick(q.options[q.answer])); line(t('Why', 'কেন'), pick(q.why));
+        line(t('Right answer', 'ঠিক উত্তর'), pick(q.options[q.answer])); line(t('Why', 'কেন'), pick(q.why));
         if (missed) { const box = add('div', '', card); box.dataset.sectorMistake = ''; box.dataset.sector = sector.id; box.dataset.question = q.id; box.dataset.answer = mine ?? -1; window.SectorTutor?.mountMistake(box); }
     }
 

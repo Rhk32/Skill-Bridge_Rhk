@@ -65,7 +65,7 @@ const req = (lessonId, o = {}) => ({ version: 2, lessonId, activityId: 'lesson-c
 
     await test('page wiring: an always-visible panel on every lesson, no attempt gate, shared endpoint, bilingual, core tutor files untouched', () => {
         const js = read('prototype/cpp-topic-tutor.js') + read('prototype/tutor-panel.js'), html = read('prototype/cpp-lesson.html');
-        assert.match(js, /Ask AI Tutor/); assert.match(js, /AI টিউটরকে জিজ্ঞাসা করুন/); assert.match(js, /activityId: 'lesson-content'/); assert.match(js, /\/api\/cpp\/tutor'/);
+        assert.match(js, /Ask AI Tutor/); assert.match(js, /AI টিউটরকে জিজ্ঞেস করুন/); assert.match(js, /activityId: 'lesson-content'/); assert.match(js, /\/api\/cpp\/tutor'/);
         assert.doesNotMatch(js, /NEEDED|hidden = /, 'no attempt gate');
         assert.ok(html.indexOf('cpp-topic-tutor.js') > html.indexOf('cpp-topic-lessons.js') && html.indexOf('cpp-topic-tutor.js') < html.indexOf('cpp-lesson.js"'));
         for (const coreFile of ['cpp-interactive-lesson.js', 'cpp-ai-tutor-ui.js']) assert.ok(!js.includes(coreFile), 'does not touch the interactive tutor');

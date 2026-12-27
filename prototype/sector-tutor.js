@@ -6,7 +6,7 @@
 const SectorTutor = (() => {
     const TEXTS = {
         sector: { en: { intro: 'Ask anything about this field, or let the tutor teach you a part of it. If it needs to know something first, it will ask you. Study questions only.', quick: ['Where should I start in this sector?', 'Teach me the most important idea in this field', 'What does a normal working day look like in this job?'] },
-            bn: { intro: 'এই সেক্টর নিয়ে যা জানতে চান জিজ্ঞাসা করুন, অথবা কোনো একটি অংশ টিউটরের কাছে শিখুন। দরকার হলে টিউটর আগে আপনাকে একটি প্রশ্ন করবে। এখানে শুধু পড়াশোনার প্রশ্ন করা যায়।', quick: ['এই সেক্টরে আমি কোথা থেকে শুরু করব?', 'এখানকার সবচেয়ে জরুরি বিষয়টি শেখান', 'এই কাজে একটা সাধারণ দিন কেমন যায়?'] } },
+            bn: { intro: 'এই সেক্টর নিয়ে যা জানতে চান জিজ্ঞেস করুন, অথবা কোনো একটি অংশ টিউটরের কাছে শিখুন। দরকার হলে টিউটর আগে আপনাকে একটি প্রশ্ন করবে। এখানে শুধু পড়াশোনার প্রশ্ন করা যায়।', quick: ['এই সেক্টরে আমি কোথা থেকে শুরু করব?', 'এখানকার সবচেয়ে জরুরি বিষয়টি শেখান', 'এই কাজে একটা সাধারণ দিন কেমন যায়?'] } },
         module: { en: { intro: 'Ask about this module, or let the tutor teach it to you step by step.', quick: ['Teach me this module step by step', 'Show me where this is used in a real job', 'Ask me a question to test me on this module'] },
             bn: { intro: 'এই মডিউল নিয়ে প্রশ্ন করুন, অথবা টিউটরের কাছে ধাপে ধাপে শিখুন।', quick: ['এই মডিউলটি আমাকে ধাপে ধাপে শেখান', 'সত্যিকারের কাজে এটি কোথায় লাগে দেখান', 'এই মডিউল থেকে আমাকে একটি প্রশ্ন করুন'] } },
         lab: { en: { intro: 'Stuck? Ask about the idea behind this lab. The tutor gives you the next step, not the finished lab.', quick: ['Teach me the idea behind this lab', 'What should my first step be?'] },

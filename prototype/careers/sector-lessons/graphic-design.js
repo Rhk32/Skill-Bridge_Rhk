@@ -15,7 +15,7 @@ SectorLessons.add('graphic-design', {
 
 squint test           five spots              one title, then the date`,
                 note: ['Nothing was removed. The calm poster has the same five facts.', 'কিছুই বাদ দেওয়া হয়নি। শান্ত পোস্টারটিতেও ওই পাঁচটি তথ্যই আছে।'] },
-            mistakes: [['Making everything important because the client says everything is important.', 'ক্লায়েন্ট বলেছেন সবই জরুরি, তাই সবকিছুকেই জরুরি বানানো।'], ['Using five weak differences instead of one strong one.', 'একটি বড় পার্থক্যের বদলে পাঁচটি ছোট পার্থক্য রাখা।']],
+            mistakes: [['Making everything important because the client says everything is important.', 'ক্লায়েন্ট বলেছেন সবই জরুরি, তাই সবকিছুকেই জরুরি বানানো।'], ['Using five weak differences instead of one strong one.', 'একটি বড় তফাতের বদলে পাঁচটি ছোট তফাত রাখা।']],
             task: ['Take a photo of a crowded poster in your street. Write the order that you think is right and lay it out again with only one typeface.', 'রাস্তার একটি গাদাগাদি পোস্টারের ছবি তুলুন। আপনার মতে ঠিক ক্রমটি লিখুন, আর একটিমাত্র ফন্ট দিয়ে সেটি নতুন করে সাজান।'], link: 'canvacourse',
             quiz: [
                 { q: ['What do you do before opening the program?', 'প্রোগ্রাম খোলার আগে কী করবেন?'], right: ['Write down the order of importance', 'কোনটির পরে কোনটি জরুরি, লিখে নেব'], wrong: [['Choose five fonts', 'পাঁচটি ফন্ট বাছব'], ['Look for effects', 'effect খুঁজব']], why: ['The design only shows a decision you have already made.', 'ডিজাইন শুধু দেখায় আপনি আগে কী ঠিক করেছেন।'] },
@@ -129,7 +129,7 @@ What do people remember?   first: "colourful"   second: "Sunday"`,
             ] },
         { id: 'contrast', title: ['Can your grandmother read it in the sun?', 'রোদে দাঁড়িয়ে আপনার দাদি পড়তে পারবেন?'], min: 20,
             idea: [
-                ['Your screen is bright and your eyes are young. The bus stop is not. Contrast can be measured: from 1 to 1, invisible, to 21 to 1, black on white. The web rules ask for at least 4.5 for normal text and 3 for large text. Free checkers tell you the number in two seconds.', 'আপনার পর্দা উজ্জ্বল, চোখও তরুণ। বাসস্টপ তেমন নয়। Contrast মাপা যায়: 1 : 1 মানে দেখাই যায় না, আর 21 : 1 মানে সাদার ওপর কালো। ওয়েবের নিয়ম চায় সাধারণ লেখায় অন্তত 4.5, আর বড় লেখায় 3। বিনা মূল্যের টুলে দুই সেকেন্ডেই সংখ্যাটি জানা যায়।'],
+                ['Your screen is bright and your eyes are young. The bus stop is not. Contrast can be measured: from 1 to 1, invisible, to 21 to 1, black on white. The web rules ask for at least 4.5 for normal text and 3 for large text. Free checkers tell you the number in two seconds.', 'আপনার পর্দা উজ্জ্বল, চোখও তরুণ। বাসস্টপ তেমন নয়। Contrast মাপা যায়: 1 : 1 মানে দেখাই যায় না, আর 21 : 1 মানে সাদার ওপর কালো। ওয়েবের নিয়ম চায় সাধারণ লেখায় অন্তত 4.5, আর বড় লেখায় 3। ফ্রির টুলে দুই সেকেন্ডেই সংখ্যাটি জানা যায়।'],
                 ['The difficult case is text on a photo. A part of the letters is on the sky, a part on a dark tree. Do not repair it with a black outline. Darken the photo a little, lay a soft gradient under the text, or simply move the text to a calm place. And never let a colour alone carry the message.', 'সবচেয়ে ঝামেলার হলো ছবির ওপর লেখা। অক্ষরের কিছুটা পড়ে আকাশে, কিছুটা গাঢ় গাছের ওপর। কালো দাগ টেনে এটি সারাবেন না। ছবিটি একটু গাঢ় করুন, লেখার নিচে নরম একটি gradient দিন, কিংবা লেখাটি শান্ত কোনো জায়গায় সরান। আর শুধু রঙের ওপর ভরসা করে কিছু বোঝাবেন না।'],
             ],
             example: { code: `Text      Background     Ratio   Normal   Large
@@ -153,7 +153,7 @@ after    "Sold out" crossed    "Free" with tick`,
         { id: 'choose-typeface', title: ['A typeface is a voice', 'ফন্ট হলো কণ্ঠস্বর'], min: 20,
             idea: [
                 ['Read the same sentence in a round, a stiff and a handwritten typeface: three people seem to speak. First ask what the job is. A headline of three words may have character. Four pages of text need a quiet voice that you stop noticing after one line.', 'একই বাক্য একটি গোলগাল, একটি গম্ভীর আর একটি হাতের লেখার ফন্টে পড়ুন: মনে হবে তিনজন মানুষ কথা বলছেন। আগে জিজ্ঞেস করুন কাজটি কী। তিন শব্দের শিরোনামে চরিত্র থাকতে পারে। চার পাতার লেখায় লাগে শান্ত কণ্ঠ, এক লাইন পরেই যার কথা আর মনে থাকে না।'],
-                ['Then test it with difficult words, not with "Hello". Are I, l and 1 different? Is there a real bold? For Bangla try joined letters, such as those in the example, and the taka sign. Finally read the licence: free for private use does not mean free for a client.', 'তারপর সহজ শব্দ নয়, কঠিন শব্দ দিয়ে পরীক্ষা করুন। I, l আর 1 কি আলাদা দেখায়? সত্যিকারের bold আছে? বাংলার জন্য ক্ষ, ঙ্গ, ন্ত্র জাতীয় যুক্তাক্ষর আর টাকার চিহ্ন বসিয়ে দেখুন। শেষে লাইসেন্স পড়ুন: নিজের কাজে বিনা মূল্যে মানেই ক্লায়েন্টের কাজেও বিনা মূল্যে নয়।'],
+                ['Then test it with difficult words, not with "Hello". Are I, l and 1 different? Is there a real bold? For Bangla try joined letters, such as those in the example, and the taka sign. Finally read the licence: free for private use does not mean free for a client.', 'তারপর সহজ শব্দ নয়, কঠিন শব্দ দিয়ে পরীক্ষা করুন। I, l আর 1 কি আলাদা দেখায়? সত্যিকারের bold আছে? বাংলার জন্য ক্ষ, ঙ্গ, ন্ত্র জাতীয় যুক্তাক্ষর আর টাকার চিহ্ন বসিয়ে দেখুন। শেষে লাইসেন্স পড়ুন: নিজের কাজে ফ্রি মানেই ক্লায়েন্টের কাজেও ফ্রি নয়।'],
             ],
             example: { code: `Test line for every new typeface
 English   Illinois 1l 0O  Rs. "quote"  fi  AV To
@@ -166,10 +166,10 @@ price list                figures of equal width
 wedding card              elegance, but the address in a plain one`,
                 note: ['If a joined letter breaks apart, the typeface is out, however beautiful it is.', 'যুক্তাক্ষর ভেঙে গেলে ফন্টটি বাদ, দেখতে যত সুন্দরই হোক।'] },
             mistakes: [['Setting the address on a card in a curly script. The courier cannot read it.', 'কার্ডের ঠিকানা প্যাঁচানো ফন্টে লেখা। কুরিয়ারের লোক পড়তেই পারেন না।'], ['Letting the program fake a bold that the typeface does not have.', 'ফন্টে bold নেই, তবু প্রোগ্রামকে দিয়ে নকল bold বানানো।']],
-            task: ['Set the test line in five free Bangla typefaces. Write one sentence about each: for which job would you take it?', 'বিনা মূল্যের পাঁচটি বাংলা ফন্টে পরীক্ষার লাইনটি লিখুন। প্রতিটি নিয়ে এক বাক্য লিখুন: কোন কাজে নেবেন?'], link: 'fontsuse',
+            task: ['Set the test line in five free Bangla typefaces. Write one sentence about each: for which job would you take it?', 'ফ্রির পাঁচটি বাংলা ফন্টে পরীক্ষার লাইনটি লিখুন। প্রতিটি নিয়ে এক বাক্য লিখুন: কোন কাজে নেবেন?'], link: 'fontsuse',
             quiz: [
                 { q: ['What do you test first in a Bangla typeface?', 'বাংলা ফন্টে আগে কী পরীক্ষা করবেন?'], right: ['Joined letters', 'যুক্তাক্ষর'], wrong: [['The colour', 'রং'], ['The name', 'নাম']], why: ['They are what breaks most often.', 'সবচেয়ে বেশি ভাঙে সেগুলোই।'] },
-                { q: ['A font is "free for personal use". May you use it for a shop\'s logo?', 'ফন্টটি “free for personal use”। দোকানের logo-তে ব্যবহার করতে পারবেন?'], right: ['No, a commercial licence is needed', 'না, ব্যবসার কাজের লাইসেন্স লাগবে'], wrong: [['Yes, free is free', 'হ্যাঁ, বিনা মূল্যে তো বিনা মূল্যেই'], ['Yes, if it is small', 'হ্যাঁ, ছোট হলে']], why: ['A shop is not personal use.', 'দোকান তো ব্যক্তিগত কাজ নয়।'] },
+                { q: ['A font is "free for personal use". May you use it for a shop\'s logo?', 'ফন্টটি “free for personal use”। দোকানের logo-তে ব্যবহার করতে পারবেন?'], right: ['No, a commercial licence is needed', 'না, ব্যবসার কাজের লাইসেন্স লাগবে'], wrong: [['Yes, free is free', 'হ্যাঁ, ফ্রি তো ফ্রিতেই'], ['Yes, if it is small', 'হ্যাঁ, ছোট হলে']], why: ['A shop is not personal use.', 'দোকান তো ব্যক্তিগত কাজ নয়।'] },
             ] },
         { id: 'pairing', title: ['Two are enough', 'দুটিই যথেষ্ট'], min: 15,
             idea: [

@@ -7,7 +7,7 @@ const CppMistakeHelp = (() => {
             error: 'The tutor could not answer this time. Please press the button again.', limited: 'The tutor is busy or its limit was reached. Please try again in a minute.',
             short: 'Write your attempt in the box first. A few lines are enough.', long: 'Your answer must be under 6000 characters.',
             first: 'Please explain my mistake and show me the right form.', privacy: 'Your answer is sent to an AI service. Replies can be wrong.' },
-        bn: { explain: 'আমার ভুলটি বুঝিয়ে দিন', loading: 'টিউটর আপনার উত্তর পড়ছে…', follow: 'এই ভুলটি নিয়ে আরও জানতে চান?', send: 'জিজ্ঞাসা করুন', you: 'আপনি', tutor: 'টিউটর',
+        bn: { explain: 'আমার ভুলটি বুঝিয়ে দিন', loading: 'টিউটর আপনার উত্তর পড়ছে…', follow: 'এই ভুলটি নিয়ে আরও জানতে চান?', send: 'জিজ্ঞেস করুন', you: 'আপনি', tutor: 'টিউটর',
             error: 'টিউটর এবার উত্তর দিতে পারেনি। বোতামটি আবার চাপুন।', limited: 'টিউটর এখন ব্যস্ত, অথবা এখনকার মতো ব্যবহারের সীমা শেষ। এক মিনিট পরে আবার চেষ্টা করুন।',
             short: 'আগে ঘরে নিজের মতো করে কিছু লিখুন। কয়েক লাইন হলেই হবে।', long: 'আপনার উত্তর 6000 অক্ষরের মধ্যে হতে হবে।',
             first: 'আমার ভুলটি বুঝিয়ে দিন, আর ঠিকটা কেমন হবে দেখান।', privacy: 'আপনার উত্তর একটি AI সেবায় পাঠানো হয়। AI ভুলও করতে পারে।' }

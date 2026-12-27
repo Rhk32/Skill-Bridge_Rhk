@@ -31,7 +31,7 @@
             const card=el('article',undefined,grid);card.className='skill-card';
             el('h4',CppAdaptive.catalog.competencies.find(s=>s.id===c.id).title,card);
             el('p',t(`${c.correct} of 4 correct`,`৪টির মধ্যে ${c.correct}টি ঠিক`),card).className='result-score';
-            const meter=el('progress',undefined,card);meter.max=4;meter.value=c.correct;meter.setAttribute('aria-label',t('Correct answers','সঠিক উত্তর'));
+            const meter=el('progress',undefined,card);meter.max=4;meter.value=c.correct;meter.setAttribute('aria-label',t('Correct answers','ঠিক উত্তর'));
             const line=(label,text)=>{const p=el('p',undefined,card);el('strong',label,p);p.append(text);};
             if(c.strengths.length)line(t('You got right: ','যা পেরেছেন: '),c.strengths.map(words).join(', '));
             if(c.gaps.length)line(t('To learn: ','যা শিখবেন: '),c.gaps.map(g=>words(g.tag)).join(', '));
@@ -51,7 +51,7 @@
             if(!r.lessonId)el('span',t(' No lesson yet: study this one on your own.',' এ নিয়ে এখনো আমাদের পাঠ নেই, নিজে পড়ে নিন।'),li);}
         if(!priorities.length)el('p',t('You made no mistakes in these questions. The topics above are ideas for going further on your own.','এই প্রশ্নগুলোতে আপনার কোনো ভুল হয়নি। আরও এগোতে চাইলে ওপরের বিষয়গুলো নিজে পড়তে পারেন।'),box);
         const feedback=el('details',undefined,box);el('summary',t('Review answers after completion','শেষ হলো, এবার উত্তরগুলো দেখে নিন'),feedback);
-        for(const r of record.results){const q=CppAdaptive.bank.items.find(q=>q.id===r.questionId);el('h4',q[lang].question,feedback);el('p',t('Your answer: ','আপনার উত্তর: ')+q[lang].options[r.answerIndex],feedback);el('p',t('Correct answer: ','সঠিক উত্তর: ')+q[lang].options[q.correctIndex],feedback);el('p',q[lang].explanation,feedback);
+        for(const r of record.results){const q=CppAdaptive.bank.items.find(q=>q.id===r.questionId);el('h4',q[lang].question,feedback);el('p',t('Your answer: ','আপনার উত্তর: ')+q[lang].options[r.answerIndex],feedback);el('p',t('Correct answer: ','ঠিক উত্তর: ')+q[lang].options[q.correctIndex],feedback);el('p',q[lang].explanation,feedback);
             if(r.answerIndex!==q.correctIndex&&typeof CppMistakeHelp!=='undefined')CppMistakeHelp.mount(feedback,{key:'skills:'+q.id+':'+r.answerIndex,language:()=>lang,request:()=>({lessonId:q.competencyId,activityId:'skills-check',interaction:{type:'check',questionId:q.id,answer:r.answerIndex}})});}
     }
     // Point at the first skill without a rating instead of only saying "save your ratings".

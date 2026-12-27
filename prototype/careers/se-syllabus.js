@@ -10,7 +10,7 @@ const SE_SYLLABUS = {
     version: 2,
     checkedOn: '2026-12-23',
     bdSources: {
-        buet: { name: 'BUET', programme: 'B.Sc. in CSE', note: ['Course contents, 2023 version (Level 4 Term 2: 2016 version)', 'কোর্সে যা পড়ানো হয়, ২০২৩ সালের সংস্করণ (Level 4 Term 2: ২০১৬ সালের সংস্করণ)'], url: 'https://cse.buet.ac.bd/academics/ug_courses' },
+        buet: { name: 'BUET', programme: 'B.Sc. in CSE', note: ['Course contents, 2023 version (Level 4 Term 2: 2016 version)', 'কোর্সে যা পড়ানো হয়, ২০২৩ সালের version (Level 4 Term 2: ২০১৬ সালের version)'], url: 'https://cse.buet.ac.bd/academics/ug_courses' },
         du: { name: 'University of Dhaka', programme: 'B.Sc. (Hons) in CSE', note: ['Curriculum from 2023-2024; the public list gives course titles only', '২০২৩-২০২৪ থেকে চালু সিলেবাস। সবার জন্য খোলা তালিকায় শুধু কোর্সের নাম আছে'], url: 'https://ssl.du.ac.bd/fontView/images/syllabus/1726402653CSEDU_UG_Curriculum_Web_VERSION_26Pages.pdf' }
     },
     guidelines: { cs2023: { name: 'CS2023 (ACM, IEEE-CS, AAAI)', note: ['International computer science curriculum guidelines', 'কম্পিউটার সায়েন্স কী কী পড়ানো উচিত, তার আন্তর্জাতিক গাইডলাইন'], url: 'https://csed.acm.org/knowledge-areas/' } },
@@ -149,7 +149,7 @@ const SE_SYLLABUS = {
             jobSkills: ['git', 'linux'], interviewsChecked: true,
             questions: [
                 { q: ['What is the difference between Git and GitHub?', 'Git আর GitHub-এর তফাত কী?'],
-                  a: ['Git is the version control tool on your computer. GitHub is an online service that hosts Git repositories and adds pull requests and reviews.', 'Git আপনার কম্পিউটারে থাকা একটি টুল, যা কোডের প্রতিটি সংস্করণ মনে রাখে। GitHub একটি অনলাইন সেবা, যেখানে Git repository রাখা যায়। সেখানে pull request ও review-ও করা যায়।'] },
+                  a: ['Git is the version control tool on your computer. GitHub is an online service that hosts Git repositories and adds pull requests and reviews.', 'Git আপনার কম্পিউটারে থাকা একটি টুল, যা কোডের প্রতিটি version মনে রাখে। GitHub একটি অনলাইন সেবা, যেখানে Git repository রাখা যায়। সেখানে pull request ও review-ও করা যায়।'] },
                 { q: ['You and a teammate changed the same line. What happens on merge, and what do you do?', 'আপনি আর আপনার সহকর্মী একই লাইন বদলেছেন। Merge করলে কী হবে? আপনি কী করবেন?'],
                   a: ['Git reports a conflict. Read both versions, choose or combine them, run the tests, then commit the result.', 'Git জানাবে conflict হয়েছে। দুজনের লেখাই পড়ুন, একটি বেছে নিন বা দুটি মিলিয়ে নিন, test চালান, তারপর commit করুন।'] },
                 { q: ['A script says "Permission denied". What do you check first?', 'একটি script চালাতে গেলে লেখা আসছে "Permission denied"। আগে কী দেখবেন?'],
@@ -205,7 +205,7 @@ const SE_SYLLABUS = {
                 { q: ['Which inputs would you test for a function that returns the largest number in a list?', 'একটি function তালিকার সবচেয়ে বড় সংখ্যাটি দেয়। কোন কোন input দিয়ে এটি পরীক্ষা করবেন?'],
                   a: ['An empty list, one item, all negative numbers, repeated largest values, and the largest value at the start and at the end.', 'খালি তালিকা, মাত্র একটি সংখ্যা, সব ঋণাত্মক সংখ্যা, সবচেয়ে বড় সংখ্যা একাধিকবার, আর সেটি একদম শুরুতে বা একদম শেষে।'] },
                 { q: ['A user says "the page is broken". What are your first steps?', 'একজন ব্যবহারকারী বললেন, "পেজটা কাজ করছে না"। আপনি প্রথমে কী কী করবেন?'],
-                  a: ['Ask for exact steps and the error, reproduce it, narrow it to the smallest failing case, then fix it and add a test.', 'ঠিক কী কী করেছিলেন আর কী error এসেছে, জিজ্ঞাসা করুন। নিজে একই সমস্যা ঘটিয়ে দেখুন। সবচেয়ে ছোট যে উদাহরণে ভুল হয়, সেটি বের করুন। তারপর ঠিক করুন আর একটি test যোগ করুন।'] },
+                  a: ['Ask for exact steps and the error, reproduce it, narrow it to the smallest failing case, then fix it and add a test.', 'ঠিক কী কী করেছিলেন আর কী error এসেছে, জিজ্ঞেস করুন। নিজে একই সমস্যা ঘটিয়ে দেখুন। সবচেয়ে ছোট যে উদাহরণে ভুল হয়, সেটি বের করুন। তারপর ঠিক করুন আর একটি test যোগ করুন।'] },
                 { q: ['What is a regression test?', 'regression test কাকে বলে?'],
                   a: ['A test that checks that something that worked before, or a bug that was fixed, still works after new changes.', 'আগে যা ঠিক চলত, বা যে bug ঠিক করা হয়েছে, নতুন বদলের পরেও তা ঠিক আছে কি না, এই test তা দেখে।'] }]
         },
@@ -511,7 +511,7 @@ const SE_SYLLABUS = {
             cs2023: 'Society, Ethics, and the Profession (SEP)',
             pick: ['Short pages for each kind of interview question.', 'ইন্টারভিউয়ের প্রতিটি ধরনের প্রশ্ন নিয়ে ছোট ছোট পেজ।'],
             courses: [
-                { key: 'star', part: ['STAR answers, common questions, self introduction, questions to ask', 'STAR নিয়মে উত্তর, যেসব প্রশ্ন প্রায়ই আসে, নিজের পরিচয় দেওয়া, আর আপনি যা জিজ্ঞাসা করতে পারেন'] },
+                { key: 'star', part: ['STAR answers, common questions, self introduction, questions to ask', 'STAR নিয়মে উত্তর, যেসব প্রশ্ন প্রায়ই আসে, নিজের পরিচয় দেওয়া, আর আপনি যা জিজ্ঞেস করতে পারেন'] },
                 { key: 'odin', part: ['Getting Hired: 12 lessons and 2 projects', 'Getting Hired: ১২টি পাঠ ও ২টি প্রজেক্ট'] },
                 { key: 'missing', part: ['Beyond the Code', 'Beyond the Code'] }],
             jobSkills: ['communication', 'teamwork', 'learning', 'documentation'], interviewsChecked: true,
@@ -521,7 +521,7 @@ const SE_SYLLABUS = {
                 { q: ['You do not know the answer to a technical question. What do you say?', 'কারিগরি একটি প্রশ্নের উত্তর আপনি জানেন না। কী বলবেন?'],
                   a: ['Say so honestly, share what you do know that is close, and explain how you would find out. Do not guess with confidence.', 'সোজা বলে দিন যে জানেন না। কাছাকাছি যা জানেন তা বলুন, আর কীভাবে উত্তরটি খুঁজে বের করবেন তা জানান। আন্দাজে বলে জানার ভান করবেন না।'] },
                 { q: ['Why did you choose this technology for your project?', 'আপনার প্রজেক্টে এই প্রযুক্তি কেন বেছে নিলেন?'],
-                  a: ['Compare it with one other option, name a benefit and a drawback for your case, and say what you would change now.', 'আরেকটির সঙ্গে তুলনা করুন। আপনার প্রজেক্টে এর একটি সুবিধা আর একটি অসুবিধা বলুন। আর এখন হলে কী বদলাতেন, তা-ও বলুন।'] }]
+                  a: ['Compare it with one other option, name a benefit and a drawback for your case, and say what you would change now.', 'আরেকটির সঙ্গে মিলিয়ে দেখুন। আপনার প্রজেক্টে এর একটি সুবিধা আর একটি অসুবিধা বলুন। আর এখন হলে কী বদলাতেন, তা-ও বলুন।'] }]
         }
     ]
 };

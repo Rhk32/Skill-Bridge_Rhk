@@ -3,7 +3,7 @@
 const CPP_TOPIC_LESSONS_BN = {
     cpp_variables: {
         title: "Variable, data type আর যোগ-বিয়োগ-গুণ-ভাগ",
-        objectives: ["সঠিক type বেছে variable declare করতে ও শুরুর মান দিতে পারবেন।", "integer division, type conversion ও বড় সংখ্যার হিসাবে কী ফল আসবে, তা আগেই বলতে পারবেন।"],
+        objectives: ["ঠিক type বেছে variable declare করতে ও শুরুর মান দিতে পারবেন।", "integer division, type conversion ও বড় সংখ্যার হিসাবে কী ফল আসবে, তা আগেই বলতে পারবেন।"],
         blocks: [
             { title: "প্রতিটি variable-এর একটি type, একটি নাম ও একটি মান থাকে", text: "একটি variable কী ধরনের মান রাখবে আর তা দিয়ে কী করা যাবে, সেটি type ঠিক করে দেয়। int রাখে পূর্ণসংখ্যা, double রাখে দশমিক সংখ্যা, char রাখে একটি অক্ষর, bool রাখে true বা false, আর std::string (<string> থেকে) রাখে লেখা। Variable declare করার সময়েই মান দিন। মান না দিলে local int-এ কী আছে তা কেউ জানে না, আর সেটি পড়া undefined behavior। const লিখলে মানটি আর বদলানো যায় না।" },
             { title: "Integer division ও type conversion", text: "দুটি সংখ্যাই integer হলে / দশমিকের পরের অংশ ফেলে দেয় (শূন্যের দিকে কাটে)। একে integer division বলে। % দেয় ভাগশেষ। দশমিকসহ ফল চাইলে ভাগ করার আগে একটি সংখ্যাকে double বানিয়ে নিন। double থেকে int বানালেও দশমিক অংশ কেটে যায়, round হয় না।" },
@@ -646,7 +646,7 @@ const CPP_TOPIC_LESSONS_BN = {
         objectives: ["তিনটি পরিচিত ফাঁক চিনতে পারবেন: injection, cross-site scripting আর broken access control।", "Web app প্রকাশ করার আগে ছোট একটি checklist দিয়ে দেখে নিতে পারবেন।"],
         blocks: [
             { title: "Data যেন কখনো কোড হয়ে না যায়", text: "অনেক আক্রমণের কৌশল একই: ব্যবহারকারীর লেখা command-এর সঙ্গে মিশে যায়, আর কম্পিউটার তা চালিয়ে ফেলে। Email-এর ঘরে কেউ ' OR '1'='1 লিখলে খারাপ query-টি সব ব্যবহারকারীর তথ্য দিয়ে দেয়। Parameter হিসেবে পাঠালে একই লেখা হয় শুধু একটি অদ্ভুত email। একইভাবে web page-এ যাচাই না করা লেখা অন্যের browser-এ script চালাতে পারে। তাই data আর কোড আলাদা রাখুন। আর input নিজের পেজ থেকে এলেও চোখ বুজে বিশ্বাস করবেন না।" },
-            { title: "Broken access control", text: "Web app-এর সবচেয়ে বড় ঝুঁকিগুলোর একটি পরিচিত তালিকা হলো OWASP Top 10। তার ২০২৫ সংস্করণে এক নম্বরে আছে broken access control। এর মানে, কেউ এমন কিছু দেখতে বা বদলাতে পারছেন যা তাঁর নয়, প্রায়ই address-এর একটি সংখ্যা বদলেই। Link লুকিয়ে রাখলে লাভ হয় না। Server-কে প্রতিবার দেখতে হবে জিনিসটি কার, বা এই ব্যবহারকারীর role কী। আর সন্দেহ থাকলে অনুমতি না দেওয়াই নিরাপদ।" },
+            { title: "Broken access control", text: "Web app-এর সবচেয়ে বড় ঝুঁকিগুলোর একটি পরিচিত তালিকা হলো OWASP Top 10। তার ২০২৫ সালের version-এ এক নম্বরে আছে broken access control। এর মানে, কেউ এমন কিছু দেখতে বা বদলাতে পারছেন যা তাঁর নয়, প্রায়ই address-এর একটি সংখ্যা বদলেই। Link লুকিয়ে রাখলে লাভ হয় না। Server-কে প্রতিবার দেখতে হবে জিনিসটি কার, বা এই ব্যবহারকারীর role কী। আর সন্দেহ থাকলে অনুমতি না দেওয়াই নিরাপদ।" },
             { title: "গোপন key, update আর ছোট একটি checklist", text: "Public repository-তে key চলে গেলে scanner প্রোগ্রাম খুব দ্রুত তা খুঁজে পেতে পারে। এমন হলে সবার আগে key-টি বাতিল করে নতুন একটি বানান। শুধু ফাইল মুছলে হবে না, কারণ Git history-তে সেটি থেকে যায়। Key আর password রাখুন environment variable বা secret manager-এ। আপনার app-এ অন্যদের লেখা কোডও আছে, তাই library-গুলো নিয়মিত update করুন। আর আক্রমণের অনুশীলন করুন শুধু শেখার জন্য বানানো site-এ, বা যেখানে পরিষ্কার অনুমতি আছে।" }
         ],
         mistakes: ["শুধু browser-এ input যাচাই করা, অথচ যে কেউ সরাসরি API call করতে পারে।", "ফাঁস হওয়া key বাতিল না করে শুধু কোড থেকে মুছে দেওয়া।", "অনুমতি ছাড়া সত্যিকারের website-এ আক্রমণ চালিয়ে দেখা। এটি বেআইনি হতে পারে।"],

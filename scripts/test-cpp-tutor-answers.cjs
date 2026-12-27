@@ -93,7 +93,7 @@ const keepAlive = setInterval(() => {}, 1000);
                 setup(); const help = await createConversationalTutor({ env }).help(check(), reserve);
                 assert.equal(help.source, 'reviewed'); assert.ok(help.reply.includes(q.explanation) && help.reply.includes(q.options[q.answer]));
             }
-            assert.match((await createConversationalTutor({ env: {} }).help(check({ language: 'bn', question: 'আমার ভুলটি বুঝিয়ে দিন।' }))).reply, /সঠিক উত্তর/);
+            assert.match((await createConversationalTutor({ env: {} }).help(check({ language: 'bn', question: 'আমার ভুলটি বুঝিয়ে দিন।' }))).reply, /ঠিক উত্তর/);
             console.error = realError;
         });
         await test('practice attempts: mistakes show the right form, correct work is not called wrong, empty attempts do not unlock the solution', async () => {
