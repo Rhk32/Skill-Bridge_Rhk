@@ -77,7 +77,7 @@ const SkillBridgeScene = (() => {
                 const rows = SECTORS.map((s, i) => { const r = el('button', 'live-row', list), p = el('img', '', r); r.type = 'button'; r.tabIndex = i ? -1 : 0; r.setAttribute('aria-pressed', 'false'); p.loading = 'lazy'; p.alt = ''; p.width = p.height = 44; p.src = SkillArt.url(s.id); el('b', '', r, s.name[bangla() ? 1 : 0]); el('span', '', r, s.page ? t('45 lessons', '৪৫টি পাঠ') : t(`${s.labs} labs`, `${num(s.labs)}টি ল্যাব`)); return r; });
                 const pick = i => {
                     rows.forEach((r, k) => { r.classList.toggle('is-on', k === i); r.setAttribute('aria-pressed', String(k === i)); r.tabIndex = k === i ? 0 : -1; });
-                    const a = box.closest('.live-card')?.querySelector('.live-foot a'); if (a) { a.href = SECTORS[i].page || 'sectors.html#' + SECTORS[i].id; a.textContent = t('Open this career', 'এই ক্যারিয়ার খুলুন'); }
+                    const a = box.closest('.live-card')?.querySelector('.live-foot a'); if (a) { a.href = SECTORS[i].page || 'sectors.html#' + SECTORS[i].id; a.textContent = t('Open this career', 'এই ক্যারিয়ারটি খুলুন'); }
                 };
                 // While scrolling, the row under the mouse lights up. By touch, the light moves down the list with the scroll.
                 list.addEventListener('pointermove', e => { mouseY = e.pointerType === 'mouse' ? e.clientY : null; }); list.addEventListener('pointerleave', () => { mouseY = null; });
@@ -100,7 +100,7 @@ const SkillBridgeScene = (() => {
                 const row = el('div', 'live-trace', box); [1, 3, 6, 10].forEach((n, i) => { const s = el('span', '', row, 'sum ' + num(n)); run(300 + code.length * 42 + 250 + i * 330, () => s.classList.add('is-on')); });
             } },
         { // practise: a try, an answer, another try
-            art: 'embedded', href: 'sectors.html', action: ['See all 25 sectors with labs', 'ল্যাবসহ সব ২৫টি সেক্টর দেখুন'], time: 6600, build(box, head, run) {
+            art: 'embedded', href: 'sectors.html', action: ['See all 25 sectors with labs', '২৫টি সেক্টর ও ল্যাব দেখুন'], time: 6600, build(box, head, run) {
                 const task = Object.values(CPP_CODE_CHALLENGES)[0], words = task[bangla() ? 'bn' : 'en']; el('p', 'live-title', box, words.title);
                 const blocks = el('div', 'live-blocks', box), parts = task.blocks.map(b => el('code', '', blocks, b.code)), say = el('p', 'live-say', box, words.incorrect);
                 parts.forEach((p, i) => run(500 + i * 500, () => parts.forEach(x => x.classList.toggle('is-on', x === p))));
@@ -109,7 +109,7 @@ const SkillBridgeScene = (() => {
             } },
         { // see your progress: a line that grows
             art: 'data-science', href: 'journey.html#impact', action: ['See my progress', 'আমার অগ্রগতি দেখুন'], time: 6200, build(box, head, run) {
-                example(head); const total = Object.keys(CPP_LESSONS).length + Object.keys(CPP_TOPIC_LESSONS).length, big = el('p', 'live-number', box), n = el('b', '', big, num(0)); el('span', '', big, t(`of ${total} lessons`, `/ ${num(total)}টি পাঠ`));
+                example(head); const total = Object.keys(CPP_LESSONS).length + Object.keys(CPP_TOPIC_LESSONS).length, big = el('p', 'live-number', box), n = el('b', '', big, num(0)); el('span', '', big, t(`of ${total} lessons`, `${num(total)}টি পাঠের মধ্যে`));
                 const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 300 96'); svg.classList.add('live-graph'); box.append(svg);
                 for (const [cls, d] of [['area', 'M0 90C50 86 70 78 100 66S160 52 190 40 250 26 292 10V96H0Z'], ['line', 'M0 90C50 86 70 78 100 66S160 52 190 40 250 26 292 10']]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); p.setAttribute('pathLength', 1); svg.append(p); }
                 run(300, () => { svg.classList.add('is-on'); count(n, 18, 2400, num); });
@@ -165,7 +165,7 @@ const SkillBridgeScene = (() => {
         poster.alt = ''; poster.fetchPriority = 'high'; canvas.setAttribute('aria-hidden', 'true'); title.before(box); words.append(title, lead);
         const water = el('canvas', 'bridge-water', box); water.setAttribute('aria-hidden', 'true'); const pins = el('div', 'bridge-pins', view), panel = el('div', 'bridge-live', box); box.setAttribute('aria-label', t('Your path', 'আপনার পথ')); pins.setAttribute('aria-hidden', 'true');
         const hint = el('span', 'bridge-hint', pins, t('Slide the light', 'আলোটা সরান')), pin = STOP.map((_, i) => { const b = el('span', 'bridge-pin', pins); el('b', '', b, num(i + 1)); return b; });
-        const slider = el('input', 'bridge-slider', view); Object.assign(slider, { type: 'range', min: 0, max: 4, step: 1 }); slider.setAttribute('aria-label', t('Move the light along the bridge', 'সেতু ধরে আলো সরান'));
+        const slider = el('input', 'bridge-slider', view); Object.assign(slider, { type: 'range', min: 0, max: 4, step: 1 }); slider.setAttribute('aria-label', t('Move the light along the bridge', 'সেতুর ওপর আলোটা সরান'));
 
         const facts = (() => { try { return SkillBridgeGuide.next(SkillBridgeGuide.facts(localStorage)); } catch { return null; } })(), steps = SkillBridgeGuide.steps, mine = Math.max(0, steps.findIndex(s => s[0] === facts?.step));
         let tall = null, index = null, S = null, pics = [], ready = null, s = STOP[0], goal = s, step = -1, raf = 0, last = 0, visible = true, drag = null, loader = null;

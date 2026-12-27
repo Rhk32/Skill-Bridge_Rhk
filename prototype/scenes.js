@@ -120,12 +120,12 @@ const SkillScenes = (() => {
             road = el('section', 'next-page' + (quiet() ? ' is-still' : '')); road.lang = bn ? 'bn' : 'en'; road.setAttribute('aria-label', say('Next page', 'পরের পাতা'));
             card = el('a', 'next-page-card', road); card.href = item[1]; card.dataset.scene = SCENE[next[0]];
             const words = el('span', 'next-page-words', card); el('small', '', words).textContent = say('Next', 'এরপর'); el('strong', '', words).textContent = item[2 + bn];
-            if (!quiet()) { el('em', '', words).textContent = say('This page ends here. Keep scrolling to go on.', 'এই পাতা এখানেই শেষ। পরের পাতায় যেতে স্ক্রল করতে থাকুন।'); el('i', 'next-page-bar', words); }
+            if (!quiet()) { el('em', '', words).textContent = say('This page ends here. Keep scrolling to go on.', 'এই পাতা এখানেই শেষ। পরের পাতায় যেতে আরও স্ক্রল করুন।'); el('i', 'next-page-bar', words); }
             (main.closest('.page-shell') || main).after(road); near.disconnect(); near.observe(road);
         }
         if (home && !quiet()) { // the page before, folded away above the top edge
             back = el('div', 'page-back', document.body); back.lang = bn ? 'bn' : 'en'; back.setAttribute('aria-hidden', 'true'); back.dataset.href = home[1]; back.dataset.scene = SCENE[before[0]] || 'home';
-            const words = el('span', 'next-page-words', back); el('strong', '', words).textContent = home[2 + bn]; el('em', '', words).textContent = say('Keep scrolling up to go back.', 'আগের পাতায় ফিরতে উপরে স্ক্রল করতে থাকুন।'); el('i', 'next-page-bar', words);
+            const words = el('span', 'next-page-words', back); el('strong', '', words).textContent = home[2 + bn]; el('em', '', words).textContent = say('Keep scrolling up to go back.', 'আগের পাতায় ফিরতে আরও উপরে স্ক্রল করুন।'); el('i', 'next-page-bar', words);
         }
     }
     // The pictures of the next page are fetched when the learner comes close to the end.

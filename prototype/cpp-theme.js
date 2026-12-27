@@ -13,7 +13,7 @@ window.artFile = name => `art/${name}?v=${document.documentElement.dataset.art |
     if (!works) document.addEventListener('DOMContentLoaded', () => {
         const note = document.createElement('p'); note.id = 'storage-warning'; note.className = 'storage-warning'; note.setAttribute('role', 'status');
         note.textContent = 'This browser is not saving anything here: its storage is blocked or full. You can look around, but your answers and progress will be lost. Allow site data for this page, or use a normal window. ';
-        const bn = document.createElement('span'); bn.lang = 'bn'; bn.textContent = 'এই browser কিছু জমা রাখছে না: storage বন্ধ বা ভরা। ঘুরে দেখতে পারেন, কিন্তু উত্তর ও অগ্রগতি হারিয়ে যাবে। এই পাতার জন্য site data চালু করুন, অথবা সাধারণ window ব্যবহার করুন।'; note.append(bn);
+        const bn = document.createElement('span'); bn.lang = 'bn'; bn.textContent = 'এই ব্রাউজারে কিছু সেভ হচ্ছে না, কারণ জায়গা বন্ধ বা ভরা। আপনি ঘুরে দেখতে পারেন, কিন্তু উত্তর ও অগ্রগতি হারিয়ে যাবে। এই পাতার জন্য site data চালু করুন, অথবা সাধারণ উইন্ডোতে খুলুন।'; note.append(bn);
         document.body.prepend(note);
     });
 })();

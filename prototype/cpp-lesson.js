@@ -60,9 +60,9 @@
         en: {saved: "✓ Saved. You marked this lesson as studied. Next: answer the knowledge check below.",
              unsaved: "Marked as studied for this visit, but it could not be saved in this browser. Next: answer the knowledge check below.",
              failed: "Could not mark this lesson as studied. Your existing progress was kept."},
-        bn: {saved: "✓ সংরক্ষিত হয়েছে। পাঠটি পড়া হয়েছে বলে চিহ্নিত করেছেন। এবার নিচের জ্ঞান যাচাইয়ের উত্তর দিন।",
-             unsaved: "এই ভিজিটের জন্য পড়া হয়েছে বলে চিহ্নিত হয়েছে, কিন্তু browser-এ সংরক্ষণ করা যায়নি। এবার নিচের জ্ঞান যাচাইয়ের উত্তর দিন।",
-             failed: "পাঠটি পড়া হয়েছে বলে চিহ্নিত করা যায়নি। আগের অগ্রগতি অক্ষত আছে।"}
+        bn: {saved: "✓ সেভ হয়েছে। আপনি জানিয়েছেন যে পাঠটি পড়েছেন। এবার নিচের কুইজের উত্তর দিন।",
+             unsaved: "আপনি পাঠটি পড়েছেন, এটি শুধু এবারের জন্য মনে রাখা হলো। ব্রাউজারে সেভ করা যায়নি। এবার নিচের কুইজের উত্তর দিন।",
+             failed: "পাঠটি পড়া হয়েছে, এটি সেভ করা যায়নি। আগের অগ্রগতি ঠিকই আছে।"}
     };
     let studiedState = null;
     const stepPage = () => document.body.dataset.lessonPlayer !== "true" && !!document.querySelector('.lesson-steps a[href="#check"]');
@@ -105,11 +105,11 @@
         });
         document.querySelector("#retry-check").hidden = false;
         const bn = interactive?.language?.() === "bn";
-        if (!check.passed) element("p", bn ? "দুটি প্রশ্নের উত্তরই সঠিক হলে এই পাঠটি আপনার রোডম্যাপে সম্পন্ন হিসেবে গণনা হবে। প্রস্তুত হলে আবার চেষ্টা করুন।"
+        if (!check.passed) element("p", bn ? "দুটি উত্তরই ঠিক হলে রোডম্যাপে এই পাঠটি শেষ দেখাবে। তৈরি হলে আবার চেষ্টা করুন।"
             : "This lesson counts as completed on your roadmap once both answers are correct. Retry when you are ready.", output, "check-not-passed-note");
         // After any submitted check, offer the next lesson in roadmap order.
         const next = neighbours.next;
-        const link = element("a", next ? (bn ? "পরবর্তী পাঠ: " : "Next lesson: ") + next.title + " →" : (bn ? "রোডম্যাপে ফিরে যান" : "Back to your roadmap"), output,
+        const link = element("a", next ? (bn ? "পরের পাঠ: " : "Next lesson: ") + next.title + " →" : (bn ? "রোডম্যাপে ফিরে যান" : "Back to your roadmap"), output,
             "button " + (check.passed ? "button-primary" : "button-secondary"));
         link.id = "next-lesson";
         link.href = next ? CppTree.lessonURL(next) : "cpp-roadmap.html";

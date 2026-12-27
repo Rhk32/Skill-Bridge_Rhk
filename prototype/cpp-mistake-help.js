@@ -7,17 +7,17 @@ const CppMistakeHelp = (() => {
             error: 'The tutor could not answer this time. Please press the button again.', limited: 'The tutor is busy or its limit was reached. Please try again in a minute.',
             short: 'Write your attempt in the box first. A few lines are enough.', long: 'Your answer must be under 6000 characters.',
             first: 'Please explain my mistake and show me the right form.', privacy: 'Your answer is sent to an AI service. Replies can be wrong.' },
-        bn: { explain: 'আমার ভুলটি বুঝিয়ে দিন', loading: 'টিউটর আপনার উত্তর পড়ছে…', follow: 'এই ভুলটি নিয়ে প্রশ্ন করুন', send: 'জিজ্ঞাসা করুন', you: 'আপনি', tutor: 'টিউটর',
-            error: 'টিউটর এবার উত্তর দিতে পারেনি। আবার বোতামটি চাপুন।', limited: 'টিউটর এখন ব্যস্ত বা সীমা শেষ। এক মিনিট পরে আবার চেষ্টা করুন।',
-            short: 'আগে ঘরে আপনার চেষ্টা লিখুন। কয়েক লাইনই যথেষ্ট।', long: 'আপনার উত্তর 6000 অক্ষরের মধ্যে হতে হবে।',
-            first: 'আমার ভুলটি বুঝিয়ে দিন এবং সঠিক রূপটি দেখান।', privacy: 'আপনার উত্তর একটি AI সেবায় পাঠানো হয়। উত্তর ভুল হতে পারে।' }
+        bn: { explain: 'আমার ভুলটি বুঝিয়ে দিন', loading: 'টিউটর আপনার উত্তর পড়ছে…', follow: 'এই ভুলটি নিয়ে আরও জানতে চান?', send: 'জিজ্ঞাসা করুন', you: 'আপনি', tutor: 'টিউটর',
+            error: 'টিউটর এবার উত্তর দিতে পারেনি। বোতামটি আবার চাপুন।', limited: 'টিউটর এখন ব্যস্ত, অথবা এখনকার মতো ব্যবহারের সীমা শেষ। এক মিনিট পরে আবার চেষ্টা করুন।',
+            short: 'আগে ঘরে নিজের মতো করে কিছু লিখুন। কয়েক লাইন হলেই হবে।', long: 'আপনার উত্তর 6000 অক্ষরের মধ্যে হতে হবে।',
+            first: 'আমার ভুলটি বুঝিয়ে দিন, আর ঠিকটা কেমন হবে দেখান।', privacy: 'আপনার উত্তর একটি AI সেবায় পাঠানো হয়। AI ভুলও করতে পারে।' }
     };
     // The server says how long to wait. The free limits renew by the minute and by the day.
     function limitedText(response, language) {
         const seconds = Number(response?.headers?.get?.('retry-after')), bn = language === 'bn';
         if (!(seconds > 90)) return UI[bn ? 'bn' : 'en'].limited;
         const hours = seconds >= 5400, n = Math.ceil(seconds / (hours ? 3600 : 60));
-        return bn ? `আজকের ফ্রি AI সীমা শেষ। প্রায় ${n} ${hours ? 'ঘণ্টা' : 'মিনিট'} পরে আবার চেষ্টা করুন। পাঠ, ল্যাব ও কুইজ আগের মতোই চলবে।` : `The free AI limit is used up for now. Please try again in about ${n} ${hours ? 'hours' : 'minutes'}. Lessons, labs and quizzes still work.`;
+        return bn ? `এখনকার মতো ফ্রি AI ব্যবহারের সীমা শেষ। প্রায় ${n} ${hours ? 'ঘণ্টা' : 'মিনিট'} পরে আবার চেষ্টা করুন। পাঠ, ল্যাব ও কুইজ আগের মতোই চলবে।` : `The free AI limit is used up for now. Please try again in about ${n} ${hours ? 'hours' : 'minutes'}. Lessons, labs and quizzes still work.`;
     }
     // Kept while the page is open, so a language switch or redraw does not spend another AI call.
     const threads = new Map();

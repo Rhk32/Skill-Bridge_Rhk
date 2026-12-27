@@ -9,12 +9,12 @@ const CodeReview = (() => {
             each: 'Your work, line by line', mark: { ok: 'Fine', weak: 'Weak', mistake: 'Mistake' }, skipped: 'Not explained in this review.', use: 'Why it is here',
             weak: 'What a strict reviewer would still criticise', test: 'Test this yourself', input: 'Try', expected: 'It should give', next: 'Practise this next',
             advice: 'The AI read your work but did not run it, and it can be wrong. Run it yourself.' },
-        bn: { title: 'আপনার কাজের পর্যালোচনা', verdict: { correct: 'কাজের শর্ত পূরণ হয়েছে', has_mistakes: 'এখনো ঠিক হয়নি', incomplete: 'এখনো শেষ হয়নি', no_attempt: 'এখনো চেষ্টা করা হয়নি' },
-            asked: 'কাজটিতে যা চাওয়া হয়েছে', result: { met: 'হয়েছে', style_only: 'হয়েছে, একটু গুছিয়ে নিন', wrong: 'ভুল', missing: 'বাকি' },
-            mistakes: 'ভুলগুলো, সবচেয়ে গুরুতরটি আগে', line: 'লাইন', lines: 'লাইন', why: 'এতে কী হয়', hint: 'ইঙ্গিত', fix: 'সঠিক লাইনটি দেখুন', noMistakes: 'কাজটির শর্তের সঙ্গে মিলিয়ে কোনো ভুল পাওয়া যায়নি।',
-            each: 'আপনার কাজ, লাইন ধরে ধরে', mark: { ok: 'ঠিক আছে', weak: 'দুর্বল', mistake: 'ভুল' }, skipped: 'এই পর্যালোচনায় ব্যাখ্যা করা হয়নি।', use: 'এটি কেন আছে',
-            weak: 'কড়া পর্যালোচক এরপরও যা বলবেন', test: 'নিজে পরীক্ষা করুন', input: 'এটি দিন', expected: 'যা আসার কথা', next: 'এরপর এটি অনুশীলন করুন',
-            advice: 'AI আপনার কাজ শুধু পড়েছে, চালিয়ে দেখেনি, তাই ভুলও হতে পারে। নিজে চালিয়ে দেখুন।' }
+        bn: { title: 'আপনার কাজ নিয়ে মতামত', verdict: { correct: 'যা চাওয়া হয়েছিল, সব ঠিক আছে', has_mistakes: 'এখনো ঠিক হয়নি', incomplete: 'এখনো শেষ হয়নি', no_attempt: 'এখনো চেষ্টা করেননি' },
+            asked: 'কাজটিতে যা যা চাওয়া হয়েছে', result: { met: 'হয়েছে', style_only: 'হয়েছে, তবে আরেকটু গুছিয়ে নিন', wrong: 'ভুল', missing: 'বাকি' },
+            mistakes: 'ভুলগুলো, সবচেয়ে বড়টি আগে', line: 'লাইন', lines: 'লাইন', why: 'এতে কী সমস্যা হয়', hint: 'হিন্ট', fix: 'ঠিক লাইনটি দেখুন', noMistakes: 'কাজটিতে যা চাওয়া হয়েছে তার সঙ্গে মিলিয়ে কোনো ভুল পাওয়া যায়নি।',
+            each: 'আপনার কাজ, এক এক লাইন করে', mark: { ok: 'ঠিক আছে', weak: 'দুর্বল', mistake: 'ভুল' }, skipped: 'এখানে এটি বোঝানো হয়নি।', use: 'এটি কেন দরকার',
+            weak: 'কড়া একজন পরীক্ষক তবু যা বলতেন', test: 'নিজে চালিয়ে দেখুন', input: 'এটি দিন', expected: 'যা দেখানোর কথা', next: 'এরপর যা অনুশীলন করবেন',
+            advice: 'AI আপনার কাজ শুধু পড়েছে, চালিয়ে দেখেনি। তাই AI-এর ভুল হতে পারে। নিজে চালিয়ে দেখুন।' }
     };
     const el = (tag, text, parent, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; parent.appendChild(node); return node; };
     // Words in `backticks` are shown as code; everything else stays plain text.

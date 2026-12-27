@@ -10,3 +10,4 @@ redteam-results-*.json
 !prototype/art/intro-*.mp4
 
 tutor-live-results.json
+__pycache__/

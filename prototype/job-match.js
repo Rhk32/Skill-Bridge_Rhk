@@ -30,11 +30,11 @@ const JobMatch = (() => {
     }
     // One plain sentence per result. It talks about the proof, never about the person, and never predicts a job offer.
     function verdict(m) {
-        if (m.share === null || m.asked < 2) return { level: 'warn', id: 'unclear', text: ['We found too few skills we can test here to give you an honest answer.', 'এখানে যাচাই করা যায় এমন দক্ষতা খুব কম পাওয়া গেছে, তাই সৎ উত্তর দেওয়া যাচ্ছে না।'] };
+        if (m.share === null || m.asked < 2) return { level: 'warn', id: 'unclear', text: ['We found too few skills we can test here to give you an honest answer.', 'এই বিজ্ঞাপনে এমন দক্ষতা খুব কম, যা আমরা এখানে যাচাই করতে পারি। তাই ঠিকভাবে কিছু বলা যাচ্ছে না।'] };
         const n = m.asked, s = m.shown;
-        if (m.share >= 0.75) return { level: 'good', id: 'apply', text: [`You have some proof for ${s} of the ${n} skills it needs. Worth applying. Expect questions on every one of them.`, `দরকারি ${bn(n)}টি দক্ষতার ${bn(s)}টিতে আপনার কিছু প্রমাণ আছে। আবেদন করার মতো। প্রতিটি নিয়েই প্রশ্ন আসবে ধরে নিন।`] };
-        if (m.share >= 0.4) return { level: 'warn', id: 'close', text: [`Partly ready: some proof for ${s} of ${n}. Close the missing ones first, or be ready to say honestly that you are still learning them.`, `আংশিক প্রস্তুত: ${bn(n)}টির মধ্যে ${bn(s)}টিতে কিছু প্রমাণ আছে। আগে বাকিগুলো শিখুন, না হলে সৎভাবে বলতে প্রস্তুত থাকুন যে এখনো শিখছেন।`] };
-        return { level: 'bad', id: 'not-ready', text: [`Not ready on this evidence: proof for only ${s} of the ${n} skills it needs. If you know more than this, prove it with a check or a lab.`, `এই প্রমাণে এখনো প্রস্তুত নন: দরকারি ${bn(n)}টি দক্ষতার মাত্র ${bn(s)}টিতে প্রমাণ আছে। এর বেশি জানলে যাচাই বা ল্যাব দিয়ে তা প্রমাণ করুন।`] };
+        if (m.share >= 0.75) return { level: 'good', id: 'apply', text: [`You have some proof for ${s} of the ${n} skills it needs. Worth applying. Expect questions on every one of them.`, `এই কাজে ${bn(n)}টি দক্ষতা লাগে, তার ${bn(s)}টিতে আপনার কিছু প্রমাণ আছে। আবেদন করতে পারেন। তবে প্রতিটি দক্ষতা নিয়েই প্রশ্ন আসতে পারে, তৈরি থাকুন।`] };
+        if (m.share >= 0.4) return { level: 'warn', id: 'close', text: [`Partly ready: some proof for ${s} of ${n}. Close the missing ones first, or be ready to say honestly that you are still learning them.`, `আপনি কিছুটা তৈরি: ${bn(n)}টির মধ্যে ${bn(s)}টিতে কিছু প্রমাণ আছে। আগে বাকিগুলো শিখুন। না হলে সোজা বলে দিন যে সেগুলো এখনো শিখছেন।`] };
+        return { level: 'bad', id: 'not-ready', text: [`Not ready on this evidence: proof for only ${s} of the ${n} skills it needs. If you know more than this, prove it with a check or a lab.`, `যতটুকু প্রমাণ আছে, তাতে আপনি এখনো তৈরি নন। ${bn(n)}টি দক্ষতা লাগে, প্রমাণ আছে মাত্র ${bn(s)}টির। এর চেয়ে বেশি জানলে যাচাই দিয়ে বা ল্যাব করে দেখান।`] };
     }
     const bn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
     const dateOf = a => Date.parse(a.posted || a.collectedAt);

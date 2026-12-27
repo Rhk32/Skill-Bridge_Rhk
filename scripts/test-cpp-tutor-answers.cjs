@@ -60,7 +60,7 @@ const keepAlive = setInterval(() => {}, 1000);
             assert.ok(order.every((n, i) => n >= 0 && (!i || n > order[i - 1])), reply);
             assert.match(system(), /precise, not long and not thin/); assert.equal(sent[0].body.reasoning_effort, 'medium');
             mock({ kind: 'concept', answer: '', what: 'লুপ একই ধাপ বারবার চালায়।', basis: 'এটি শর্তের ওপর চলে।', importance: 'অনেক তথ্য নিয়ে কাজ করতে লাগে।', theory: 'শর্ত দেখা, কাজ করা, মান বদলানো।', practice: 'দোকানের অর্ডার গোনা।' });
-            assert.match((await createConversationalTutor({ env }).help(page('লুপ কী?'))).reply, /### এটি কী[\s\S]*### বাস্তবে: কোথায় ব্যবহার করবেন/);
+            assert.match((await createConversationalTutor({ env }).help(page('লুপ কী?'))).reply, /### এটি কী[\s\S]*### আসল কাজে কোথায় ব্যবহার করবেন/);
         });
         await test('a wrong quiz answer gets the full mistake answer; the right answer comes from the question bank, not the AI', async () => {
             const q = topics.cpp_flow.questions[0];
@@ -72,7 +72,7 @@ const keepAlive = setInterval(() => {}, 1000);
             const other = topics.cpp_flow.questions[1];
             assert.ok(system().includes(JSON.stringify(q.explanation)) && !system().includes(other.prompt) && !system().includes(other.explanation), 'only the attempted question is sent');
             mock(mistakeBn);
-            assert.match((await createConversationalTutor({ env }).help(check({ language: 'bn', question: 'আমার ভুলটি বুঝিয়ে দিন।' }))).reply, /\*\*আপনার উত্তর:\*\*[\s\S]*### সঠিক রূপ[\s\S]*### পরের বার ভুল এড়াবেন যেভাবে/);
+            assert.match((await createConversationalTutor({ env }).help(check({ language: 'bn', question: 'আমার ভুলটি বুঝিয়ে দিন।' }))).reply, /\*\*আপনার উত্তর:\*\*[\s\S]*### ঠিকটা যেমন হবে[\s\S]*### পরের বার এই ভুল এড়াতে যা করবেন/);
         });
         await test('every question in every lesson and the skills check resolves; correct, unknown and forged attempts are rejected', async () => {
             const { resolveTutor, tutorPolicy } = await import('../services/cpp-tutor-context.mjs'), policy = tutorPolicy({});

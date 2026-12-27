@@ -4,43 +4,43 @@
 const SECTOR_GROUPS = [
     { id: 'software', title: ['Build software', 'সফটওয়্যার তৈরি'] },
     { id: 'data', title: ['Data and AI', 'ডেটা ও AI'] },
-    { id: 'security', title: ['Cybersecurity', 'সাইবার নিরাপত্তা'] },
+    { id: 'security', title: ['Cybersecurity', 'সাইবার সিকিউরিটি'] },
     { id: 'systems', title: ['Systems and hardware', 'সিস্টেম ও হার্ডওয়্যার'] },
     { id: 'creative', title: ['Design and media', 'ডিজাইন ও মিডিয়া'] },
-    { id: 'business', title: ['Business and growth', 'ব্যবসা ও প্রসার'] }
+    { id: 'business', title: ['Business and growth', 'ব্যবসা ও মার্কেটিং'] }
 ];
 const SECTORS = [
-    { id: 'software-engineer', group: 'software', page: 'syllabus.html', name: ['Software Engineer', 'সফটওয়্যার ইঞ্জিনিয়ার'], line: ['Our main path: 16 modules and 45 lessons, from first code to first interview.', 'আমাদের মূল পথ: ১৬টি মডিউল ও ৪৫টি lesson, প্রথম কোড থেকে প্রথম interview পর্যন্ত।'] },
-    { id: 'frontend', modules: 8, labs: 8, days: 71, group: 'software', name: ['Frontend development', 'ফ্রন্টএন্ড ডেভেলপমেন্ট'], line: ['Build the pages and buttons people see and use.', 'মানুষ যে পেজ ও বোতাম দেখে ও ব্যবহার করে তা বানান।'] },
-    { id: 'backend', modules: 7, labs: 8, days: 67, group: 'software', name: ['Backend development', 'ব্যাকএন্ড ডেভেলপমেন্ট'], line: ['Build the server, the data and the API behind an app.', 'অ্যাপের পেছনের server, data ও API বানান।'] },
-    { id: 'fullstack', modules: 7, labs: 8, days: 66, group: 'software', name: ['Full-stack development', 'ফুল-স্ট্যাক ডেভেলপমেন্ট'], line: ['Build one complete feature, from screen to database.', 'স্ক্রিন থেকে database পর্যন্ত পুরো একটি feature বানান।'] },
-    { id: 'mobile', modules: 7, labs: 8, days: 60, group: 'software', name: ['Mobile app development', 'মোবাইল অ্যাপ ডেভেলপমেন্ট'], line: ['Build apps for Android and iPhone.', 'Android ও iPhone-এর জন্য অ্যাপ বানান।'] },
-    { id: 'game', modules: 8, labs: 8, days: 70, group: 'software', name: ['Game development and AR/VR', 'গেম ডেভেলপমেন্ট ও AR/VR'], line: ['Build games and 3D experiences that feel good to play.', 'খেলতে ভালো লাগে এমন গেম ও 3D অভিজ্ঞতা বানান।'] },
-    { id: 'qa', modules: 7, labs: 8, days: 66, group: 'software', name: ['Software testing (QA)', 'সফটওয়্যার টেস্টিং (QA)'], line: ['Find problems before users do, by hand and with automation.', 'ব্যবহারকারীর আগে সমস্যা খুঁজুন, হাতে ও automation দিয়ে।'] },
-    { id: 'blockchain', modules: 7, labs: 8, days: 67, group: 'software', name: ['Blockchain and smart contracts', 'ব্লকচেইন ও স্মার্ট কন্ট্র্যাক্ট'], line: ['Write programs that run on a shared public ledger.', 'সবার ভাগ করা public ledger-এ চলে এমন প্রোগ্রাম লিখুন।'] },
-    { id: 'data-science', modules: 7, labs: 7, days: 65, group: 'data', name: ['Data analysis and data science', 'ডেটা অ্যানালাইসিস ও ডেটা সায়েন্স'], line: ['Turn raw data into answers people can use.', 'কাঁচা data থেকে কাজে লাগার মতো উত্তর বের করুন।'] },
-    { id: 'data-engineering', modules: 7, labs: 8, days: 67, group: 'data', name: ['Data engineering', 'ডেটা ইঞ্জিনিয়ারিং'], line: ['Build the pipelines that bring clean data to everyone.', 'সবার কাছে পরিষ্কার data পৌঁছানোর pipeline বানান।'] },
-    { id: 'ai-ml', modules: 8, labs: 10, days: 83, group: 'data', name: ['AI and machine learning', 'এআই ও মেশিন লার্নিং'], line: ['Train and test models that learn from data.', 'Data থেকে শেখে এমন model train ও test করুন।'] },
-    { id: 'llm-engineering', modules: 7, labs: 9, days: 69, group: 'data', name: ['LLM and generative AI engineering', 'LLM ও জেনারেটিভ AI ইঞ্জিনিয়ারিং'], line: ['Build useful, safe apps on top of large language models.', 'Large language model দিয়ে কাজের ও নিরাপদ অ্যাপ বানান।'] },
-    { id: 'ai-automation', modules: 7, labs: 8, days: 64, group: 'data', name: ['AI automation', 'AI অটোমেশন'], line: ['Connect apps and AI so routine work runs by itself.', 'অ্যাপ ও AI জুড়ে দিন, যাতে নিয়মিত কাজ নিজে নিজে হয়।'] },
-    { id: 'web-pentesting', modules: 9, labs: 10, days: 74, group: 'security', name: ['Web pentesting and bug bounty', 'ওয়েব পেনটেস্টিং ও বাগ বাউন্টি'], line: ['Find and report website weaknesses, always with permission.', 'অনুমতি নিয়ে ওয়েবসাইটের দুর্বলতা খুঁজুন ও জানান।'] },
-    { id: 'cybersecurity', modules: 7, labs: 8, days: 66, group: 'security', name: ['Security foundations and network pentesting', 'সিকিউরিটির ভিত্তি ও নেটওয়ার্ক পেনটেস্টিং'], line: ['Learn how systems break, and test networks legally.', 'সিস্টেম কীভাবে ভাঙে শিখুন, আইন মেনে network পরীক্ষা করুন।'] },
-    { id: 'soc-forensics', modules: 7, labs: 8, days: 64, group: 'security', name: ['SOC analyst and digital forensics', 'SOC অ্যানালিস্ট ও ডিজিটাল ফরেনসিক'], line: ['Spot attacks in logs, respond, and collect evidence.', 'Log-এ আক্রমণ ধরুন, সাড়া দিন ও প্রমাণ সংগ্রহ করুন।'] },
-    { id: 'cloud', modules: 7, labs: 8, days: 62, group: 'systems', name: ['Cloud and DevOps', 'ক্লাউড ও ডেভঅপস'], line: ['Release software often and keep it running.', 'বারবার software release করুন ও চালু রাখুন।'] },
-    { id: 'networking', modules: 7, labs: 8, days: 64, group: 'systems', name: ['Networking and system administration', 'নেটওয়ার্কিং ও সিস্টেম অ্যাডমিনিস্ট্রেশন'], line: ['Set up and fix the networks and servers everyone needs.', 'সবার দরকারি network ও server বসান ও ঠিক রাখুন।'] },
-    { id: 'database', modules: 7, labs: 8, days: 64, group: 'systems', name: ['Database administration', 'ডেটাবেস অ্যাডমিনিস্ট্রেশন'], line: ['Keep data correct, fast, safe and backed up.', 'Data সঠিক, দ্রুত, নিরাপদ ও backup করে রাখুন।'] },
-    { id: 'embedded', modules: 7, labs: 9, days: 71, group: 'systems', name: ['Embedded systems, IoT and robotics', 'এমবেডেড সিস্টেম, IoT ও রোবোটিক্স'], line: ['Program small devices, sensors and robots.', 'ছোট device, sensor ও robot program করুন।'] },
-    { id: 'ui-ux', modules: 8, labs: 8, days: 75, group: 'creative', name: ['UI/UX design', 'UI/UX ডিজাইন'], line: ['Design apps that are easy and pleasant to use.', 'সহজে ও আরামে ব্যবহার করা যায় এমন অ্যাপ ডিজাইন করুন।'] },
-    { id: 'graphic-design', modules: 8, labs: 8, days: 77, group: 'creative', name: ['Graphic design', 'গ্রাফিক ডিজাইন'], line: ['Make posters, logos and posts that communicate clearly.', 'স্পষ্ট বার্তা দেয় এমন পোস্টার, লোগো ও পোস্ট বানান।'] },
-    { id: 'video-editing', modules: 7, labs: 9, days: 72, group: 'creative', name: ['Video editing and motion graphics', 'ভিডিও এডিটিং ও মোশন গ্রাফিক্স'], line: ['Cut, colour and sound that keep people watching.', 'কাট, রং ও শব্দ দিয়ে দর্শক ধরে রাখুন।'] },
-    { id: 'digital-marketing', modules: 7, labs: 9, days: 67, group: 'business', name: ['Digital marketing and SEO', 'ডিজিটাল মার্কেটিং ও SEO'], line: ['Bring the right people to a product and measure it.', 'সঠিক মানুষকে পণ্যের কাছে আনুন ও ফল মাপুন।'] },
-    { id: 'product', modules: 7, labs: 8, days: 68, group: 'business', name: ['Product, project and business analysis', 'প্রোডাক্ট, প্রজেক্ট ও বিজনেস অ্যানালাইসিস'], line: ['Decide what to build, plan it and get it finished.', 'কী বানাতে হবে ঠিক করুন, পরিকল্পনা করুন ও শেষ করুন।'] }
+    { id: 'software-engineer', group: 'software', page: 'syllabus.html', name: ['Software Engineer', 'সফটওয়্যার ইঞ্জিনিয়ার'], line: ['Our main path: 16 modules and 45 lessons, from first code to first interview.', 'আমাদের মূল পথ: ১৬টি মডিউল ও ৪৫টি পাঠ। প্রথম কোড লেখা থেকে প্রথম ইন্টারভিউ পর্যন্ত।'] },
+    { id: 'frontend', modules: 8, labs: 8, days: 71, group: 'software', name: ['Frontend development', 'ফ্রন্টএন্ড ডেভেলপমেন্ট'], line: ['Build the pages and buttons people see and use.', 'মানুষ যে পেজ ও বোতাম দেখে আর ব্যবহার করে, সেগুলো বানান।'] },
+    { id: 'backend', modules: 7, labs: 8, days: 67, group: 'software', name: ['Backend development', 'ব্যাকএন্ড ডেভেলপমেন্ট'], line: ['Build the server, the data and the API behind an app.', 'অ্যাপের পেছনে যে সার্ভার, ডেটা ও API কাজ করে, সেগুলো বানান।'] },
+    { id: 'fullstack', modules: 7, labs: 8, days: 66, group: 'software', name: ['Full-stack development', 'ফুল-স্ট্যাক ডেভেলপমেন্ট'], line: ['Build one complete feature, from screen to database.', 'স্ক্রিন থেকে ডেটাবেস পর্যন্ত একটি পুরো ফিচার নিজে বানান।'] },
+    { id: 'mobile', modules: 7, labs: 8, days: 60, group: 'software', name: ['Mobile app development', 'মোবাইল অ্যাপ ডেভেলপমেন্ট'], line: ['Build apps for Android and iPhone.', 'Android ও iPhone-এর অ্যাপ বানান।'] },
+    { id: 'game', modules: 8, labs: 8, days: 70, group: 'software', name: ['Game development and AR/VR', 'গেম ডেভেলপমেন্ট ও AR/VR'], line: ['Build games and 3D experiences that feel good to play.', 'খেলতে ভালো লাগে এমন গেম ও 3D জগৎ বানান।'] },
+    { id: 'qa', modules: 7, labs: 8, days: 66, group: 'software', name: ['Software testing (QA)', 'সফটওয়্যার টেস্টিং (QA)'], line: ['Find problems before users do, by hand and with automation.', 'ব্যবহারকারীর চোখে পড়ার আগেই সমস্যা খুঁজে বের করুন, নিজে হাতে ও স্বয়ংক্রিয় টেস্ট দিয়ে।'] },
+    { id: 'blockchain', modules: 7, labs: 8, days: 67, group: 'software', name: ['Blockchain and smart contracts', 'ব্লকচেইন ও স্মার্ট কন্ট্র্যাক্ট'], line: ['Write programs that run on a shared public ledger.', 'এমন প্রোগ্রাম লিখুন, যা সবার জন্য খোলা একটি হিসাবের খাতায় (ledger) চলে।'] },
+    { id: 'data-science', modules: 7, labs: 7, days: 65, group: 'data', name: ['Data analysis and data science', 'ডেটা অ্যানালাইসিস ও ডেটা সায়েন্স'], line: ['Turn raw data into answers people can use.', 'এলোমেলো ডেটা থেকে মানুষের কাজে লাগে এমন উত্তর বের করুন।'] },
+    { id: 'data-engineering', modules: 7, labs: 8, days: 67, group: 'data', name: ['Data engineering', 'ডেটা ইঞ্জিনিয়ারিং'], line: ['Build the pipelines that bring clean data to everyone.', 'সবার কাছে পরিষ্কার ডেটা পৌঁছে দেওয়ার pipeline বানান।'] },
+    { id: 'ai-ml', modules: 8, labs: 10, days: 83, group: 'data', name: ['AI and machine learning', 'এআই ও মেশিন লার্নিং'], line: ['Train and test models that learn from data.', 'ডেটা দেখে শেখে এমন মডেল তৈরি করুন ও পরীক্ষা করুন।'] },
+    { id: 'llm-engineering', modules: 7, labs: 9, days: 69, group: 'data', name: ['LLM and generative AI engineering', 'LLM ও জেনারেটিভ AI ইঞ্জিনিয়ারিং'], line: ['Build useful, safe apps on top of large language models.', 'বড় ভাষা মডেল (LLM) দিয়ে কাজের ও নিরাপদ অ্যাপ বানান।'] },
+    { id: 'ai-automation', modules: 7, labs: 8, days: 64, group: 'data', name: ['AI automation', 'AI অটোমেশন'], line: ['Connect apps and AI so routine work runs by itself.', 'অ্যাপ ও AI জুড়ে দিন, যাতে রোজকার কাজ নিজে নিজেই হয়।'] },
+    { id: 'web-pentesting', modules: 9, labs: 10, days: 74, group: 'security', name: ['Web pentesting and bug bounty', 'ওয়েব পেনটেস্টিং ও বাগ বাউন্টি'], line: ['Find and report website weaknesses, always with permission.', 'ওয়েবসাইটের দুর্বলতা খুঁজে বের করে জানান, সব সময় অনুমতি নিয়ে।'] },
+    { id: 'cybersecurity', modules: 7, labs: 8, days: 66, group: 'security', name: ['Security foundations and network pentesting', 'সিকিউরিটির শুরু ও নেটওয়ার্ক পেনটেস্টিং'], line: ['Learn how systems break, and test networks legally.', 'সিস্টেমে কীভাবে হামলা হয় শিখুন, আর আইন মেনে নেটওয়ার্ক পরীক্ষা করুন।'] },
+    { id: 'soc-forensics', modules: 7, labs: 8, days: 64, group: 'security', name: ['SOC analyst and digital forensics', 'SOC অ্যানালিস্ট ও ডিজিটাল ফরেনসিক'], line: ['Spot attacks in logs, respond, and collect evidence.', 'Log দেখে হামলা ধরুন, ব্যবস্থা নিন আর প্রমাণ জোগাড় করুন।'] },
+    { id: 'cloud', modules: 7, labs: 8, days: 62, group: 'systems', name: ['Cloud and DevOps', 'ক্লাউড ও ডেভঅপস'], line: ['Release software often and keep it running.', 'সফটওয়্যার বারবার প্রকাশ করুন আর সব সময় চালু রাখুন।'] },
+    { id: 'networking', modules: 7, labs: 8, days: 64, group: 'systems', name: ['Networking and system administration', 'নেটওয়ার্কিং ও সিস্টেম অ্যাডমিনিস্ট্রেশন'], line: ['Set up and fix the networks and servers everyone needs.', 'সবার দরকারি নেটওয়ার্ক ও সার্ভার বসান, নষ্ট হলে ঠিক করুন।'] },
+    { id: 'database', modules: 7, labs: 8, days: 64, group: 'systems', name: ['Database administration', 'ডেটাবেস অ্যাডমিনিস্ট্রেশন'], line: ['Keep data correct, fast, safe and backed up.', 'ডেটা ঠিক, দ্রুত ও নিরাপদ রাখুন, আর তার ব্যাকআপ রাখুন।'] },
+    { id: 'embedded', modules: 7, labs: 9, days: 71, group: 'systems', name: ['Embedded systems, IoT and robotics', 'এমবেডেড সিস্টেম, IoT ও রোবোটিক্স'], line: ['Program small devices, sensors and robots.', 'ছোট ডিভাইস, সেন্সর ও রোবটের জন্য প্রোগ্রাম লিখুন।'] },
+    { id: 'ui-ux', modules: 8, labs: 8, days: 75, group: 'creative', name: ['UI/UX design', 'UI/UX ডিজাইন'], line: ['Design apps that are easy and pleasant to use.', 'এমন অ্যাপ ডিজাইন করুন, যা ব্যবহার করা সহজ আর ভালো লাগে।'] },
+    { id: 'graphic-design', modules: 8, labs: 8, days: 77, group: 'creative', name: ['Graphic design', 'গ্রাফিক ডিজাইন'], line: ['Make posters, logos and posts that communicate clearly.', 'এমন পোস্টার, লোগো ও পোস্ট বানান, যা দেখেই মানুষ বোঝে কী বলা হচ্ছে।'] },
+    { id: 'video-editing', modules: 7, labs: 9, days: 72, group: 'creative', name: ['Video editing and motion graphics', 'ভিডিও এডিটিং ও মোশন গ্রাফিক্স'], line: ['Cut, colour and sound that keep people watching.', 'কাট, রং ও শব্দ এমনভাবে সাজান, যাতে মানুষ ভিডিওটি শেষ পর্যন্ত দেখে।'] },
+    { id: 'digital-marketing', modules: 7, labs: 9, days: 67, group: 'business', name: ['Digital marketing and SEO', 'ডিজিটাল মার্কেটিং ও SEO'], line: ['Bring the right people to a product and measure it.', 'ঠিক মানুষদের কাছে পণ্যটি পৌঁছে দিন, আর কতটা কাজ হলো মেপে দেখুন।'] },
+    { id: 'product', modules: 7, labs: 8, days: 68, group: 'business', name: ['Product, project and business analysis', 'প্রোডাক্ট, প্রজেক্ট ও বিজনেস অ্যানালাইসিস'], line: ['Decide what to build, plan it and get it finished.', 'কী বানাতে হবে ঠিক করুন, পরিকল্পনা করুন, আর কাজটি শেষ করান।'] }
 ];
 // Sector files call SkillSectors.add({...}).
 const SkillSectors = (() => {
     const loaded = {}, waiting = {};
     // One study day is 3 to 4 hours. A module has a level, 1 to 3.
-    const LEVELS = [['Beginner', 'শুরুর স্তর'], ['Intermediate', 'মাঝারি স্তর'], ['Advanced', 'উচ্চ স্তর']];
+    const LEVELS = [['Beginner', 'শুরুর লেভেল'], ['Intermediate', 'মাঝারি লেভেল'], ['Advanced', 'উঁচু লেভেল']];
     const days = m => m.plan.reduce((sum, step) => sum + step.days, 0);
     function add(sector) { loaded[sector.id] = sector; }
     function load(id) {

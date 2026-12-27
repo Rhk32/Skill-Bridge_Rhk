@@ -62,7 +62,7 @@ const SectorPlan = (() => {
     // ---- the check, in two steps. First the learner says for every essential skill what they have done with it.
     // Then questions test that claim. A skill they have never done gets no question: it is simply new to them.
     // claims: { skillId: 0 to 3 }. picks: { questionId: option index, or -1 for "I don't know" }.
-    const CLAIMS = [['Never done it', 'কখনো করিনি'], ['With a tutorial or help', 'Tutorial বা সাহায্য নিয়ে'], ['Alone', 'একা করেছি'], ['In real work, and I can explain it', 'আসল কাজে, বোঝাতেও পারি']];
+    const CLAIMS = [['Never done it', 'কখনো করিনি'], ['With a tutorial or help', 'টিউটোরিয়াল দেখে বা সাহায্য নিয়ে করেছি'], ['Alone', 'একা করেছি'], ['In real work, and I can explain it', 'আসল কাজে করেছি, অন্যকে বোঝাতেও পারি']];
     // Options are shown in a mixed order that changes with each attempt, so the place of the right answer says nothing.
     function order(question, attempt = 0) {
         let h = 2166136261; for (const ch of question.id + '#' + attempt) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
@@ -113,11 +113,11 @@ const SectorPlan = (() => {
     // ---- the level. Our own rule, written out in docs/sector-labs.md. Missing must-have skills hold the level down,
     // whatever the rest of the score is, and so does knowledge without practice.
     const LEVELS = [
-        { name: ['New to this field', 'এই ক্ষেত্রে নতুন'], about: ['You start from the first module. That is a normal place to start.', 'প্রথম মডিউল থেকে শুরু করবেন। শুরুর জন্য এটাই স্বাভাবিক।'] },
-        { name: ['Beginner', 'শুরুর স্তর'], about: ['You know some of the basics, but you cannot rely on them yet.', 'কিছু ভিত্তি জানেন, কিন্তু এখনো তার ওপর ভরসা করা যায় না।'] },
-        { name: ['Intermediate', 'মাঝারি স্তর'], about: ['The basics hold. The core skills of the job still have gaps.', 'ভিত্তি ঠিক আছে। কাজের মূল দক্ষতায় এখনো ঘাটতি আছে।'] },
-        { name: ['Upper intermediate', 'উচ্চ-মাঝারি স্তর'], about: ['You showed the basics and the core skills. The advanced part and your proof of work decide what comes next.', 'ভিত্তি ও মূল দক্ষতা দেখিয়েছেন। এরপর কঠিন অংশ আর নিজের কাজের প্রমাণ ঠিক করবে কতদূর যাবেন।'] },
-        { name: ['Advanced', 'উচ্চ স্তর'], about: ['You answered at every level of this path. Now real work and criticism from professionals teach you more than this check.', 'এই পথের সব স্তরেই উত্তর দিতে পেরেছেন। এখন আসল কাজ ও পেশাদারের সমালোচনা এই যাচাইয়ের চেয়ে বেশি শেখাবে।'] }
+        { name: ['New to this field', 'এই বিষয়ে একদম নতুন'], about: ['You start from the first module. That is a normal place to start.', 'আপনি প্রথম মডিউল থেকে শুরু করবেন। সবাই এখান থেকেই শুরু করে।'] },
+        { name: ['Beginner', 'শুরুর লেভেল'], about: ['You know some of the basics, but you cannot rely on them yet.', 'শুরুর কিছু বিষয় আপনি জানেন, কিন্তু এখনো ততটা পাকা নয়।'] },
+        { name: ['Intermediate', 'মাঝারি লেভেল'], about: ['The basics hold. The core skills of the job still have gaps.', 'শুরুর বিষয়গুলো আপনি ভালো পারেন। কাজের আসল দক্ষতায় এখনো কিছু শেখা বাকি।'] },
+        { name: ['Upper intermediate', 'মাঝারির ওপরে'], about: ['You showed the basics and the core skills. The advanced part and your proof of work decide what comes next.', 'শুরুর বিষয় ও কাজের আসল দক্ষতা, দুটোই আপনি পেরেছেন। এবার কঠিন অংশ শিখুন আর নিজের কাজ দেখানোর মতো করে তৈরি করুন।'] },
+        { name: ['Advanced', 'উঁচু লেভেল'], about: ['You answered at every level of this path. Now real work and criticism from professionals teach you more than this check.', 'সব লেভেলের প্রশ্নেই আপনি ভালো করেছেন। এখন এই যাচাইয়ের চেয়ে আসল কাজ আর অভিজ্ঞ মানুষের মতামত থেকেই বেশি শিখবেন।'] }
     ];
     function level(sector, check, result) {
         const skills = skillStates(check, result); if (!skills.length) return null;
@@ -187,48 +187,48 @@ const SectorPlan = (() => {
         const bnum = n => Number(n).toLocaleString('bn-BD'), page = 'sector-plan.html#' + sector.id, open = m => sector.syllabus ? 'syllabus.html#module-' + m.id : 'sectors.html#' + sector.id + '/' + m.id, top = sector.syllabus ? 'syllabus.html' : 'sectors.html#' + sector.id;
         const rows = sector.modules.map(m => ({ m, state: moduleState(check, last, m.id), proof: moduleProof(sector, m, state, progress) }));
         const labs = Object.keys(progress.labs).filter(k => sector.labs.some(l => k === sector.id + '/' + l.id)), proved = rows.filter(r => r.proof.proved).length;
-        if (!last) say('warn', 'You have not taken the skills check, so this plan starts from zero and may teach you things you know.', 'আপনি দক্ষতা যাচাই দেননি। তাই এই পরিকল্পনা শূন্য থেকে শুরু, জানা জিনিসও আবার আসতে পারে।', page + '/check');
+        if (!last) say('warn', 'You have not taken the skills check, so this plan starts from zero and may teach you things you know.', 'আপনি এখনো দক্ষতা যাচাই দেননি। তাই এই পরিকল্পনা একদম শুরু থেকে বানানো। যা জানেন, তা-ও আবার আসতে পারে।', page + '/check');
         else {
             const old = isOld(last), total = Object.keys(last.results).length, right = score(last), unsure = Object.values(last.results).filter(x => x === 'unsure').length, wrong = total - right - unsure, share = right / total;
             if (old) {
-                if (share < 0.4) say('bad', `${right} of ${total} right. You are at the start of this field. Do not skip any module.`, `${bnum(total)}টির মধ্যে ${bnum(right)}টি সঠিক। আপনি এই ক্ষেত্রের শুরুতে আছেন। কোনো মডিউল বাদ দেবেন না।`);
-                else if (share < 0.75) say('warn', `${right} of ${total} right. You know parts of this field, but the gaps would show in an interview.`, `${bnum(total)}টির মধ্যে ${bnum(right)}টি সঠিক। কিছু অংশ জানেন, কিন্তু ঘাটতিগুলো interview-তে ধরা পড়বে।`);
-                else say('good', `${right} of ${total} right. The ideas are there. Knowing is not the same as doing, so prove it in the labs.`, `${bnum(total)}টির মধ্যে ${bnum(right)}টি সঠিক। ধারণা আছে। কিন্তু জানা আর করতে পারা এক নয়, তাই ল্যাবে প্রমাণ করুন।`);
-                say('warn', 'This result is from our older, shorter check. The new one asks about every essential skill and tells you your level. Take it again.', 'এই ফল আমাদের আগের ছোট যাচাইয়ের। নতুনটি প্রতিটি মূল দক্ষতা নিয়ে জিজ্ঞেস করে ও আপনার স্তর বলে। আবার যাচাই দিন।', page + '/check');
+                if (share < 0.4) say('bad', `${right} of ${total} right. You are at the start of this field. Do not skip any module.`, `${bnum(total)}টির মধ্যে ${bnum(right)}টি ঠিক। আপনি এই বিষয়ে একদম শুরুর দিকে আছেন। তাই কোনো মডিউল বাদ দেবেন না।`);
+                else if (share < 0.75) say('warn', `${right} of ${total} right. You know parts of this field, but the gaps would show in an interview.`, `${bnum(total)}টির মধ্যে ${bnum(right)}টি ঠিক। কিছু অংশ আপনি জানেন, কিন্তু যা জানেন না তা ইন্টারভিউতে ধরা পড়ে যাবে।`);
+                else say('good', `${right} of ${total} right. The ideas are there. Knowing is not the same as doing, so prove it in the labs.`, `${bnum(total)}টির মধ্যে ${bnum(right)}টি ঠিক। বিষয়গুলো আপনি বোঝেন। কিন্তু জানা আর করতে পারা এক নয়, তাই ল্যাবে করে দেখান।`);
+                say('warn', 'This result is from our older, shorter check. The new one asks about every essential skill and tells you your level. Take it again.', 'এটি আমাদের আগের ছোট যাচাইয়ের ফল। নতুন যাচাইয়ে সব দরকারি দক্ষতা নিয়ে প্রশ্ন আছে, আর এটি আপনার লেভেলও বলে দেয়। তাই আবার যাচাই দিন।', page + '/check');
             } else {
                 const now = level(sector, check, last), all = skillStates(check, last), over = all.filter(x => x.over), must = all.filter(x => x.skill.must && !x.points), c = now.counts;
                 const names = (list, i) => list.slice(0, 3).map(x => '“' + x.skill.text[i] + '”').join(', ');
-                say(now.index < 2 ? 'bad' : now.index < 3 ? 'warn' : 'good', `Your level is “${now.name[0]}”: ${c.solid} of ${c.total} essential skills are solid, ${c.basic} only on the basics, ${c.gap + c.missing} not there yet.`, `আপনার স্তর “${now.name[1]}”: ${bnum(c.total)}টি মূল দক্ষতার ${bnum(c.solid)}টি শক্ত, ${bnum(c.basic)}টি শুধু ভিত্তি পর্যন্ত, ${bnum(c.gap + c.missing)}টি এখনো নেই।`, page + '/result');
-                if (must.length) say('bad', `${must.length === 1 ? 'A must-have skill is' : must.length + ' must-have skills are'} missing: ${names(must, 0)}. Without ${must.length === 1 ? 'it' : 'them'} no other strength counts in this job.`, `${bnum(must.length)}টি অবশ্যই-লাগবে এমন দক্ষতা নেই: ${names(must, 1)}। এগুলো ছাড়া এই কাজে অন্য কোনো শক্তি কাজে আসে না।`);
-                if (over.length) say('bad', `You said you can do this alone, but missed the first question: ${names(over, 0)}. Believing you know something is what stops people from learning it.`, `বলেছেন একাই পারেন, কিন্তু প্রথম প্রশ্নেই ভুল: ${names(over, 1)}। জানি মনে করাই শেখার পথে সবচেয়ে বড় বাধা।`);
-                const book = all.filter(x => x.points && x.claim === 1); if (book.length >= 2) say('warn', `You know ${book.length} skills only from tutorials or with help. Do them alone once, or the knowledge will not hold at work.`, `${bnum(book.length)}টি দক্ষতা জানেন শুধু tutorial বা সাহায্য নিয়ে। একবার একা করুন, নইলে কাজের সময় টিকবে না।`);
+                say(now.index < 2 ? 'bad' : now.index < 3 ? 'warn' : 'good', `Your level is “${now.name[0]}”: ${c.solid} of ${c.total} essential skills are solid, ${c.basic} only on the basics, ${c.gap + c.missing} not there yet.`, `আপনার লেভেল “${now.name[1]}”। ${bnum(c.total)}টি দরকারি দক্ষতার মধ্যে ${bnum(c.solid)}টি ভালো পারেন, ${bnum(c.basic)}টির শুধু শুরুর অংশ পারেন, আর ${bnum(c.gap + c.missing)}টি এখনো শেখা বাকি।`, page + '/result');
+                if (must.length) say('bad', `${must.length === 1 ? 'A must-have skill is' : must.length + ' must-have skills are'} missing: ${names(must, 0)}. Without ${must.length === 1 ? 'it' : 'them'} no other strength counts in this job.`, `যে দক্ষতাগুলো লাগবেই, তার ${bnum(must.length)}টি আপনার নেই: ${names(must, 1)}। এগুলো ছাড়া অন্য কিছু ভালো পারলেও এই কাজ পাওয়া কঠিন।`);
+                if (over.length) say('bad', `You said you can do this alone, but missed the first question: ${names(over, 0)}. Believing you know something is what stops people from learning it.`, `আপনি বলেছেন একাই পারেন, কিন্তু প্রথম প্রশ্নটিই ভুল হয়েছে: ${names(over, 1)}। “আমি তো জানি” ভাবলে আর শেখা হয় না।`);
+                const book = all.filter(x => x.points && x.claim === 1); if (book.length >= 2) say('warn', `You know ${book.length} skills only from tutorials or with help. Do them alone once, or the knowledge will not hold at work.`, `${bnum(book.length)}টি দক্ষতা আপনি শুধু টিউটোরিয়াল দেখে বা সাহায্য নিয়ে করেছেন। একবার একা করুন, না হলে আসল কাজে গিয়ে আটকে যাবেন।`);
             }
-            if (wrong > unsure && wrong >= 4) say('bad', `You chose a wrong answer ${wrong} times and said “I don’t know” ${unsure} times. Being sure and wrong is the costly kind of mistake at work.`, `আপনি ${bnum(wrong)} বার ভুল উত্তর বেছেছেন, আর “জানি না” বলেছেন ${bnum(unsure)} বার। নিশ্চিত হয়ে ভুল করা কাজের জায়গায় সবচেয়ে দামি ভুল।`);
+            if (wrong > unsure && wrong >= 4) say('bad', `You chose a wrong answer ${wrong} times and said “I don’t know” ${unsure} times. Being sure and wrong is the costly kind of mistake at work.`, `আপনি ${bnum(wrong)} বার ভুল উত্তর দিয়েছেন, আর ${bnum(unsure)} বার “জানি না” বলেছেন। না জেনেও নিশ্চিত থাকা আসল কাজে সবচেয়ে বেশি ক্ষতি করে।`);
             const early = rows.filter(r => r.m.level === 1 && r.state !== 'strong'), late = rows.filter(r => r.m.level === 3 && r.state === 'strong');
-            if (early.length && late.length) say('warn', `You did well in “${late[0].m.title[0]}” but missed basics in “${early[0].m.title[0]}”. Fix the basics first, because the advanced work stands on them.`, `“${late[0].m.title[1]}” ভালো পেরেছেন, কিন্তু “${early[0].m.title[1]}”-এর ভিত্তিতে ভুল আছে। আগে ভিত্তি ঠিক করুন, কঠিন কাজ তার ওপরই দাঁড়ায়।`, open(early[0].m));
+            if (early.length && late.length) say('warn', `You did well in “${late[0].m.title[0]}” but missed basics in “${early[0].m.title[0]}”. Fix the basics first, because the advanced work stands on them.`, `“${late[0].m.title[1]}” আপনি ভালো পেরেছেন, কিন্তু “${early[0].m.title[1]}”-এর শুরুর বিষয়েই ভুল আছে। আগে সেটি ঠিক করুন, কারণ কঠিন কাজগুলো এর ওপরই দাঁড়িয়ে আছে।`, open(early[0].m));
         }
         for (const r of rows.filter(r => r.proof.claimed && !r.proof.proved).slice(0, 3)) {
             const p = r.proof, en = [], bn = [];
             if (p.labs < p.labTotal) { en.push(`${p.labTotal - p.labs} lab${p.labTotal - p.labs === 1 ? '' : 's'} not finished`); bn.push(`${bnum(p.labTotal - p.labs)}টি ল্যাব বাকি`); }
-            if (p.lines < p.lineTotal) { en.push(`${p.lineTotal - p.lines} of ${p.lineTotal} checks not confirmed`); bn.push(`${bnum(p.lineTotal)}টির মধ্যে ${bnum(p.lineTotal - p.lines)}টি যাচাই বাকি`); }
-            if (!p.linked) { en.push('no link to your work'); bn.push('আপনার কাজের link নেই'); }
-            say('bad', `You ticked “${r.m.title[0]}” as learned, but there is no proof yet: ${en.join(', ')}.`, `“${r.m.title[1]}” শিখেছেন বলে টিক দিয়েছেন, কিন্তু প্রমাণ নেই: ${bn.join(', ')}।`, open(r.m));
+            if (p.lines < p.lineTotal) { en.push(`${p.lineTotal - p.lines} of ${p.lineTotal} checks not confirmed`); bn.push(`${bnum(p.lineTotal)}টির মধ্যে ${bnum(p.lineTotal - p.lines)}টি যাচাই করা বাকি`); }
+            if (!p.linked) { en.push('no link to your work'); bn.push('আপনার কাজের লিংক নেই'); }
+            say('bad', `You ticked “${r.m.title[0]}” as learned, but there is no proof yet: ${en.join(', ')}.`, `“${r.m.title[1]}” শিখেছেন বলে টিক দিয়েছেন, কিন্তু এখনো প্রমাণ নেই: ${bn.join(', ')}।`, open(r.m));
         }
         const skipped = rows.findIndex(r => !r.proof.started), ahead = skipped < 0 ? null : rows.slice(skipped + 1).find(r => r.proof.started && r.m.level > rows[skipped].m.level);
-        if (ahead) say('warn', `You started “${ahead.m.title[0]}” before “${rows[skipped].m.title[0]}”. Jumping levels feels fast and leaves holes.`, `“${rows[skipped].m.title[1]}” বাদ রেখে “${ahead.m.title[1]}” শুরু করেছেন। স্তর টপকালে দ্রুত মনে হয়, কিন্তু ফাঁক থেকে যায়।`, open(rows[skipped].m));
-        if (sector.syllabus) { if (last && !rows.some(r => r.proof.started)) say('bad', 'No lesson finished yet. A check only shows the way. Start the first lesson.', 'এখনো কোনো lesson শেষ হয়নি। যাচাই শুধু পথ দেখায়। প্রথম lesson শুরু করুন।', top); }
+        if (ahead) say('warn', `You started “${ahead.m.title[0]}” before “${rows[skipped].m.title[0]}”. Jumping levels feels fast and leaves holes.`, `“${rows[skipped].m.title[1]}” শেষ না করেই “${ahead.m.title[1]}” শুরু করেছেন। এভাবে এগোলে দ্রুত মনে হয়, কিন্তু মাঝখানে অনেক কিছু অজানা থেকে যায়।`, open(rows[skipped].m));
+        if (sector.syllabus) { if (last && !rows.some(r => r.proof.started)) say('bad', 'No lesson finished yet. A check only shows the way. Start the first lesson.', 'এখনো কোনো পাঠ শেষ করেননি। যাচাই শুধু পথ দেখায়, শেখায় না। প্রথম পাঠটি শুরু করুন।', top); }
         else if (labs.length) {
             const idle = Math.ceil((Date.parse(today + 'T00:00:00Z') - Math.max(...labs.map(k => Date.parse(progress.labs[k])).filter(Number.isFinite))) / DAY);
-            if (idle >= 7 && proved < rows.length) say(idle >= 21 ? 'bad' : 'warn', `Your last finished lab was about ${idle} days ago. Skills fade without use. Do one lab today.`, `শেষ ল্যাব করেছেন প্রায় ${bnum(idle)} দিন আগে। চর্চা ছাড়া দক্ষতা কমে যায়। আজ একটি ল্যাব করুন।`, top);
-        } else if (last) say('bad', 'No lab finished yet. Reading and quizzes alone do not make anyone employable. Start the first lab.', 'এখনো কোনো ল্যাব শেষ হয়নি। শুধু পড়া আর quiz দিয়ে কাজ পাওয়ার মতো দক্ষতা হয় না। প্রথম ল্যাব শুরু করুন।', top);
+            if (idle >= 7 && proved < rows.length) say(idle >= 21 ? 'bad' : 'warn', `Your last finished lab was about ${idle} days ago. Skills fade without use. Do one lab today.`, `শেষ ল্যাবটি করেছেন প্রায় ${bnum(idle)} দিন আগে। অনুশীলন না করলে মানুষ ভুলে যায়। আজ একটি ল্যাব করুন।`, top);
+        } else if (last) say('bad', 'No lab finished yet. Reading and quizzes alone do not make anyone employable. Start the first lab.', 'এখনো কোনো ল্যাব শেষ করেননি। শুধু পড়ে আর কুইজ দিয়ে চাকরি পাওয়ার মতো দক্ষতা হয় না। প্রথম ল্যাবটি শুরু করুন।', top);
         if (state.start && state.start <= today) {
             const passed = studyDays(state.start, today, state.daysPerWeek), map = roadmap(sector, check, state, progress, today), whole = roadmap(sector, check, { ...state, proof: {} }, { labs: {}, modules: {} }, today);
             const should = whole.rows.filter(r => r.to < passed).length;
-            if (should > proved) say('bad', `By your own plan, ${should} module${should === 1 ? '' : 's'} should be proved by today. You have ${proved}. Study more hours, or set an honest new start date.`, `আপনার নিজের পরিকল্পনায় আজ পর্যন্ত ${bnum(should)}টি মডিউল প্রমাণ হওয়ার কথা। হয়েছে ${bnum(proved)}টি। বেশি সময় দিন, নইলে সত্যি মেনে নতুন শুরুর তারিখ দিন।`, page);
-            else if (proved && map.totalDays) say('good', `You are keeping up with your plan: ${proved} of ${rows.length} modules proved.`, `পরিকল্পনা অনুযায়ী এগোচ্ছেন: ${bnum(rows.length)}টির মধ্যে ${bnum(proved)}টি মডিউল প্রমাণিত।`);
+            if (should > proved) say('bad', `By your own plan, ${should} module${should === 1 ? '' : 's'} should be proved by today. You have ${proved}. Study more hours, or set an honest new start date.`, `আপনার নিজের পরিকল্পনা অনুযায়ী আজকের মধ্যে ${bnum(should)}টি মডিউলের প্রমাণ থাকার কথা। আছে ${bnum(proved)}টির। হয় পড়ার সময় বাড়ান, না হয় নতুন একটি শুরুর তারিখ দিন।`, page);
+            else if (proved && map.totalDays) say('good', `You are keeping up with your plan: ${proved} of ${rows.length} modules proved.`, `আপনি পরিকল্পনা অনুযায়ী এগোচ্ছেন: ${bnum(rows.length)}টির মধ্যে ${bnum(proved)}টি মডিউলের প্রমাণ আছে।`);
         }
-        if (state.hours < 3) say('warn', `At ${state.hours} hour${state.hours === 1 ? '' : 's'} a day this takes much longer than the 2 to 3 months it is planned for. Three to four hours is the pace we planned.`, `দিনে ${bnum(state.hours)} ঘণ্টায় এটি ২ থেকে ৩ মাসের চেয়ে অনেক বেশি সময় নেবে। আমাদের হিসাব দিনে ৩ থেকে ৪ ঘণ্টার।`);
-        if (proved === rows.length) say('good', 'Every module has proof. Now ask someone who works in this field to criticise your project, and fix what they find.', 'সব মডিউলের প্রমাণ আছে। এবার এই ক্ষেত্রে কাজ করেন এমন কাউকে project-এর ভুল ধরতে বলুন, তারপর সেগুলো ঠিক করুন।');
+        if (state.hours < 3) say('warn', `At ${state.hours} hour${state.hours === 1 ? '' : 's'} a day this takes much longer than the 2 to 3 months it is planned for. Three to four hours is the pace we planned.`, `দিনে ${bnum(state.hours)} ঘণ্টা পড়লে ২ থেকে ৩ মাসের চেয়ে অনেক বেশি সময় লাগবে। আমরা দিনে ৩ থেকে ৪ ঘণ্টা ধরে হিসাব করেছি।`);
+        if (proved === rows.length) say('good', 'Every module has proof. Now ask someone who works in this field to criticise your project, and fix what they find.', 'সব মডিউলের প্রমাণ আছে। এবার এই পেশার কাউকে আপনার প্রজেক্টের ভুল ধরিয়ে দিতে বলুন, তারপর সেগুলো ঠিক করুন।');
         return out;
     }
     // Study days that should be finished by the end of `today`, for a plan that rests at the end of each week.
@@ -239,10 +239,10 @@ const SectorPlan = (() => {
         const stage = id => ({ start: 1, solve: 2, build: 2, work: 3 })[S.stages.find(x => x.modules.includes(id)).id];
         const modules = S.modules.map(m => {
             const all = Math.max(2, Math.round(m.weeks * 8 / 3.5)), talk = all > 3 ? 1 : 0, course = Math.max(1, Math.round((all - talk) * 0.4)), pick = m.courses[0];
-            const plan = [{ days: Math.max(1, all - talk - course), text: ['Study the lessons below and pass the quiz of each one.', 'নিচের lesson-গুলো পড়ুন ও প্রতিটির quiz-এ উত্তীর্ণ হোন।'] }, { days: course, text: [`Go deeper with ${S.courses[pick.key].name}: ${pick.part[0]}.`, `আরও গভীরে যান ${S.courses[pick.key].name} দিয়ে: ${pick.part[1]}।`] }];
-            if (talk) plan.push({ days: 1, text: ['Answer the interview questions of the module aloud, then compare.', 'মডিউলের interview প্রশ্নের উত্তর মুখে দিন, তারপর মিলিয়ে দেখুন।'] });
+            const plan = [{ days: Math.max(1, all - talk - course), text: ['Study the lessons below and pass the quiz of each one.', 'নিচের পাঠগুলো পড়ুন, আর প্রতিটির কুইজ পাস করুন।'] }, { days: course, text: [`Go deeper with ${S.courses[pick.key].name}: ${pick.part[0]}.`, `আরও ভালো করে জানতে ${S.courses[pick.key].name} দেখুন: ${pick.part[1]}।`] }];
+            if (talk) plan.push({ days: 1, text: ['Answer the interview questions of the module aloud, then compare.', 'এই মডিউলের ইন্টারভিউ প্রশ্নগুলোর উত্তর জোরে জোরে বলুন, তারপর মিলিয়ে দেখুন।'] });
             // For a module that is already solid: no second reading, only the quizzes and the talking.
-            const quick = [{ days: 1, text: ['You know this part. Go straight to the quiz of each lesson, and read only where you miss.', 'এই অংশ জানেন। সরাসরি প্রতিটি lesson-এর quiz দিন, শুধু যেখানে ভুল হয় সেখানে পড়ুন।'] }, ...plan.slice(2)];
+            const quick = [{ days: 1, text: ['You know this part. Go straight to the quiz of each lesson, and read only where you miss.', 'এই অংশ আপনি জানেন। সরাসরি প্রতিটি পাঠের কুইজ দিন। যেখানে ভুল হবে, শুধু সেখানে পড়ুন।'] }, ...plan.slice(2)];
             return { id: m.id, title: m.title, level: stage(m.id), plan, quick, labs: m.lessons, done: m.outcomes };
         });
         return { id: 'software-engineer', syllabus: true, modules, labs: modules.flatMap(m => m.labs.map(id => ({ id }))) };

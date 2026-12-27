@@ -2,20 +2,20 @@
 // assessment/practice, lessons). The menu is defined only here. Existing theme buttons keep their listeners.
 const SkillBridgeNav = (() => {
     const groups = [
-        {id: 'career', label: ['Career journey', 'ক্যারিয়ার যাত্রা'], items: [
-            ['home', 'journey.html#home', 'Career home', 'ক্যারিয়ার হোম'],
-            ['explore', 'journey.html#explore', 'Explore careers', 'ক্যারিয়ার অন্বেষণ'],
+        {id: 'career', label: ['Career journey', 'ক্যারিয়ারের পথ'], items: [
+            ['home', 'journey.html#home', 'Career home', 'শুরুর পাতা'],
+            ['explore', 'journey.html#explore', 'Explore careers', 'ক্যারিয়ার খুঁজুন'],
             ['sectors', 'sectors.html', 'Sectors and labs', 'সেক্টর ও ল্যাব'],
             ['sectorplan', 'sector-plan.html', 'Skills check and roadmap', 'দক্ষতা যাচাই ও রোডম্যাপ'],
-            ['industry', 'journey.html#industry', 'Industry', 'পেশাগত প্রমাণ'],
-            ['gaps', 'journey.html#gaps', 'Skill gaps', 'দক্ষতার ঘাটতি'],
+            ['industry', 'journey.html#industry', 'Industry', 'চাকরির বাজার'],
+            ['gaps', 'journey.html#gaps', 'Skill gaps', 'কী শেখা বাকি'],
             ['plan', 'journey.html#plan', 'My plan', 'আমার পরিকল্পনা'],
-            ['impact', 'journey.html#impact', 'Impact', 'শেখার ফল']]},
-        {id: 'learn', label: ['Software Engineer learning', 'সফটওয়্যার ইঞ্জিনিয়ারিং শেখা'], items: [
+            ['impact', 'journey.html#impact', 'Impact', 'আমার অগ্রগতি']]},
+        {id: 'learn', label: ['Software Engineer learning', 'সফটওয়্যার ইঞ্জিনিয়ারিং শিখুন'], items: [
             ['roadmap', 'cpp-roadmap.html', 'Roadmap', 'রোডম্যাপ'],
             ['syllabus', 'syllabus.html', 'Syllabus', 'সিলেবাস'],
-            ['assessment', 'cpp.html#assessment', 'Assessment', 'মূল্যায়ন'],
-            ['practice', 'cpp.html#practice', 'AI practice', 'AI অনুশীলন'],
+            ['assessment', 'cpp.html#assessment', 'Assessment', 'দক্ষতা যাচাই'],
+            ['practice', 'cpp.html#practice', 'AI practice', 'AI দিয়ে অনুশীলন'],
             ['progress', 'cpp.html#progress', 'Progress', 'অগ্রগতি']]}
     ];
     let language = 'en';
@@ -48,7 +48,7 @@ const SkillBridgeNav = (() => {
     }
     const learningPage = () => ['cpp.html', 'cpp-roadmap.html', 'cpp-lesson.html', 'syllabus.html'].includes(location.pathname.split('/').pop());
     // Every career in the registry has a sector with the same id (checked by test-sectors.cjs).
-    const PENDING = ['These pages belong to the Software Engineer path. Your career has its own skills check, roadmap, modules and labs: ', 'এই পাতাগুলো সফটওয়্যার ইঞ্জিনিয়ার পথের। আপনার ক্যারিয়ারের নিজস্ব দক্ষতা যাচাই, রোডম্যাপ, মডিউল ও ল্যাব আছে: '];
+    const PENDING = ['These pages belong to the Software Engineer path. Your career has its own skills check, roadmap, modules and labs: ', 'এই পাতাগুলো শুধু সফটওয়্যার ইঞ্জিনিয়ারদের জন্য। আপনার ক্যারিয়ারের আলাদা দক্ষতা যাচাই, রোডম্যাপ, মডিউল ও ল্যাব আছে: '];
     const OPEN = ['open them here', 'এখানে খুলুন'];
     const LEARN_KEY = 'skillbridge.learningStarted.v1';
     // The learning row appears only after the learner has opened a learning page (Software Engineer journey), not just because a goal is set.

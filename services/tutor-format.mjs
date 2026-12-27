@@ -26,13 +26,13 @@ const HEAD={
         ownWhy:'It shows what you did yourself, how you did it and what changed. Use only facts you can explain if the interviewer asks more.',
         yours:'Your answer',correct:'Right answer',good:'What I checked',stronger:'What a strict reviewer would still ask for',ok:'I found no mistake against the task. I read it but did not run it, so please test it too.',unclear:'I need a real attempt before I can show the right form. Write what you can, even if it is only a few lines.',nextStep:'Your next step',
         reviewed:'The AI is not available right now, so this is the explanation written for this question.'},
-    bn:{what:'এটি কী',basis:'এটি কিসের ওপর দাঁড়িয়ে',importance:'কাজের ক্ষেত্রে কেন গুরুত্বপূর্ণ',theory:'তত্ত্ব: কীভাবে কাজ করে',practice:'বাস্তবে: কোথায় ব্যবহার করবেন',
-        goal:'শেষে আপনি যা পারবেন',steps:'ধাপে ধাপে',example:'করে দেখানো উদাহরণ',work:'কাজের জায়গায় কোথায় লাগে',mistakes:'যে ভুলগুলো এড়াবেন',check:'নিজেকে যাচাই করুন',next:'এরপর যা শিখবেন',ask:'আগে একটি প্রশ্ন',wrong:'এতে কী ভুল আছে',cost:'এতে আপনার কী ক্ষতি হবে',instead:'এর বদলে যা করবেন',
-        use:'এই ধারণাটি কী কাজে লাগে',where:'কোথায় ভুল হয়েছে',mistake:'ভুলটি কী',right:'সঠিক রূপ',why:'এটি কেন সঠিক',avoid:'পরের বার ভুল এড়াবেন যেভাবে',missing:'আপনার কাজে এখনও যা বাকি',
-        own:'নিজের সত্যি তথ্য দিয়ে আবার লিখুন:\n\n> আমি [নিজে যা করেছেন] করেছি, [যে টুল বা পদ্ধতি] দিয়ে, ফলে [ফলাফল বা সংখ্যা]।',
-        ownWhy:'এতে বোঝা যায় আপনি নিজে কী করেছেন, কীভাবে করেছেন এবং কী বদলেছে। শুধু এমন তথ্য লিখুন, যা নিয়ে আরও প্রশ্ন করলে আপনি বুঝিয়ে বলতে পারবেন।',
-        yours:'আপনার উত্তর',correct:'সঠিক উত্তর',good:'যা যাচাই করেছি',stronger:'কড়া পর্যালোচক এরপরও যা চাইবেন',ok:'কাজটির শর্তের সঙ্গে মিলিয়ে কোনো ভুল পাইনি। আমি শুধু পড়েছি, চালিয়ে দেখিনি, তাই নিজেও পরীক্ষা করুন।',unclear:'সঠিক রূপ দেখানোর আগে আপনার নিজের একটি চেষ্টা দরকার। কয়েক লাইন হলেও যা পারেন লিখুন।',nextStep:'আপনার পরের ধাপ',
-        reviewed:'AI এখন পাওয়া যাচ্ছে না, তাই এই প্রশ্নের জন্য লেখা ব্যাখ্যাটি দেখানো হলো।'}
+    bn:{what:'এটি কী',basis:'এটি কোন ধারণার ওপর দাঁড়িয়ে',importance:'কাজে এটি কেন জরুরি',theory:'এটি কীভাবে কাজ করে',practice:'আসল কাজে কোথায় ব্যবহার করবেন',
+        goal:'শেষে আপনি যা পারবেন',steps:'ধাপে ধাপে',example:'একটি উদাহরণ করে দেখানো হলো',work:'চাকরিতে এটি কোথায় লাগে',mistakes:'যেসব ভুল করবেন না',check:'নিজেকে যাচাই করুন',next:'এরপর যা শিখবেন',ask:'আগে একটি প্রশ্ন',wrong:'এতে কী ভুল আছে',cost:'এতে আপনার কী ক্ষতি হবে',instead:'এর বদলে যা করবেন',
+        use:'এটি কী কাজে লাগে',where:'কোথায় ভুল হয়েছে',mistake:'ভুলটি কী',right:'ঠিকটা যেমন হবে',why:'এটি কেন ঠিক',avoid:'পরের বার এই ভুল এড়াতে যা করবেন',missing:'আপনার কাজে এখনো যা বাকি',
+        own:'নিজের সত্যি কথা দিয়ে আবার লিখুন:\n\n> আমি [নিজে যা করেছেন] করেছি, [যে টুল বা পদ্ধতি] দিয়ে। তাতে [ফল বা সংখ্যা] হয়েছে।',
+        ownWhy:'এতে বোঝা যায় আপনি নিজে কী করেছেন, কীভাবে করেছেন আর তাতে কী বদলেছে। শুধু এমন কথা লিখুন, যা নিয়ে কেউ আরও প্রশ্ন করলে বুঝিয়ে বলতে পারবেন।',
+        yours:'আপনার উত্তর',correct:'সঠিক উত্তর',good:'আমি যা যা দেখেছি',stronger:'কড়া একজন পরীক্ষক তবু যা চাইতেন',ok:'কাজটিতে যা চাওয়া হয়েছে, তার সঙ্গে মিলিয়ে কোনো ভুল পাইনি। আমি শুধু পড়েছি, চালিয়ে দেখিনি। তাই নিজেও চালিয়ে দেখুন।',unclear:'ঠিকটা দেখানোর আগে আপনার নিজের একটি চেষ্টা দরকার। যতটুকু পারেন লিখুন, কয়েক লাইন হলেও চলবে।',nextStep:'এরপর আপনি যা করবেন',
+        reviewed:'AI এখন উত্তর দিতে পারছে না। তাই এই প্রশ্নের জন্য আগে থেকে লেখা ব্যাখ্যাটি দেখানো হলো।'}
 };
 const exact=(value,names)=>value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join()===[...names].sort().join();
 // In three live rounds on 23 Dec 2026 the model gave a "1-2% keyword density" rule, whatever the instructions

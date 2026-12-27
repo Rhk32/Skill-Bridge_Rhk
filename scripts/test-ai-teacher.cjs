@@ -140,7 +140,7 @@ const bad400 = e => e.statusCode === 400;
             try {
                 answers([{ kind: 'answer', sections: [] }, { kind: 'answer', sections: parts({ answer: 'Second try.' }) }]); assert.equal((await lesson()).reply, 'Second try.'); assert.equal(n, 2);
                 answers([{ kind: 'answer', sections: [] }]); let help = await lesson(); assert.equal(n, 2, 'never more than one more try'); assert.equal(help.source, 'reviewed'); assert.match(help.reply, /cannot answer right now[\s\S]*### The main ideas/); assert.doesNotMatch(help.reply, /correct answer/i);
-                help = await lesson({ language: 'bn', question: 'লুপ শেখান' }); assert.match(help.reply, /উত্তর দিতে পারছে না[\s\S]*### মূল ধারণাগুলো/);
+                help = await lesson({ language: 'bn', question: 'লুপ শেখান' }); assert.match(help.reply, /উত্তর দিতে পারছে না[\s\S]*### মূল কথাগুলো/);
                 for (const id of sectorIds) for (const place of [{ module: null, lab: null }, { module: sector(id).modules[0].id, lab: null }, { module: null, lab: sector(id).labs[0].id }]) for (const language of ['en', 'bn']) { const own = await ask('Teach me', { sector: id, language, ...place }); assert.equal(own.source, 'reviewed'); assert.ok(own.reply.length > 200 && !/undefined|\[object/.test(own.reply), id); }
                 const lab = sector('data-science').labs[0]; if (lab.solution) assert.ok(!(await ask('Teach me', { sector: 'data-science', lab: lab.id })).reply.includes(lab.solution));
                 const history = [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]; await assert.rejects(() => lesson({ history }), 'a follow-up says that it failed, it does not repeat the lesson');

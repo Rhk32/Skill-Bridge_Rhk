@@ -6,8 +6,8 @@
     const TEXTS = {
         en: { intro: 'Ask anything about this lesson, or let the tutor teach it to you step by step. If it needs to know something first, it will ask you. Try the quiz questions yourself first; if you get one wrong, press "Explain my mistake" under it. Study questions only.',
             quick: ['Teach me this lesson step by step', 'Show me where this is used in a real job', 'Ask me a question to test me on this lesson'] },
-        bn: { intro: 'এই পাঠ নিয়ে যেকোনো প্রশ্ন করুন, অথবা টিউটরের কাছে ধাপে ধাপে শিখুন। আগে কিছু জানা দরকার হলে টিউটর আপনাকে প্রশ্ন করবে। কুইজের উত্তর আগে নিজে দিন; ভুল হলে তার নিচে "আমার ভুলটি বুঝিয়ে দিন" চাপুন। শুধু পড়াশোনার প্রশ্ন।',
-            quick: ['এই পাঠটি আমাকে ধাপে ধাপে শেখান', 'সত্যিকারের কাজে এটি কোথায় লাগে দেখান', 'এই পাঠ থেকে আমাকে একটি প্রশ্ন করে যাচাই করুন'] }
+        bn: { intro: 'এই পাঠ নিয়ে যা জানতে চান জিজ্ঞাসা করুন, অথবা টিউটরের কাছে ধাপে ধাপে শিখুন। দরকার হলে টিউটর আগে আপনাকে একটি প্রশ্ন করবে। কুইজের উত্তর আগে নিজে দিন। ভুল হলে তার নিচে "আমার ভুলটি বুঝিয়ে দিন" চাপুন। এখানে শুধু পড়াশোনার প্রশ্ন করা যায়।',
+            quick: ['এই পাঠটি আমাকে ধাপে ধাপে শেখান', 'আসল কাজে এটি কোথায় লাগে, দেখান', 'এই পাঠ থেকে আমাকে একটি প্রশ্ন করুন'] }
     };
     function init() {
         const id = new URLSearchParams(window.location.search).get('skill');

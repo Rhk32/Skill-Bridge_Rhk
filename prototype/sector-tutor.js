@@ -6,15 +6,15 @@
 const SectorTutor = (() => {
     const TEXTS = {
         sector: { en: { intro: 'Ask anything about this field, or let the tutor teach you a part of it. If it needs to know something first, it will ask you. Study questions only.', quick: ['Where should I start in this sector?', 'Teach me the most important idea in this field', 'What does a normal working day look like in this job?'] },
-            bn: { intro: 'এই সেক্টর নিয়ে যেকোনো প্রশ্ন করুন, অথবা টিউটরের কাছে কোনো অংশ শিখুন। আগে কিছু জানা দরকার হলে টিউটর আপনাকে প্রশ্ন করবে। শুধু পড়াশোনার প্রশ্ন।', quick: ['এই সেক্টরে আমি কোথা থেকে শুরু করব?', 'এই বিষয়ের সবচেয়ে জরুরি ধারণাটি শেখান', 'এই কাজে একটি সাধারণ দিন কেমন হয়?'] } },
+            bn: { intro: 'এই সেক্টর নিয়ে যা জানতে চান জিজ্ঞাসা করুন, অথবা কোনো একটি অংশ টিউটরের কাছে শিখুন। দরকার হলে টিউটর আগে আপনাকে একটি প্রশ্ন করবে। এখানে শুধু পড়াশোনার প্রশ্ন করা যায়।', quick: ['এই সেক্টরে আমি কোথা থেকে শুরু করব?', 'এখানকার সবচেয়ে জরুরি বিষয়টি শেখান', 'এই কাজে একটা সাধারণ দিন কেমন যায়?'] } },
         module: { en: { intro: 'Ask about this module, or let the tutor teach it to you step by step.', quick: ['Teach me this module step by step', 'Show me where this is used in a real job', 'Ask me a question to test me on this module'] },
-            bn: { intro: 'এই মডিউল নিয়ে প্রশ্ন করুন, অথবা টিউটরের কাছে ধাপে ধাপে শিখুন।', quick: ['এই মডিউলটি আমাকে ধাপে ধাপে শেখান', 'সত্যিকারের কাজে এটি কোথায় লাগে দেখান', 'এই মডিউল থেকে আমাকে একটি প্রশ্ন করে যাচাই করুন'] } },
+            bn: { intro: 'এই মডিউল নিয়ে প্রশ্ন করুন, অথবা টিউটরের কাছে ধাপে ধাপে শিখুন।', quick: ['এই মডিউলটি আমাকে ধাপে ধাপে শেখান', 'সত্যিকারের কাজে এটি কোথায় লাগে দেখান', 'এই মডিউল থেকে আমাকে একটি প্রশ্ন করুন'] } },
         lab: { en: { intro: 'Stuck? Ask about the idea behind this lab. The tutor gives you the next step, not the finished lab.', quick: ['Teach me the idea behind this lab', 'What should my first step be?'] },
-            bn: { intro: 'আটকে গেছেন? এই ল্যাবের পেছনের ধারণা নিয়ে প্রশ্ন করুন। টিউটর পরের ধাপ বলে দেবে, পুরো ল্যাব করে দেবে না।', quick: ['এই ল্যাবের পেছনের ধারণাটি শেখান', 'আমার প্রথম ধাপ কী হওয়া উচিত?'] } }
+            bn: { intro: 'আটকে গেছেন? এই ল্যাবের বিষয়টি নিয়ে প্রশ্ন করুন। টিউটর পরের ধাপটি বলে দেবে, কিন্তু পুরো ল্যাব করে দেবে না।', quick: ['এই ল্যাবের বিষয়টি আমাকে শেখান', 'আমি প্রথমে কী করব?'] } }
     };
     const WORK = {
         en: { check: 'Check my work', checking: 'The AI is reading your work line by line…', short: 'Do a part of the lab first, then ask for a check.', long: 'Your work must be under 6000 characters.', failed: 'The review did not work this time. Please press the button again.', privacy: 'Your work is sent to an AI service. Do not include passwords or personal information.' },
-        bn: { check: 'আমার কাজ যাচাই করুন', checking: 'AI আপনার কাজ লাইন ধরে পড়ছে…', short: 'আগে ল্যাবের কিছুটা করুন, তারপর যাচাই করতে দিন।', long: 'আপনার কাজ 6000 অক্ষরের মধ্যে হতে হবে।', failed: 'এবার পর্যালোচনা হয়নি। আবার বোতামটি চাপুন।', privacy: 'আপনার কাজ একটি AI সেবায় পাঠানো হয়। পাসওয়ার্ড বা ব্যক্তিগত তথ্য দেবেন না।' }
+        bn: { check: 'আমার কাজ দেখে দিন', checking: 'AI আপনার কাজ এক এক লাইন করে পড়ছে…', short: 'আগে ল্যাবের কিছুটা নিজে করুন, তারপর দেখতে দিন।', long: 'আপনার কাজ ৬০০০ অক্ষরের বেশি হতে পারবে না।', failed: 'এবার AI কাজটি দেখতে পারেনি। বোতামটি আবার চাপুন।', privacy: 'আপনার কাজ একটি AI সেবায় পাঠানো হয়। পাসওয়ার্ড বা ব্যক্তিগত তথ্য দেবেন না।' }
     };
     const reviews = new Map();   // The last review of each lab, kept while the page is open.
     const add = (tag, text, parent, className) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (className) n.className = className; parent.appendChild(n); return n; };

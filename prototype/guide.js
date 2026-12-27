@@ -4,8 +4,8 @@
    Reads saved progress only. It never changes scores, assessments or evidence. */
 const SkillBridgeGuide = (() => {
     const steps = [
-        ['career', 'Choose a career', 'ক্যারিয়ার বাছুন'],
-        ['check', 'Check your skills', 'দক্ষতা যাচাই'],
+        ['career', 'Choose a career', 'ক্যারিয়ার বেছে নিন'],
+        ['check', 'Check your skills', 'দক্ষতা যাচাই করুন'],
         ['learn', 'Learn', 'শিখুন'],
         ['practise', 'Practise', 'অনুশীলন করুন'],
         ['progress', 'See your progress', 'অগ্রগতি দেখুন']
@@ -16,12 +16,12 @@ const SkillBridgeGuide = (() => {
         const done = {career: true, check: own.checked, learn: own.labs > 0, practise: own.linked, progress: false};
         const result = (step, href, text, action) => ({step, href, text, action, done});
         if (!own.checked) return result('check', page + '/check', own.drafted
-            ? ['Your skills check is saved. Carry on from where you stopped.', 'আপনার দক্ষতা যাচাই সংরক্ষিত আছে। যেখানে থেমেছিলেন সেখান থেকে চালিয়ে যান।']
-            : ['Take the skills check for your career, up to 30 minutes. It finds your level and builds your roadmap.', 'আপনার ক্যারিয়ারের দক্ষতা যাচাই দিন, সর্বোচ্চ ৩০ মিনিট। এটি আপনার স্তর বের করে ও আপনার রোডম্যাপ বানায়।'],
+            ? ['Your skills check is saved. Carry on from where you stopped.', 'আপনার দক্ষতা যাচাই সেভ করা আছে। যেখানে থেমেছিলেন, সেখান থেকেই আবার শুরু করুন।']
+            : ['Take the skills check for your career, up to 30 minutes. It finds your level and builds your roadmap.', 'আপনার ক্যারিয়ারের দক্ষতা যাচাই দিন। সময় লাগবে সর্বোচ্চ ৩০ মিনিট। এতে আপনার লেভেল জানা যাবে আর আপনার জন্য রোডম্যাপ তৈরি হবে।'],
             own.drafted ? ['Continue the check', 'যাচাই চালিয়ে যান'] : ['Start the skills check', 'দক্ষতা যাচাই শুরু করুন']);
-        if (!own.labs) return result('learn', page, ['Your roadmap is ready. Finish the first lab.', 'আপনার রোডম্যাপ তৈরি। প্রথম ল্যাব শেষ করুন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
-        if (!own.linked) return result('practise', page, ['You have finished a lab. Now build something of your own and link it as proof.', 'একটি ল্যাব শেষ করেছেন। এবার নিজে কিছু বানিয়ে প্রমাণ হিসেবে link দিন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
-        return result('learn', page, ['Carry on with the next module that has no proof yet.', 'যে মডিউলের প্রমাণ এখনো নেই, সেটি নিয়ে এগিয়ে যান।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
+        if (!own.labs) return result('learn', page, ['Your roadmap is ready. Finish the first lab.', 'আপনার রোডম্যাপ তৈরি। এবার প্রথম ল্যাবটি শেষ করুন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
+        if (!own.linked) return result('practise', page, ['You have finished a lab. Now build something of your own and link it as proof.', 'আপনি একটি ল্যাব শেষ করেছেন। এবার নিজে কিছু একটা বানান, আর প্রমাণ হিসেবে তার লিংক দিন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
+        return result('learn', page, ['Carry on with the next module that has no proof yet.', 'যে মডিউলের প্রমাণ এখনো দেননি, এবার সেটি করুন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
     }
     // Pure: decides the next action from plain facts, so it can be tested without a browser.
     function next(facts) {
@@ -30,19 +30,19 @@ const SkillBridgeGuide = (() => {
         const done = {career: chosen, check: facts.assessed, learn: facts.passed.length > 0, practise: facts.practised, progress: false};
         const result = (step, href, text, action) => ({step, href, text, action, done});
         if (!chosen && !facts.opened && !facts.learning)
-            return result('career', 'journey.html#explore', ['Pick a career to aim for. Software Engineer is our deepest path; every other career has its own check, roadmap and labs.', 'একটি লক্ষ্য ক্যারিয়ার বাছুন। সবচেয়ে গভীর পথ সফটওয়্যার ইঞ্জিনিয়ারের; বাকি সব ক্যারিয়ারেরও নিজস্ব যাচাই, রোডম্যাপ ও ল্যাব আছে।'], ['See careers', 'ক্যারিয়ার দেখুন']);
+            return result('career', 'journey.html#explore', ['Pick a career to aim for. Software Engineer is our deepest path; every other career has its own check, roadmap and labs.', 'একটি ক্যারিয়ার লক্ষ্য বেছে নিন। সফটওয়্যার ইঞ্জিনিয়ারের জন্য সবচেয়ে বেশি শেখার জিনিস আছে। বাকি সব ক্যারিয়ারেও আলাদা দক্ষতা যাচাই, রোডম্যাপ ও ল্যাব আছে।'], ['See careers', 'ক্যারিয়ার দেখুন']);
         if (facts.goal && facts.goal !== 'software-engineer')
             return sectorNext(facts);
         if (!facts.assessed)
             return result('check', 'cpp.html#assessment', facts.started
-                ? ['Your skills check is saved. Carry on from where you stopped.', 'আপনার দক্ষতা যাচাই সংরক্ষিত আছে। যেখানে থেমেছিলেন সেখান থেকে চালিয়ে যান।']
-                : ['Answer 16 questions (15–20 minutes) to get a roadmap that fits you.', '১৬টি প্রশ্নের উত্তর দিন (১৫–২০ মিনিট)। তারপর আপনার জন্য মানানসই roadmap পাবেন।'],
+                ? ['Your skills check is saved. Carry on from where you stopped.', 'আপনার দক্ষতা যাচাই সেভ করা আছে। যেখানে থেমেছিলেন, সেখান থেকেই আবার শুরু করুন।']
+                : ['Answer 16 questions (15–20 minutes) to get a roadmap that fits you.', '১৬টি প্রশ্নের উত্তর দিন (১৫–২০ মিনিট)। তারপর আপনার জন্য একটি রোডম্যাপ তৈরি হবে।'],
                 facts.started ? ['Continue the check', 'যাচাই চালিয়ে যান'] : ['Start the skills check', 'দক্ষতা যাচাই শুরু করুন']);
-        if (facts.opened) return result('learn', lesson(facts.opened), ['You have a lesson in progress. Finish it with its two-question quiz.', 'আপনার একটি পাঠ চলছে। দুই প্রশ্নের quiz দিয়ে শেষ করুন।'], ['Continue my lesson', 'পাঠ চালিয়ে যান']);
-        if (!facts.passed.length) return result('learn', 'cpp-roadmap.html', ['Your roadmap is ready. Open the first recommended lesson.', 'আপনার roadmap তৈরি। প্রথম প্রস্তাবিত পাঠটি খুলুন।'], ['Open my roadmap', 'আমার roadmap খুলুন']);
-        if (!facts.practised) return result('practise', lesson(facts.passed.at(-1)) + '#practice', ['Well done, you passed a lesson. Now try its exercise.', 'দারুণ, একটি পাঠে উত্তীর্ণ হয়েছেন। এবার এর অনুশীলনটি করুন।'], ['Open the exercise', 'অনুশীলন খুলুন']);
-        if (facts.total && facts.passed.length >= facts.total) return result('progress', 'journey.html#impact', ['You passed every lesson. See how far you have come.', 'সব পাঠে উত্তীর্ণ হয়েছেন। কতদূর এগিয়েছেন দেখুন।'], ['See my progress', 'আমার অগ্রগতি দেখুন']);
-        return result('learn', 'cpp-roadmap.html', ['Good progress. Choose your next lesson.', 'ভালো এগোচ্ছেন। পরের পাঠ বাছুন।'], ['Open my roadmap', 'আমার roadmap খুলুন']);
+        if (facts.opened) return result('learn', lesson(facts.opened), ['You have a lesson in progress. Finish it with its two-question quiz.', 'আপনি একটি পাঠ শুরু করেছেন। শেষে দুই প্রশ্নের কুইজ দিয়ে পাঠটি শেষ করুন।'], ['Continue my lesson', 'পাঠ চালিয়ে যান']);
+        if (!facts.passed.length) return result('learn', 'cpp-roadmap.html', ['Your roadmap is ready. Open the first recommended lesson.', 'আপনার রোডম্যাপ তৈরি। প্রথম পাঠটি খুলুন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
+        if (!facts.practised) return result('practise', lesson(facts.passed.at(-1)) + '#practice', ['Well done, you passed a lesson. Now try its exercise.', 'দারুণ! একটি পাঠ পাস করেছেন। এবার এর অনুশীলনটি করুন।'], ['Open the exercise', 'অনুশীলন খুলুন']);
+        if (facts.total && facts.passed.length >= facts.total) return result('progress', 'journey.html#impact', ['You passed every lesson. See how far you have come.', 'আপনি সব পাঠ পাস করেছেন। কতটা এগিয়েছেন, দেখে নিন।'], ['See my progress', 'আমার অগ্রগতি দেখুন']);
+        return result('learn', 'cpp-roadmap.html', ['Good progress. Choose your next lesson.', 'ভালো এগোচ্ছেন। এবার পরের পাঠ বেছে নিন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
     }
     function facts(storage) {
         const read = key => { try { return JSON.parse(storage.getItem(key)); } catch { return null; } };
@@ -105,10 +105,10 @@ const SkillBridgeGuide = (() => {
         box?.remove();
         box = el('div', '', null, 'guide-note'); box.id = 'practice-needs-check'; box.lang = bangla() ? 'bn' : 'en';
         el('h3', t(['First, finish your skills check', 'আগে দক্ষতা যাচাই শেষ করুন']), box);
-        el('p', t(['The AI writes exercises from your results, so it needs them first. After that, each exercise has a box to type your answer in.', 'AI আপনার ফল দেখে অনুশীলন লেখে, তাই আগে ফল দরকার। এরপর প্রতিটি অনুশীলনে উত্তর লেখার ঘর পাবেন।']), box);
+        el('p', t(['The AI writes exercises from your results, so it needs them first. After that, each exercise has a box to type your answer in.', 'আপনার ফল দেখে AI অনুশীলন তৈরি করে, তাই আগে ফল দরকার। এরপর প্রতিটি অনুশীলনে উত্তর লেখার জায়গা পাবেন।']), box);
         const actions = el('div', '', box, 'guide-actions');
         link(['Go to the skills check', 'দক্ষতা যাচাইয়ে যান'], '#assessment', actions, 'button button-primary');
-        link(['Or open a lesson with its own exercise', 'অথবা অনুশীলনসহ একটি পাঠ খুলুন'], 'cpp-roadmap.html', actions);
+        link(['Or open a lesson with its own exercise', 'অথবা এমন একটি পাঠ খুলুন, যাতে অনুশীলন আছে'], 'cpp-roadmap.html', actions);
         generate.before(box);
     }
     // The quiz stays locked until the lesson is marked as studied. It used to be greyed out with no reason.
@@ -121,12 +121,12 @@ const SkillBridgeGuide = (() => {
         if (box?.lang === (bangla() ? 'bn' : 'en')) return;
         box?.remove();
         box = el('div', '', null, 'guide-note'); box.id = 'check-locked'; box.lang = bangla() ? 'bn' : 'en';
-        el('h3', t(['These questions are locked', 'প্রশ্নগুলো এখন বন্ধ আছে']), box);
-        el('p', t(['Read the lesson first. When you have read it, unlock the questions and choose your answers.', 'আগে পাঠটি পড়ুন। পড়া হলে প্রশ্নগুলো খুলে উত্তর বাছুন।']), box);
+        el('h3', t(['These questions are locked', 'প্রশ্নগুলো এখনো খোলেনি']), box);
+        el('p', t(['Read the lesson first. When you have read it, unlock the questions and choose your answers.', 'আগে পাঠটি পড়ুন। পড়া শেষ হলে প্রশ্নগুলো খুলে উত্তর দিন।']), box);
         const actions = el('div', '', box, 'guide-actions');
-        const unlock = el('button', t(['I have read it, unlock the questions', 'পড়েছি, প্রশ্নগুলো খুলুন']), actions, 'button button-primary');
+        const unlock = el('button', t(['I have read it, unlock the questions', 'পড়া শেষ, প্রশ্ন খুলুন']), actions, 'button button-primary');
         unlock.type = 'button'; unlock.addEventListener('click', () => document.querySelector('#mark-studied').click());
-        link(['Read the lesson', 'পাঠ পড়ুন'], '#lesson', actions);
+        link(['Read the lesson', 'পাঠটি পড়ুন'], '#lesson', actions);
         document.querySelector('#lesson-check-form').before(box);
     }
     function paint() {

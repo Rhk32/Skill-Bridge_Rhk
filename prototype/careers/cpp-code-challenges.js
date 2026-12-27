@@ -27,20 +27,20 @@ const CPP_CODE_CHALLENGES = {
       nextLocked:'Complete this challenge or reveal its explained solution to continue to the next example.', caution:'This activity provides learning evidence; it does not establish mastery or job readiness.'
     },
     bn: {
-      title:'এবার আপনার পালা: backup না বদলে কয়েন যোগ করুন',
-      instructions:'reference wallet ব্যবহার করে coins-এর মান 4 বাড়ান। savedCoins অপরিবর্তিত রাখুন। এমন একটি statement বেছে নিন যাতে program 10 6 দেখায়।',
-      blank:'এখানে একটি statement বসবে',choose:'সক্রিয় ফাঁকা জায়গার জন্য একটি code block বেছে নিন',check:'উত্তর যাচাই করুন',clear:'নির্বাচন মুছুন',selected:'নির্বাচিত',
-      hint:'আরও নির্দেশনা',reveal:'ব্যাখ্যাসহ সমাধান দেখুন',continue:'দ্বিতীয় উদাহরণে যান',chooseFirst:'যাচাই করার আগে একটি code block বেছে নিন।',
-      tryFirst:'নির্দেশনা পাওয়ার আগে নিজে চেষ্টা করুন। তিনবার ভুল হলে ব্যাখ্যাসহ সমাধান দেখে এগোতে পারবেন।',
-      correct:'সঠিক। wallet হলো coins-এর reference, তাই 4 যোগ করলে coins হয় 10। savedCoins আলাদা copy, তাই সেটি 6 থাকে।',
-      incorrect:'এখনও সঠিক হয়নি। block বদলে আবার চেষ্টা করুন।',second:'আবার চেষ্টা করার আগে দুটি object-এর পরিবর্তন ধাপে ধাপে দেখি।',
-      misconceptions:{'block-a':'savedCoins হলো backup copy। এতে যোগ করলে backup বদলায়, কিন্তু coins-এর মান 6 থাকে।','block-b':'wallet-এর মাধ্যমে savedCoins বসালে coins-এ আবার 6 বসে। এতে চারটি কয়েন যোগ হয় না।'},
-      hints:['কোন নামটি মূল coins variable-কে বোঝায়, আর কোনটি তার copy, তা দেখুন।','wallet হলো coins-এর reference। savedCoins-এর জায়গা আলাদা। wallet যে object-কে বোঝায়, সেটিই বদলাতে হবে।','coins শুরুতে 6; সেটি 4 বাড়াতে হবে। তার reference দিয়ে যোগের assignment ব্যবহার করুন; backup বদলাবেন না।'],
-      explained:'wallet += 4; ব্যবহার করুন। wallet এবং coins একই int-এর নাম। যোগের ফলে coins হয় 10; savedCoins আগের copy করা মান 6 রাখে।',
-      status:{not_started:'এখনও শুরু হয়নি',in_progress:'অনুশীলন চালিয়ে যান',solved_independently:'প্রথম চেষ্টায় স্বাধীনভাবে সমাধান করেছেন',solved_with_assistance:'সহায়তা নিয়ে সমাধান করেছেন',solution_revealed:'সমাধান দেখেছেন — এটি স্বাধীন সমাধান নয়'},
-      output:'যে output চাই',attempts:'চেষ্টার সংখ্যা',hintsUsed:'দেখানো ইঙ্গিতের ধাপ',first:'প্রথম চেষ্টা',correctLabel:'সঠিক',wrongLabel:'ভুল',none:'এখনও চেষ্টা করেননি',
-      saved:'Challenge-এর তথ্য এই browser-এ সংরক্ষিত হয়েছে।',unsaved:'Challenge-এর তথ্য সংরক্ষণ করা যায়নি। আগের তথ্য অক্ষত আছে; এই tab-এ বর্তমান কাজ রাখা আছে।',
-      nextLocked:'এই challenge সমাধান করুন অথবা ব্যাখ্যাসহ সমাধান দেখে পরের উদাহরণে যান।',caution:'এটি শেখার তথ্য দেয়; দক্ষতায় পূর্ণ দখল বা চাকরির প্রস্তুতির প্রমাণ নয়।'
+      title:'এবার আপনার পালা: backup ঠিক রেখে কয়েন যোগ করুন',
+      instructions:'wallet হলো coins-এর reference। এটি দিয়ে coins-এর মান 4 বাড়ান, কিন্তু savedCoins যেন না বদলায়। এমন একটি লাইন বেছে নিন, যাতে প্রোগ্রাম 10 6 দেখায়।',
+      blank:'এখানে একটি লাইন বসবে',choose:'এই খালি ঘরের জন্য একটি কোড ব্লক বেছে নিন',check:'উত্তর মিলিয়ে দেখুন',clear:'বাছাই মুছে দিন',selected:'বেছে নেওয়া হয়েছে',
+      hint:'আরেকটি হিন্ট',reveal:'ব্যাখ্যাসহ সমাধান দেখুন',continue:'পরের উদাহরণে যান',chooseFirst:'আগে একটি কোড ব্লক বেছে নিন।',
+      tryFirst:'হিন্ট নেওয়ার আগে নিজে চেষ্টা করুন। তিনবার ভুল হলে ব্যাখ্যাসহ সমাধান দেখে এগোতে পারবেন।',
+      correct:'ঠিক হয়েছে। wallet হলো coins-এর reference, তাই 4 যোগ করলে coins হয় 10। savedCoins আলাদা copy, তাই সেটি 6-ই থাকে।',
+      incorrect:'এখনো ঠিক হয়নি। অন্য ব্লক বসিয়ে আবার চেষ্টা করুন।',second:'আবার চেষ্টা করার আগে দেখি, দুটি variable কীভাবে বদলায়।',
+      misconceptions:{'block-a':'savedCoins হলো backup। এতে যোগ করলে backup বদলে যায়, কিন্তু coins 6-ই থাকে।','block-b':'wallet-এ savedCoins বসালে coins আবার 6 হয়ে যায়। চারটি কয়েন আর যোগ হয় না।'},
+      hints:['কোন নামটি আসল coins-কে বোঝায়, আর কোনটি তার copy, দেখুন।','wallet হলো coins-এর reference। savedCoins-এর জায়গা আলাদা। wallet যাকে বোঝায়, তাকেই বদলাতে হবে।','coins শুরুতে 6, একে 4 বাড়াতে হবে। এর reference দিয়ে যোগ করুন। backup-এ হাত দেবেন না।'],
+      explained:'wallet += 4; লিখুন। wallet আর coins একই int-এর দুটি নাম। যোগ করলে coins হয় 10। savedCoins-এ আগে copy করা 6-ই থাকে।',
+      status:{not_started:'এখনো শুরু করেননি',in_progress:'অনুশীলন চালিয়ে যান',solved_independently:'প্রথমবারেই নিজে নিজে করেছেন',solved_with_assistance:'সাহায্য নিয়ে করেছেন',solution_revealed:'সমাধান দেখেছেন, তাই এটি নিজে করা ধরা হয় না'},
+      output:'যা দেখাতে হবে',attempts:'কতবার চেষ্টা করেছেন',hintsUsed:'কয়টি হিন্ট দেখেছেন',first:'প্রথমবারের উত্তর',correctLabel:'ঠিক',wrongLabel:'ভুল',none:'এখনো চেষ্টা করেননি',
+      saved:'Challenge-এর হিসাব এই ব্রাউজারে সেভ হয়েছে।',unsaved:'Challenge-এর হিসাব সেভ করা যায়নি। আগের তথ্য ঠিকই আছে। এখনকার কাজ এই ট্যাবে আছে।',
+      nextLocked:'এই challenge-টি সমাধান করুন, অথবা ব্যাখ্যাসহ সমাধান দেখে পরের উদাহরণে যান।',caution:'এটি শুধু শেখার হিসাব। এতে প্রমাণ হয় না যে বিষয়টি পুরো শিখে ফেলেছেন বা চাকরির জন্য তৈরি।'
     }
   }
 };
@@ -58,12 +58,12 @@ CPP_CODE_CHALLENGES['cpp.parameters.sequence.v1']={
  sequenceMistake:'Trace the selected order. The variable must exist before either call, and the unchanged value must be printed before the reference updates it.',
  hints:['Which statement must run before score can be used?','Observe the pass-by-value call before the reference call. The print statements reveal the order.','After declaring score, first call the function whose parameter lacks &, then the function whose parameter has &.'],
  explained:'Use: declaration → tryCopy and print → award and print. This yields 7 9. Reversing the calls after declaration yields 9 9.'},
- bn:{...CPP_CODE_CHALLENGES['cpp.copy-reference.coins.v1'].bn,title:'score নিয়ে পরীক্ষার ধাপ সাজান',instructions:'তিনটি block ক্রমানুসারে বেছে নিন। আগে score ঘোষণা করুন, তারপর copy-তে পরিবর্তনে মূল মান না বদলানো দেখান, শেষে reference দিয়ে পরিবর্তন দেখান। program-এ 7 9 দেখাতে হবে।',choose:'ক্রমের পরের block বেছে নিন',remove:'এই ধাপ সরান',continue:'এগিয়ে যান',
- correct:'সঠিক। score শুরুতে 7। tryCopy শুধু স্থানীয় copy বদলায়, তাই প্রথমে 7 দেখা যায়। award reference দিয়ে score বদলায়, তাই পরে 9 দেখা যায়।',
- misconceptions:{'sequence-reference':'copy-র ফল দেখার আগে reference call করলে score আগেই বদলে যায়; তখন 9 এবং 9 দেখা যাবে।','sequence-copy':'copy call-এর আগে score ঘোষণা করতে হবে এবং এই পর্যবেক্ষণ reference দিয়ে পরিবর্তনের আগে হতে হবে।','sequence-start':'function-এ score ব্যবহারের আগে variable ঘোষণা করতে হবে।'},
- sequenceMistake:'বেছে নেওয়া ক্রম ধাপে ধাপে দেখুন। call করার আগে variable থাকতে হবে। reference দিয়ে পরিবর্তনের আগে অপরিবর্তিত মান দেখাতে হবে।',
- hints:['score ব্যবহারের আগে কোন statement চালাতে হবে?','reference call-এর আগে pass-by-value call-এর ফল দেখুন। print statement-গুলো ক্রমটি যাচাই করতে সাহায্য করে।','score ঘোষণার পর আগে & ছাড়া parameter-এর function, তারপর & থাকা parameter-এর function ডাকুন।'],
- explained:'ক্রম হবে: ঘোষণা → tryCopy ও print → award ও print। এতে 7 9 আসে। ঘোষণার পরে call দুটির ক্রম উল্টালে 9 9 আসবে।'}
+ bn:{...CPP_CODE_CHALLENGES['cpp.copy-reference.coins.v1'].bn,title:'score-এর পরীক্ষার ধাপগুলো সাজান',instructions:'তিনটি ব্লক ঠিক ক্রমে বেছে নিন। আগে score বানান। তারপর দেখান যে copy বদলালে আসল মান বদলায় না। শেষে reference দিয়ে মান বদলে দেখান। প্রোগ্রামটি 7 9 দেখাবে।',choose:'এরপর কোন ব্লকটি আসবে, বেছে নিন',remove:'এই ধাপ সরান',continue:'এগিয়ে যান',
+ correct:'ঠিক হয়েছে। score শুরুতে 7। tryCopy শুধু নিজের ভেতরের copy বদলায়, তাই প্রথমে 7 দেখায়। award reference দিয়ে score-ই বদলায়, তাই পরে 9 দেখায়।',
+ misconceptions:{'sequence-reference':'Copy-র ফল দেখার আগেই reference-এর function চালালে score আগেই বদলে যায়। তখন 9 আর 9 দেখাবে।','sequence-copy':'Copy-র function চালানোর আগে score বানাতে হবে। আর copy-র ফল দেখতে হবে reference দিয়ে বদলানোর আগেই।','sequence-start':'Function-এ score দেওয়ার আগে variable-টি বানাতে হবে।'},
+ sequenceMistake:'আপনি যে ক্রমে সাজিয়েছেন, এক এক ধাপ করে দেখুন। Function চালানোর আগে variable থাকতে হবে। আর reference দিয়ে বদলানোর আগে না-বদলানো মানটি দেখাতে হবে।',
+ hints:['score ব্যবহার করার আগে কোন লাইনটি চলতে হবে?','Reference-এর function চালানোর আগে pass-by-value-এর function কী করে দেখুন। print-এর লাইনগুলো দেখলে ক্রমটি বোঝা সহজ হয়।','score বানানোর পর আগে & ছাড়া parameter-এর function চালান, তারপর & আছে এমন parameter-এর function।'],
+ explained:'ক্রম হবে: score বানানো → tryCopy ও print → award ও print। এতে 7 9 আসে। দুটি function উল্টো ক্রমে চালালে 9 9 আসবে।'}
 };
 CPP_CODE_CHALLENGES['cpp.parameters.budget.v1']={
  id:'cpp.parameters.budget.v1',version:1,type:'multi',lessonId:'cpp_basics',competencyId:'cpp_basics',topicId:'cpp.references',afterExample:2,
@@ -76,9 +76,9 @@ CPP_CODE_CHALLENGES['cpp.parameters.budget.v1']={
  misconceptions:{'param-copy':'A value parameter changes only a local copy, so it cannot update wallet.','add-cost':'Adding cost increases the balance instead of spending it.','snapshot-call':'This call supplies snapshot rather than wallet. With a reference parameter it would change the backup.'},
  hints:['Check three decisions: how the parameter receives its input, which arithmetic update is used, and which variable is passed.','To change the caller’s wallet, the parameter needs a reference. Spending reduces the balance. Keep the snapshot out of the call.','Choose a non-const reference parameter, subtract cost, and call spend with wallet as its first argument.'],
  explained:'Use int& balance, balance -= cost;, and spend(wallet, 25);. The function modifies wallet from 90 to 65. snapshot keeps its copied value 90.'},
- bn:{...CPP_CODE_CHALLENGES['cpp.copy-reference.coins.v1'].bn,title:'snapshot না বদলে কেনাকাটার code সম্পূর্ণ করুন',instructions:'তিনটি ফাঁকা জায়গা পূরণ করুন। spend দিয়ে wallet থেকে 25 বিয়োগ করতে হবে; snapshot-এ 90 থাকতে হবে। ফাঁকা জায়গা বেছে তার fragment দেখুন, তারপর পুরো program যাচাই করুন।',choose:'সক্রিয় ফাঁকা জায়গার fragment বেছে নিন',blankNames:{parameter:'function-এর parameter',update:'balance-এর পরিবর্তন',call:'function call'},continue:'এগিয়ে যান',
- correct:'সঠিক। reference parameter wallet বদলায়, বিয়োগের মাধ্যমে 25 খরচ হয়, আর snapshot আলাদা copy থাকে। output হলো 65 90।',
- misconceptions:{'param-copy':'value parameter শুধু স্থানীয় copy বদলায়; তাই wallet বদলাতে পারে না।','add-cost':'cost যোগ করলে টাকা খরচ না হয়ে balance বেড়ে যায়।','snapshot-call':'এই call-এ wallet-এর বদলে snapshot পাঠানো হচ্ছে। parameter reference হলে backup বদলাবে।'},
- hints:['তিনটি সিদ্ধান্ত দেখুন: parameter কীভাবে input নিচ্ছে, কোন গাণিতিক পরিবর্তন হচ্ছে, এবং কোন variable পাঠানো হচ্ছে।','caller-এর wallet বদলাতে parameter-এ reference দরকার। খরচ করলে balance কমে। call-এ snapshot ব্যবহার করবেন না।','non-const reference parameter নিন, cost বিয়োগ করুন, এবং spend-এর প্রথম argument হিসেবে wallet দিন।'],
- explained:'int& balance, balance -= cost; এবং spend(wallet, 25); ব্যবহার করুন। function wallet-কে 90 থেকে 65 করে। snapshot-এ copy করা মান 90 থাকে।'}
+ bn:{...CPP_CODE_CHALLENGES['cpp.copy-reference.coins.v1'].bn,title:'snapshot ঠিক রেখে কেনাকাটার কোডটি শেষ করুন',instructions:'তিনটি খালি ঘর পূরণ করুন। spend চালালে wallet থেকে 25 কমবে, কিন্তু snapshot 90-ই থাকবে। একটি খালি ঘরে চাপ দিলে তাতে কী কী বসতে পারে দেখা যাবে। সব বসানো হলে পুরো প্রোগ্রামটি মিলিয়ে দেখুন।',choose:'এই খালি ঘরে কোনটি বসবে, বেছে নিন',blankNames:{parameter:'function-এর parameter',update:'balance কীভাবে বদলাবে',call:'function call'},continue:'এগিয়ে যান',
+ correct:'ঠিক হয়েছে। Reference parameter দিয়ে wallet বদলায়, বিয়োগ করলে 25 খরচ হয়, আর snapshot আলাদা copy হয়েই থাকে। তাই 65 90 দেখায়।',
+ misconceptions:{'param-copy':'Value parameter শুধু নিজের copy বদলায়, তাই wallet বদলাতে পারে না।','add-cost':'cost যোগ করলে টাকা খরচ হয় না, উল্টো balance বেড়ে যায়।','snapshot-call':'এখানে wallet-এর বদলে snapshot দেওয়া হচ্ছে। Parameter-টি reference হলে backup-ই বদলে যাবে।'},
+ hints:['তিনটি জিনিস দেখুন: parameter কী নিচ্ছে (copy নাকি reference), যোগ হচ্ছে নাকি বিয়োগ, আর কোন variable দেওয়া হচ্ছে।','Caller-এর wallet বদলাতে হলে parameter-এ reference লাগবে। খরচ করলে balance কমে। আর snapshot দেবেন না।','non-const reference parameter নিন, cost বিয়োগ করুন, আর spend-এ প্রথমে wallet দিন।'],
+ explained:'int& balance, balance -= cost; আর spend(wallet, 25); ব্যবহার করুন। Function-টি wallet-কে 90 থেকে 65 করে। snapshot-এ copy করা 90-ই থাকে।'}
 };
