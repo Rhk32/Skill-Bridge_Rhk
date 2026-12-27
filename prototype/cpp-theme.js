@@ -1,7 +1,8 @@
 // Loaded first on every learning page, so this also makes sure that the pages open when the browser gives no storage.
 // Blocked storage (all cookies blocked, some private windows): memory that lasts until the page is left. The learner is told.
 // The address of a picture or film. The server gives all of them one version, so an old copy kept by the browser is never used.
-window.artFile = name => { const v = document.documentElement.dataset.art; return `art/${name}${v ? `?v=${v}` : ''}`; };
+// A server that was started before an update gives none: then the address changes every ten minutes.
+window.artFile = name => `art/${name}?v=${document.documentElement.dataset.art || 't' + Math.floor(Date.now() / 6e5)}`;
 (() => {
     const memory = () => { const m = new Map(); return { getItem: k => m.has(String(k)) ? m.get(String(k)) : null, setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
     let works = true;

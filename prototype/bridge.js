@@ -84,16 +84,16 @@ const SkillBridgeScene = (() => {
     const ROPE_VERT = `precision highp float;attribute vec3 at,way;attribute vec2 is;uniform vec3 cam;uniform mat3 rot;uniform vec2 fov,look,page;uniform vec4 fit;varying vec2 q;varying vec3 P;varying float side,wide,z,kind;
     vec3 seen(vec3 p){vec3 c=(p-cam)*rot;return vec3(c.xy/-c.z/fov+.5,-c.z);}
     vec2 onPage(vec3 s){return (s.xy-look*(clamp(150./s.z,0.,1.6)-.5)-fit.xy)/fit.zw;}
-    void main(){vec3 a=seen(at);vec2 m=onPage(a),d=normalize((onPage(seen(at+way))-m)*page);kind=is.y;z=a.z;q=a.xy;P=at;side=is.x;wide=clamp(mix(620.,1500.,kind)/z,3.5,13.)*page.y/620.;gl_Position=vec4((m+vec2(-d.y,d.x)*side*wide/page)*2.-1.,0.,1.);}`;
+    void main(){vec3 a=seen(at);vec2 m=onPage(a),d=normalize((onPage(seen(at+way))-m)*page);kind=is.y;z=a.z;q=a.xy;P=at;side=is.x;wide=clamp(mix(620.,1900.,kind)/z,3.5,17.)*page.y/620.;gl_Position=vec4((m+vec2(-d.y,d.x)*side*wide/page)*2.-1.,0.,1.);}`;
     // The light runs from the road up each hanger and on to the main cable; what it has passed keeps glowing softly.
     const ROPE_FRAG = `precision highp float;varying vec2 q;varying vec3 P;varying float side,wide,z,kind;uniform sampler2D nd;uniform vec2 range;uniform float here,rush,time,port;
     void main(){float far=range.x*pow(range.y/range.x,texture2D(nd,q).b);if(z>far*1.05+2.)discard;
       float gone=here-P.y-max(P.z-26.,0.)*.26,on=smoothstep(-5.,16.,gone),front=exp(-pow((gone-7.)/20.,2.))*rush,x=abs(side);
       float bead=mix(1.,.72+.5*pow(.5+.5*cos(P.y*1.571),4.),kind*smoothstep(330.,150.,z)),run=.94+.06*sin(P.y*.07-time*1.7);
       float core=exp(-pow(x*wide/1.15,2.)),halo=exp(-x*x*5.)*(1.-x);
-      float glow=on*run*mix(.58,1.,kind)*bead+front*1.1;
-      vec3 c=mix(vec3(1.,.56,.20),vec3(1.,.86,.62),clamp(front+kind*.25,0.,1.))*core*glow+vec3(1.,.46,.13)*halo*(on*mix(.15,.34,kind)+front*.6);
-      c*=mix(mix(.34,1.,max(smoothstep(.34,.46,q.x),smoothstep(.56,.44,q.y))),1.,port);   // quieter behind the words
+      float glow=on*run*mix(.62,1.35,kind)*bead+front*1.1;
+      vec3 c=mix(vec3(1.,.56,.20),vec3(1.,.86,.62),clamp(front+kind*.25,0.,1.))*core*glow+vec3(1.,.46,.13)*halo*(on*mix(.16,.62,kind)+front*.6);
+      c*=mix(mix(.70,1.,max(smoothstep(.34,.46,q.x),smoothstep(.56,.44,q.y))),1.,port);   // quieter behind the words
       gl_FragColor=vec4(min(c,1.),1.);}`;
 
     function stage(canvas, poster) {
@@ -200,7 +200,7 @@ const SkillBridgeScene = (() => {
         const wait = ms => new Promise(done => setTimeout(done, ms));
         try {
             load ||= fetch(artFile(name + (video.canPlayType('video/mp4; codecs="avc1.640028"') ? '.mp4' : '.webm'))).then(a => a.ok ? a.blob() : null, () => null);
-            const data = await Promise.race([load, wait(7000)]); if (!data || signal.aborted) return; url = video.src = URL.createObjectURL(data); await video.play(); let turn = 0; const show = () => { if (!video.isConnected || video.ended || signal.aborted) return; if (turn++ % 4 === 0) seen(video); requestAnimationFrame(show); }; show();
+            const data = await Promise.race([load, wait(7000)]); if (!data || signal.aborted) return; url = video.src = URL.createObjectURL(new Blob([data], { type: video.canPlayType('video/mp4; codecs="avc1.640028"') ? 'video/mp4' : 'video/webm' })); await video.play(); let turn = 0; const show = () => { if (!video.isConnected || video.ended || signal.aborted) return; if (turn++ % 4 === 0) seen(video); requestAnimationFrame(show); }; show();
             await new Promise(done => { for (const type of ['ended', 'error', 'pause', 'pointerdown']) video.addEventListener(type, done, { once: true }); signal.addEventListener('abort', done, { once: true }); setTimeout(done, 9000); });
         } catch { /* no film: the bridge is simply there */ } finally {
             if (view.isConnected && !signal.aborted) opening = false; view.parentNode?.classList.remove('is-building'); await video.animate([{ opacity: 1 }, { opacity: 0 }], { duration: url ? 700 : 250, fill: 'forwards' }).finished.catch(() => {}); video.remove(); if (url) URL.revokeObjectURL(url);
@@ -350,7 +350,7 @@ const SkillBridgeScene = (() => {
             const mark = loader.signal, extra = {};
             poster.decode().catch(() => {}).then(() => readPack(artFile(name + '.bin'), (i, f, blob) => {
                 if (mark.aborted) return; if (!index) { index = i; box.classList.add('has-path'); place(); start(); } if (!f || !S) { if (f && !S) loader.abort(); return; }
-                if (f.kind) { extra[f.kind] = createImageBitmap(blob, UP); if (extra.nd && extra.al && extra.win && extra.air) Promise.all([extra.nd, extra.al, extra.win, extra.air]).then(([nd, al, win, air]) => { if (mark.aborted) return; const c = el('canvas'); c.width = nd.width; c.height = nd.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(nd, 0, 0); ready = { nd: S.tex(nd), al: S.tex(al), win: S.tex(win), air: S.tex(air), depth: { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data } }; wake(); }, () => {}); return; }
+                if (f.kind) { extra[f.kind] = createImageBitmap(blob, UP); if (['nd', 'al', 'win', 'air'].every(kind => extra[kind] || !index.files.some(x => x.kind === kind))) Promise.all([extra.nd, extra.al, extra.win, extra.air]).then(([nd, al, win, air]) => { if (mark.aborted) return; const c = el('canvas'); c.width = nd.width; c.height = nd.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(nd, 0, 0); ready = { nd: S.tex(nd), al: S.tex(al), win: win && S.tex(win), air: air && S.tex(air), depth: { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data } }; wake(); }, () => {}); return; }
                 pics[f.frame] = { s: f.s, blob }; if (saver && pics.filter(Boolean).length > 9) loader.abort(); wake();
             }, mark)).catch(() => {});
         }

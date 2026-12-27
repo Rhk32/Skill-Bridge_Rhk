@@ -126,7 +126,7 @@ async function start(env={}) {
             assert.match((await s.get('/art/steps-turn.webp?v='+art)).headers.get('cache-control'),/immutable/);
             for(const path of ['/art/steps-turn.webp','/art/steps-turn.webp?v=0000000000000000','/art/bridge-wide.bin','/art/intro-wide.mp4'])assert.equal((await s.get(path)).headers.get('cache-control'),'no-cache',path);
             const home=await (await s.get('/journey.html')).text();assert.ok(home.includes('href="art/bridge-wide.webp?v='+art+'"'),'the picture asked for early has the same address as the one shown');
-            for(const file of fs.readdirSync(path.join(root,'prototype')).filter(f=>f.endsWith('.js')))assert.doesNotMatch(fs.readFileSync(path.join(root,'prototype',file),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),/['"`]art\/(?!\$\{name\}\$\{v)/,file+' asks for pictures through artFile()');
+            for(const file of fs.readdirSync(path.join(root,'prototype')).filter(f=>f.endsWith('.js')))assert.doesNotMatch(fs.readFileSync(path.join(root,'prototype',file),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),/['"`]art\/(?!\$\{name\}\?v=)/,file+' asks for pictures through artFile()');
         }finally{await s.close();}
     });
     await test('tracked files and publishable frontend contain no credentials or hardcoded local request URLs',()=>{
