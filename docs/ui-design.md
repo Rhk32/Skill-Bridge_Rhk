@@ -52,3 +52,9 @@ A `.bin` file starts with a small index, then the pictures from coarse to fine, 
 - **Pictures have a version.** `server.mjs` makes one version from everything in `art/` and writes it into the page (`<html data-art>`); scripts ask for pictures only through `artFile(name)`. Browsers can keep them for a year, and a changed picture always gets a new address. Without this, an old picture meets new code.
 - **A new sector** needs an object in `tools/art/objects.py` and its name in `art.js`, both with the same id as the sector. `scripts/test-sectors.cjs` checks that the pictures exist.
 - **Spelling is British:** practise (to do), practice (the thing), personalised, recognise. Programming terms keep the spelling of the language, for example "undefined behavior" and `initialize`.
+
+## Light mode and glass bars (version 2.9)
+
+- Light mode has its own block in `ui.css` ("light mode: stronger letters"). Change colours there only; nothing in it may touch dark mode.
+- Every bar (search, select, text box, five steps, progress, language switch, active menu item, answer rows) uses the same glass: `--g-body`, `--g-fill`, `--g-shade`; progress bars use `--tube` and `--liquid`. A new bar must use these.
+- The glass is background and inner shadow only, so letters are never blurred. Body text in light mode has a contrast of at least 5 to 1.
