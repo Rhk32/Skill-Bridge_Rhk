@@ -1,5 +1,7 @@
 // Loaded first on every learning page, so this also makes sure that the pages open when the browser gives no storage.
 // Blocked storage (all cookies blocked, some private windows): memory that lasts until the page is left. The learner is told.
+// The address of a picture or film. The server gives all of them one version, so an old copy kept by the browser is never used.
+window.artFile = name => { const v = document.documentElement.dataset.art; return `art/${name}${v ? `?v=${v}` : ''}`; };
 (() => {
     const memory = () => { const m = new Map(); return { getItem: k => m.has(String(k)) ? m.get(String(k)) : null, setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
     let works = true;
@@ -43,7 +45,7 @@
     if (!from || !/^[a-z]+$/.test(from.name) || !(Date.now() - from.at < 15000)) return;
     const html = document.documentElement, cover = document.createElement('div'), picture = document.createElement('img'); cover.id = 'page-travel'; cover.setAttribute('aria-hidden', 'true');
     cover.style.cssText = `position:fixed;z-index:70;overflow:hidden;left:${+from.left || 0}px;top:0;width:calc(100vw - ${+from.left || 0}px);height:100vh`;
-    picture.alt = ''; picture.src = `art/page-${from.name}.webp`; picture.style.cssText = 'width:100%;height:100%;object-fit:cover'; cover.append(picture); html.append(cover); html.classList.add('is-travelling');
+    picture.alt = ''; picture.src = artFile(`page-${from.name}.webp`); picture.style.cssText = 'width:100%;height:100%;object-fit:cover'; cover.append(picture); html.append(cover); html.classList.add('is-travelling');
     setTimeout(() => { if (!html.dataset.landed) { cover.remove(); html.classList.remove('is-travelling'); } }, 6000);
     addEventListener('DOMContentLoaded', () => { if (typeof SkillScenes !== 'undefined' && SkillScenes) { html.dataset.landed = ''; SkillScenes.land(); } });
 })();

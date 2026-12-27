@@ -10,7 +10,7 @@ const SkillScenes = (() => {
     const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
     // View of the page (ui.js) and its scene.
     const SCENE = { explore: 'explore', career: 'explore', compare: 'explore', discover: 'explore', guide: 'industry', academic: 'plan', industry: 'industry', gaps: 'gaps', plan: 'plan', impact: 'impact', sectors: 'sectors', sector: 'sectors', plans: 'plans', 'sector-plan': 'plans', syllabus: 'plan', roadmap: 'plans', assessment: 'gaps' };
-    const picture = (name, lit) => `art/page-${name}${lit ? '' : '-dim'}.webp`;
+    const picture = (name, lit) => artFile(`page-${name}${lit ? '' : '-dim'}.webp`);
     function pair(name, parent) { // the two pictures, the lit one on top
         const box = el('span', 'scene-pictures', parent); box.setAttribute('aria-hidden', 'true');
         for (const lit of saver ? [true] : [false, true]) { const i = el('img', lit ? 'is-lit' : 'is-dim', box); i.alt = ''; i.decoding = 'async'; i.src = picture(name, lit); }

@@ -11,10 +11,15 @@ const SkillArt = (() => {
     const files = new Map(), file = url => { if (!files.has(url)) files.set(url, new Promise((done, fail) => { const i = new Image(); i.decoding = 'async'; i.onload = () => done(i); i.onerror = () => { files.delete(url); fail(new Error(url)); }; i.src = url; })); return files.get(url); };
     // A sheet of sides is large once unpacked. It is unpacked away from the page, so nothing stutters, and only the last few are kept.
     const sheets = new Map(), KEEP = 5;
+    // A sheet of another shape is an old copy: it would be cut in the wrong places. It is asked for once more, and otherwise the still stays.
+    const loadSheet = async (name, cache = 'default') => {
+        const a = await fetch(artFile(`${name}-turn.webp`), { cache }); if (!a.ok) throw new Error(name);
+        const image = await createImageBitmap(await a.blob()); if (image.width * Math.ceil(SIDES / ROW) !== image.height * ROW) { image.close(); throw new Error(name); } return image;
+    };
     function sides(name) {
         let s = sheets.get(name); if (s) { sheets.delete(name); sheets.set(name, s); return s.ready; }
         s = { image: null }; sheets.set(name, s);
-        s.ready = fetch(`art/${name}-turn.webp`).then(a => { if (!a.ok) throw new Error(name); return a.blob(); }).then(b => createImageBitmap(b)).then(image => { s.image = image; trim(); return image; }, () => { if (sheets.get(name) === s) sheets.delete(name); return null; });
+        s.ready = loadSheet(name).catch(() => loadSheet(name, 'reload')).then(image => { s.image = image; trim(); return image; }, () => { if (sheets.get(name) === s) sheets.delete(name); return null; });
         return s.ready;
     }
     function trim() { for (const [name, s] of sheets) { if (sheets.size <= KEEP) return; if (!s.image || [...all.values()].some(o => o.name === name && (o.on || o.hero && o.visible || moving(o)))) continue; sheets.delete(name); s.image.close(); } }
@@ -27,7 +32,7 @@ const SkillArt = (() => {
         const at = ((s.at % SIDES) + SIDES) % SIDES, one = Math.floor(at) % SIDES, part = at - Math.floor(at), rests = !sheet || !moving(s), key = [rests ? -1 : at.toFixed(2), W, H, !!s.still].join();
         if (key === s.key || !sheet && !s.still) return;
         s.key = key; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-        const size = Math.min(Math.max(W, H), Math.min(W, H) * 1.24), x = (W - size) / 2, y = (H - size) * .62; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
+        const size = Math.min(Math.max(W, H), Math.min(W, H) * (s.name === 'steps' ? 1.04 : 1.24)), x = (W - size) / 2, y = (H - size) * .62; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
         if (rests && s.still) g.drawImage(s.still, x, y, size, size);
         else { // between two sides both are drawn, one fading into the other
             const q = sheet.width / ROW, side = (k, much) => { g.globalAlpha = much; g.drawImage(sheet, k % ROW * q, Math.floor(k / ROW) * q, q, q, x, y, size, size); };
@@ -54,7 +59,7 @@ const SkillArt = (() => {
         if (more) frame = requestAnimationFrame(step); else trim();
     }
     const leave = s => { s.on = s.drag = false; s.goal = Math.round((s.at + s.speed / BACK) / SIDES) * SIDES; };
-    const seen = new IntersectionObserver(list => { for (const e of list) { const s = all.get(e.target); if (!s) continue; s.visible = e.isIntersecting; if (s.visible && !s.asked) { s.asked = true; file(`art/${s.name}.webp`).then(i => { s.still = i; wake(); }, () => {}); if (s.hero && !light && !calm.matches) sides(s.name).then(image => { if (image && !s.on && !s.drag) { s.at = -SIDES * .6; s.goal = 0; } wake(); }); } } wake(); }, { rootMargin: '200px' });
+    const seen = new IntersectionObserver(list => { for (const e of list) { const s = all.get(e.target); if (!s) continue; s.visible = e.isIntersecting; if (s.visible && !s.asked) { s.asked = true; file(artFile(`${s.name}.webp`)).then(i => { s.still = i; wake(); }, () => {}); if (s.hero && !light && !calm.matches) sides(s.name).then(image => { if (image && !s.on && !s.drag) { s.at = -SIDES * .6; s.goal = 0; } wake(); }); } } wake(); }, { rootMargin: '200px' });
     const sized = new ResizeObserver(() => { for (const s of all.values()) s.key = ''; wake(); });
     function add(cv, options = {}) {
         if (all.has(cv)) return; const s = { canvas: cv, name: cv.dataset.scene, hero: !!options.hero, at: 0, goal: 0, speed: 0, on: false, drag: false, hand: 0, key: '' }; all.set(cv, s);
@@ -70,5 +75,5 @@ const SkillArt = (() => {
     }
     // Pointer or finger on a card: the object revolves until the pointer is gone.
     function over(cv, on) { const s = all.get(cv); if (!s || s.on === on || light || calm.matches) return; if (on) { s.on = true; sides(s.name).then(wake); } else leave(s); wake(); }
-    return { add, over, hues: HUES, has: name => Object.hasOwn(NAMES, name), groupOf: name => NAMES[name] || 'software', url: name => `art/${name}.webp` };
+    return { add, over, hues: HUES, has: name => Object.hasOwn(NAMES, name), groupOf: name => NAMES[name] || 'software', url: name => artFile(`${name}.webp`) };
 })();

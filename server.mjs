@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -267,6 +267,23 @@ async function loadAsset(targetPath) {
 function contentHash(content) {
   return createHash('sha256').update(content).digest('hex').slice(0, 16);
 }
+// The pictures and films in art/ share one version, made from their content. Every page passes it on (<html data-art>),
+// and the scripts add it to each address, so new code can never meet an old picture that a browser had kept.
+const ART_DIR = path.join(STATIC_DIR, 'art');
+let art = { signature: '', version: '' };
+async function artVersion() {
+  try {
+    const names = (await readdir(ART_DIR)).sort();
+    const infos = await Promise.all(names.map(name => stat(path.join(ART_DIR, name))));
+    const signature = names.map((name, i) => `${name}:${infos[i].size}:${infos[i].mtimeMs}`).join();
+    if (signature !== art.signature) {
+      const all = createHash('sha256');
+      for (const name of names) all.update(name).update(await readFile(path.join(ART_DIR, name)));
+      art = { signature, version: all.digest('hex').slice(0, 16) };
+    }
+    return art.version;
+  } catch { return ''; }
+}
 async function versionedHtml(content) {
   const html = content.toString('utf8');
   const names = new Set([...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))"/g)].map(match => match[1]));
@@ -276,8 +293,11 @@ async function versionedHtml(content) {
     if (!file.startsWith(STATIC_DIR + path.sep)) return;
     try { versions.set(name, (await loadAsset(file)).hash); } catch { /* Missing file: keep the plain address. */ }
   }));
+  const pictures = html.includes('cpp-theme.js') ? await artVersion() : '';   // the pages that show pictures
   return Buffer.from(html.replace(/((?:src|href)=")([\w./-]+\.(?:js|css))"/g, (match, start, name) =>
-    versions.has(name) ? `${start}${name}?v=${versions.get(name)}"` : match));
+    versions.has(name) ? `${start}${name}?v=${versions.get(name)}"` : match)
+    .replace(/((?:src|href)=")(art\/[\w.-]+)"/g, (match, start, name) => pictures ? `${start}${name}?v=${pictures}"` : match)
+    .replace('<html ', () => pictures ? `<html data-art="${pictures}" ` : '<html '));
 }
 
 async function serveStatic(pathname, response, { version = null, ifNoneMatch = '' } = {}) {
@@ -306,9 +326,9 @@ async function serveStatic(pathname, response, { version = null, ifNoneMatch = '
     const extension = path.extname(targetPath);
     const content = extension === '.html' ? await versionedHtml(asset.content) : asset.content;
     const hash = extension === '.html' ? contentHash(content) : asset.hash;
+    const current = version && version === (targetPath.startsWith(ART_DIR + path.sep) ? await artVersion() : hash);
     const headers = {
-      'Cache-Control': version === hash ? 'public, max-age=31536000, immutable'
-        : ['.woff2', '.webp', '.bin', '.webm', '.mp4'].includes(extension) ? 'public, max-age=2592000' : 'no-cache',
+      'Cache-Control': current ? 'public, max-age=31536000, immutable' : extension === '.woff2' ? 'public, max-age=2592000' : 'no-cache',
       'Content-Type': MIME_TYPES[extension] || 'application/octet-stream',
       ETag: `"${hash}"`,
       'Referrer-Policy': 'no-referrer',

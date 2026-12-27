@@ -174,10 +174,10 @@ const SkillBridgeScene = (() => {
     let opening = /^(#home)?$/.test(location.hash) && !calm.matches && !saver && !(performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward') && !document.documentElement.classList.contains('is-travelling');
     let load = null;   // the page may draw itself again while the film is on its way; the film is fetched once
     async function film(view, tall, signal, seen) {
-        const name = 'art/intro-' + (tall ? 'tall' : 'wide'), video = el('video', 'bridge-intro'); video.muted = video.playsInline = true; video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1; video.poster = name + '.webp'; view.append(video); let url = '';
+        const name = 'intro-' + (tall ? 'tall' : 'wide'), video = el('video', 'bridge-intro'); video.muted = video.playsInline = true; video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1; video.poster = artFile(name + '.webp'); view.append(video); let url = '';
         const wait = ms => new Promise(done => setTimeout(done, ms));
         try {
-            load ||= fetch(name + (video.canPlayType('video/mp4; codecs="avc1.640028"') ? '.mp4' : '.webm')).then(a => a.ok ? a.blob() : null, () => null);
+            load ||= fetch(artFile(name + (video.canPlayType('video/mp4; codecs="avc1.640028"') ? '.mp4' : '.webm'))).then(a => a.ok ? a.blob() : null, () => null);
             const data = await Promise.race([load, wait(7000)]); if (!data || signal.aborted) return; url = video.src = URL.createObjectURL(data); await video.play(); let turn = 0; const show = () => { if (!video.isConnected || video.ended || signal.aborted) return; if (turn++ % 4 === 0) seen(video); requestAnimationFrame(show); }; show();
             await new Promise(done => { for (const type of ['ended', 'error', 'pause', 'pointerdown']) video.addEventListener(type, done, { once: true }); signal.addEventListener('abort', done, { once: true }); setTimeout(done, 9000); });
         } catch { /* no film: the bridge is simply there */ } finally {
@@ -327,9 +327,9 @@ const SkillBridgeScene = (() => {
         /* ---- pictures for this width ---- */
         function load() {
             const want = view.clientWidth < view.clientHeight * 1.15; if (tall === want) return place(); tall = want; loader?.abort(); loader = new AbortController(); index = null; ready = null; pics = []; cache.clear(); delete canvas.dataset.ready; box.classList.toggle('is-tall', tall);
-            const name = 'art/bridge-' + (tall ? 'tall' : 'wide'); poster.src = name + '.webp'; if (!S) S = stage(canvas); if (!S) { box.classList.add('is-still'); }
+            const name = 'bridge-' + (tall ? 'tall' : 'wide'); poster.src = artFile(name + '.webp'); if (!S) S = stage(canvas); if (!S) { box.classList.add('is-still'); }
             const mark = loader.signal, extra = {};
-            poster.decode().catch(() => {}).then(() => readPack(name + '.bin', (i, f, blob) => {
+            poster.decode().catch(() => {}).then(() => readPack(artFile(name + '.bin'), (i, f, blob) => {
                 if (mark.aborted) return; if (!index) { index = i; box.classList.add('has-path'); place(); start(); } if (!f || !S) { if (f && !S) loader.abort(); return; }
                 if (f.kind) { extra[f.kind] = createImageBitmap(blob, UP); if (extra.nd && extra.al) Promise.all([extra.nd, extra.al]).then(([nd, al]) => { if (mark.aborted) return; const c = el('canvas'); c.width = nd.width; c.height = nd.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(nd, 0, 0); ready = { nd: S.tex(nd), al: S.tex(al), depth: { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data } }; wake(); }, () => {}); return; }
                 pics[f.frame] = { s: f.s, blob }; if (saver && pics.filter(Boolean).length > 9) loader.abort(); wake();

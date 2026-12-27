@@ -45,5 +45,6 @@ A `.bin` file starts with a small index, then the pictures from coarse to fine, 
 - **Motion rests.** Pictures stop moving shortly after the pointer stops. With "reduce motion" on in the device settings, nothing moves by itself.
 - **No WebGL, no problem.** The first page shows a still picture, the steps and the panel.
 - **Light to load.** The page shows a small still first. The bridge pictures come after it, and only a few of them with data saver on. Turning views load when a learner points at an object. No outside library or font service.
+- **Pictures have a version.** `server.mjs` makes one version from everything in `art/` and writes it into the page (`<html data-art>`); scripts ask for pictures only through `artFile(name)`. Browsers can keep them for a year, and a changed picture always gets a new address. Without this, an old picture meets new code.
 - **A new sector** needs an object in `tools/art/objects.py` and its name in `art.js`, both with the same id as the sector. `scripts/test-sectors.cjs` checks that the pictures exist.
 - **Spelling is British:** practise (to do), practice (the thing), personalised, recognise. Programming terms keep the spelling of the language, for example "undefined behavior" and `initialize`.

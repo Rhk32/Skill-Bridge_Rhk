@@ -65,6 +65,8 @@ async function lab(l, SQL, sector) {
     const list = SECTORS.filter(s => !s.page && (!only.length || only.includes(s.id))); assert.ok(list.length, 'unknown sector');
     let labs = 0, modules = 0, links = 0; const failures = [];
     where = 'list'; ok(new Set(SECTORS.map(s => s.id)).size === SECTORS.length, 'ids are unique'); SECTOR_GROUPS.forEach(g => pair(g.title, g.id)); SECTORS.forEach(s => { pair(s.name, s.id); pair(s.line, s.id); ok(SECTOR_GROUPS.some(g => g.id === s.group), 'group of ' + s.id); if (s.page) ok(fs.existsSync(path.join(root, s.page)), s.page); });
+    // Every sheet of a turning object has the layout that art.js cuts: 60 views, 8 in a row.
+    for (const f of fs.readdirSync(path.join(root, 'art')).filter(f => f.endsWith('-turn.webp'))) { where = f; const b = fs.readFileSync(path.join(root, 'art', f)); ok(b.toString('latin1', 12, 16) === 'VP8X' && b.readUIntLE(24, 3) + 1 === 2560 && b.readUIntLE(27, 3) + 1 === 2560, '2560 x 2560 pixels'); }
     for (const meta of list) {
         try {
             where = meta.id; for (const kind of ['', '-turn']) ok(fs.existsSync(path.join(root, 'art', meta.id + kind + '.webp')), 'picture art/' + meta.id + kind + '.webp');
