@@ -70,6 +70,8 @@ const SkillBridgeScene = (() => {
 
     /* ---- small live pictures, one for each step. They use names and lessons that are already on the platform. ---- */
     const example = head => el('span', 'live-tag', head, t('Example', 'উদাহরণ'));
+    // Real lessons of three very different careers (careers/sector-lessons/).
+    const LESSONS = [['ui-ux', 'One screen, five faces', 'এক পর্দার পাঁচ চেহারা'], ['data-science', 'Start with the decision', 'সিদ্ধান্ত থেকে শুরু করুন'], ['video-editing', 'Wide, medium, close', 'দূর থেকে, মাঝামাঝি, কাছ থেকে']];
     const PANELS = [
         { // choose a career: the learner scrolls the list; the career under the pointer or in the click lights up
             art: 'blocks', href: 'journey.html#explore', action: ['See careers', 'ক্যারিয়ার দেখুন'], time: 9000, use: true, build(box) {
@@ -86,30 +88,29 @@ const SkillBridgeScene = (() => {
                 list.addEventListener('keydown', e => { const i = rows.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: rows.length - 1 }[e.key]; if (i < 0 || to === undefined) return; e.preventDefault(); const k = Math.max(0, Math.min(rows.length - 1, to)); rows[k].focus(); pick(k); });
             } },
         { // check your skills: bars fill one after another
-            art: 'target', href: 'cpp.html#assessment', action: ['Start the skills check', 'দক্ষতা যাচাই শুরু করুন'], time: 6000, build(box, head, run) {
+            art: 'target', href: 'sector-plan.html', action: ['Check my skills', 'আমার দক্ষতা যাচাই করুন'], time: 6000, build(box, head, run) {
                 example(head);
-                [['C++', .8], [t('Data structures', 'ডেটা স্ট্রাকচার'), .55], [t('Debugging', 'ডিবাগিং'), .25], ['Git', .7]].forEach(([name, level], i) => {
+                [[t('Design', 'ডিজাইন'), .8], [t('Working with data', 'ডেটা নিয়ে কাজ'), .55], [t('Online safety', 'অনলাইন নিরাপত্তা'), .25], [t('Teamwork', 'দলে কাজ করা'), .7]].forEach(([name, level], i) => {
                     const r = el('div', 'live-skill', box); el('b', '', r, name); const n = el('span', '', r, ''), bar = el('i', '', r); bar.style.setProperty('--to', level);
                     run(350 + i * 850, () => { r.classList.add('is-on'); if (level < .4) r.classList.add('is-low'); count(n, level * 100, 800, x => num(x) + '%'); });
                 });
             } },
-        { // learn: a lesson example writes itself
-            art: 'software-engineer', href: 'cpp-roadmap.html', action: ['Open my roadmap', 'আমার roadmap খুলুন'], time: 7200, build(box, head, run) {
-                const block = CPP_TOPIC_LESSONS.cpp_flow.blocks[1], code = block.code.split('\n\n')[0].replace(/ *\/\/.*/g, ''), pre = el('pre', 'live-code', box), c = el('code', '', pre);
-                [...code].forEach((ch, i) => run(300 + i * 42, () => { c.textContent = code.slice(0, i + 1); }));
-                const row = el('div', 'live-trace', box); [1, 3, 6, 10].forEach((n, i) => { const s = el('span', '', row, 'sum ' + num(n)); run(300 + code.length * 42 + 250 + i * 330, () => s.classList.add('is-on')); });
+        { // learn: lessons of different careers, one after another
+            art: 'steps', href: 'sectors.html', action: ['Open the lessons', 'পাঠগুলো দেখুন'], time: 7200, build(box, head, run) {
+                const rows = LESSONS.map(([id, ...title]) => { const r = el('div', 'live-row live-lesson', box), p = el('img', '', r); p.alt = ''; p.width = p.height = 44; p.src = SkillArt.url(id); const words = el('b', '', r, title[bangla() ? 1 : 0]); el('small', '', words, SECTORS.find(s => s.id === id).name[bangla() ? 1 : 0]); return r; });
+                rows.forEach((r, i) => run(400 + i * 1900, () => rows.forEach(x => x.classList.toggle('is-on', x === r))));
             } },
         { // practise: a try, an answer, another try
             art: 'embedded', href: 'sectors.html', action: ['See all 25 sectors: lessons and labs', '২৫টি সেক্টরের পাঠ ও ল্যাব দেখুন'], time: 6600, build(box, head, run) {
-                const task = Object.values(CPP_CODE_CHALLENGES)[0], words = task[bangla() ? 'bn' : 'en']; el('p', 'live-title', box, words.title);
-                const blocks = el('div', 'live-blocks', box), parts = task.blocks.map(b => el('code', '', blocks, b.code)), say = el('p', 'live-say', box, words.incorrect);
+                el('p', 'live-title', box, t('Which sign shows that an email is fake?', 'কোনটি দেখে বুঝবেন ইমেইলটি নকল?'));
+                const blocks = el('div', 'live-blocks is-words', box), parts = [t('It has a logo', 'এতে একটি লোগো আছে'), t('It came in the morning', 'এটি সকালে এসেছে'), t('The link opens a strange address', 'লিংকটি অচেনা ঠিকানায় যায়')].map(x => el('code', '', blocks, x)), say = el('p', 'live-say', box, t('Not this one. Look at where the link goes.', 'এটি নয়। লিংকটি কোথায় যায়, তা দেখুন।'));
                 parts.forEach((p, i) => run(500 + i * 500, () => parts.forEach(x => x.classList.toggle('is-on', x === p))));
                 run(2100, () => parts.forEach((x, i) => x.classList.toggle('is-on', i === 1))); run(2700, () => parts[1].classList.add('is-wrong')); run(3000, () => say.classList.add('is-on'));
                 run(4600, () => { say.classList.remove('is-on'); parts[1].classList.remove('is-wrong', 'is-on'); parts[2].classList.add('is-on'); });
             } },
         { // see your progress: a line that grows
             art: 'data-science', href: 'journey.html#impact', action: ['See my progress', 'আমার অগ্রগতি দেখুন'], time: 6200, build(box, head, run) {
-                example(head); const total = Object.keys(CPP_LESSONS).length + Object.keys(CPP_TOPIC_LESSONS).length, big = el('p', 'live-number', box), n = el('b', '', big, num(0)); el('span', '', big, t(`of ${total} lessons`, `${num(total)}টি পাঠের মধ্যে`));
+                example(head); const big = el('p', 'live-number', box), n = el('b', '', big, num(0)); el('span', '', big, t('lessons finished', 'টি পাঠ শেষ'));
                 const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 300 96'); svg.classList.add('live-graph'); box.append(svg);
                 for (const [cls, d] of [['area', 'M0 90C50 86 70 78 100 66S160 52 190 40 250 26 292 10V96H0Z'], ['line', 'M0 90C50 86 70 78 100 66S160 52 190 40 250 26 292 10']]) { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); p.setAttribute('pathLength', 1); svg.append(p); }
                 run(300, () => { svg.classList.add('is-on'); count(n, 18, 2400, num); });
@@ -147,7 +148,7 @@ const SkillBridgeScene = (() => {
        A short film of our own scene. Its last picture is the finished bridge, and the live bridge goes on from there. */
     let opening = /^(#home)?$/.test(location.hash) && !calm.matches && !saver && !(performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward') && !document.documentElement.classList.contains('is-travelling');
     let load = null;   // the page may draw itself again while the film is on its way; the film is fetched once
-    async function film(view, tall, signal, seen) {
+    async function film(view, tall, signal, seen, done) { // done: the film gives way to the live bridge
         const name = 'intro-' + (tall ? 'tall' : 'wide'), video = el('video', 'bridge-intro'); video.muted = video.playsInline = true; video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1; video.poster = artFile(name + '.webp'); view.append(video); let url = '';
         const wait = ms => new Promise(done => setTimeout(done, ms));
         try {
@@ -155,7 +156,7 @@ const SkillBridgeScene = (() => {
             const data = await Promise.race([load, wait(7000)]); if (!data || signal.aborted) return; url = video.src = URL.createObjectURL(new Blob([data], { type: video.canPlayType('video/mp4; codecs="avc1.640028"') ? 'video/mp4' : 'video/webm' })); await video.play(); let turn = 0; const show = () => { if (!video.isConnected || video.ended || signal.aborted) return; if (turn++ % 4 === 0) seen(video); requestAnimationFrame(show); }; show();
             await new Promise(done => { for (const type of ['ended', 'error', 'pause', 'pointerdown']) video.addEventListener(type, done, { once: true }); signal.addEventListener('abort', done, { once: true }); setTimeout(done, 9000); });
         } catch { /* no film: the bridge is simply there */ } finally {
-            if (view.isConnected && !signal.aborted) opening = false; view.parentNode?.classList.remove('is-building'); await video.animate([{ opacity: 1 }, { opacity: 0 }], { duration: url ? 700 : 250, fill: 'forwards' }).finished.catch(() => {}); video.remove(); if (url) URL.revokeObjectURL(url);
+            if (view.isConnected && !signal.aborted) opening = false; done(); await video.animate([{ opacity: 1 }, { opacity: 0 }], { duration: url ? 700 : 250, fill: 'forwards' }).finished.catch(() => {}); video.remove(); if (url) URL.revokeObjectURL(url);
         }
     }
 
@@ -214,14 +215,15 @@ const SkillBridgeScene = (() => {
         on(poster, 'load', () => { if (!canvas.dataset.ready) mirror(poster); });
         function wake() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
         function frame(now) {
-            raf = 0; if (!box.isConnected) return end(); const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+            raf = 0; if (!box.isConnected) return end(); const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt;
             const ease = r => calm.matches ? 1 : 1 - Math.exp(-dt * r), gap = goal - s, most = drag ? 9 : .34;
             const move = calm.matches ? gap : clamp(gap * ease(drag ? 14 : 3.4), -most * dt, most * dt); s += move;
             const pace = calm.matches || !dt ? 0 : clamp(Math.abs(move) / dt / .16); rush += (pace - rush) * ease(pace > rush ? 9 : 1.5); lit += (litGoal - lit) * ease(7);
             // The city on the other side sleeps until the light stands at the fifth step. Then its windows light up, one after another.
-            const awakeCity = s >= STOP[4] - .03 && !box.classList.contains('is-building') ? 1 : 0; city = calm.matches ? awakeCity : clamp(city + (awakeCity ? dt / 2.2 : -dt / .7)); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
+            // They wait until the picture of the lit windows has arrived, and stay on for as long as the light is there.
+            const lights = calm.matches || !!ready?.win, awakeCity = s >= STOP[4] - .1 && !box.classList.contains('is-building') ? 1 : 0; if (calm.matches) city = awakeCity; else if (lights) city = clamp(city + (awakeCity ? dt / 2.2 : -dt / .7)); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
             if (index) { const [x, y] = toPage(along(s)); box.style.setProperty('--x', x + 'px'); box.style.setProperty('--y', y + 'px'); box.style.setProperty('--s', clamp((s - STOP[0]) / (STOP[4] - STOP[0]))); pin.forEach((p, i) => { p.classList.toggle('is-lit', s >= STOP[i] - .02); }); }
-            const more = !calm.matches && (now < awake || touring) || Math.abs(goal - s) > .0006 || rush > .01 || city > 0 && city < 1 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5);
+            const more = !calm.matches && (now < awake || touring) || Math.abs(goal - s) > .0006 || rush > .01 || lights && city !== awakeCity || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5);
             draw(!more); if (more) raf = requestAnimationFrame(frame);
         }
 
@@ -306,8 +308,13 @@ const SkillBridgeScene = (() => {
                 pics[f.frame] = { s: f.s, blob }; if (saver && pics.filter(Boolean).length > 9) loader.abort(); wake();
             }, mark)).catch(() => {});
         }
-        let started = false, built = null; if (opening) { box.classList.add('is-building'); s = goal = 1; built = film(view, view.clientWidth < view.clientHeight * 1.15, life.signal, mirror); built.then(() => { clock = city = 0; wake(); }); }
-        async function start() { if (started) return; started = true; if (built) { await built; if (life.signal.aborted) return; } if (calm.matches) { goal = s = STOP[mine]; open(mine, true); wake(); return; } later(built ? 2600 : 500, () => { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); go(mine); }); }
+        let started = false, built = null; if (opening) { box.classList.add('is-building'); s = goal = 1; built = film(view, view.clientWidth < view.clientHeight * 1.15, life.signal, mirror, () => { box.classList.remove('is-building'); clock = city = 0; wake(); }); }
+        async function start() {
+            if (started) return; started = true; if (built) { await built; if (life.signal.aborted) return; } if (calm.matches) { goal = s = STOP[mine]; open(mine, true); wake(); return; }
+            const tourNow = () => { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); go(mine); }, latest = performance.now() + 7000;
+            // After the film the light rests at the fifth step until every window of the city is lit, and a moment longer.
+            const rest = () => { if (city < 1 && performance.now() < latest) later(150, rest); else later(1400, tourNow); }; if (built) rest(); else later(500, tourNow);
+        }
         const sized = new ResizeObserver(load), seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
         function end() { life.abort(); tongue?.classList.remove('is-bent'); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); cancelAnimationFrame(gliding); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
         on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });

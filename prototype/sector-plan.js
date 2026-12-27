@@ -62,7 +62,6 @@
             const skills = s.page ? 16 : s.modules * 2, on = last && SectorPlan.localDay(new Date(last.at));
             add('span', last ? t(`Last check: ${day(on)}`, `শেষ যাচাই: ${day(on)}`) : begun(s) ? t('Plan started, no check yet', 'পরিকল্পনা শুরু হয়েছে, যাচাই এখনো দেননি') : t(`${skills} essential skills`, `${num(skills)}টি দরকারি দক্ষতা`) + (s.days ? t(` · ${s.days} study days`, ` · পড়তে ${num(s.days)} দিন লাগবে`) : ''), a, 'sector-count');
         }
-        const se = link('', 'cpp.html#assessment', grid, 'sector-card'); add('strong', t('Only C++ and programming basics', 'শুধু C++ ও প্রোগ্রামিংয়ের শুরুর বিষয়'), se); add('span', t('A shorter check of 16 questions for the Software Engineer lessons', 'সফটওয়্যার ইঞ্জিনিয়ারের পাঠগুলোর জন্য ১৬ প্রশ্নের ছোট যাচাই'), se, 'sector-count');
     }
 
     // ---- the check: first the claims, then the questions of each module that has a claim

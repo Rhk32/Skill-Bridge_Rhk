@@ -11,10 +11,14 @@ const SkillBridgeLanding = (() => {
         }
         return false;
     }
+    // A learner who has chosen another career since then starts on the journey page.
+    function otherGoal(storage) {
+        try { const goal = JSON.parse(storage.getItem('skillbridge.careerJourney.v1'))?.goal; return !!goal && goal !== 'software-engineer'; } catch { return false; }
+    }
     // Returns 'cpp-roadmap.html' to redirect, '' to stay, or null when the page was not opened from "/".
     function target(search, storage) {
         if (!new URLSearchParams(search).has('start')) return null;
-        try { return hasCppProgress(storage) ? 'cpp-roadmap.html' : ''; } catch { return ''; }
+        try { return hasCppProgress(storage) && !otherGoal(storage) ? 'cpp-roadmap.html' : ''; } catch { return ''; }
     }
     if (typeof module !== 'undefined') return {hasCppProgress, target};
     let storage = null;

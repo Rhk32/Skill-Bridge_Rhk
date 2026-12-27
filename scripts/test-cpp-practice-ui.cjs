@@ -608,16 +608,18 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
                     assert.equal(await evaluate(`getComputedStyle(document.body).backgroundColor`),theme==='dark'?'rgb(18, 18, 20)':'rgb(255, 255, 255)',page);}
             }
         });
-        await test('one shared menu on every page reaches both the career journey and the learning pages, with the current page marked',async()=>{
-            const expected=['home','explore','sectors','sectorplan','industry','gaps','plan','impact','roadmap','syllabus','assessment','practice','progress'];
-            for(const [page,active] of [['/journey.html#industry','industry'],['/journey.html#career=software-engineer','explore'],['/cpp-roadmap.html','roadmap'],['/syllabus.html','syllabus'],['/sectors.html#frontend','sectors'],['/lab.html#database/x','sectors'],['/sector-plan.html#database','sectorplan'],['/cpp.html#practice','practice'],['/cpp.html#progress','progress'],['/cpp-lesson.html?skill=cpp_variables','roadmap']]){
+        await test('one shared menu on every page names no single career, marks the current page, and the pages of one career show their own row',async()=>{
+            const expected=['home','explore','sectors','sectorplan','industry','gaps','plan','impact'];
+            for(const [page,active,own] of [['/journey.html#industry','industry'],['/journey.html#career=software-engineer','explore'],['/cpp-roadmap.html','sectors','roadmap'],['/syllabus.html','sectors','syllabus'],['/sectors.html#frontend','sectors'],['/lab.html#database/x','sectors'],['/sector-plan.html#database','sectorplan'],['/cpp.html','sectorplan','assessment'],['/cpp.html#practice','sectorplan','practice'],['/cpp.html#progress','sectorplan','progress'],['/cpp-lesson.html?skill=cpp_variables','sectors','roadmap']]){
                 await load(origin+page);
                 assert.deepEqual(await evaluate(`[...document.querySelectorAll('.platform-nav [data-nav]')].map(a=>a.dataset.nav)`),expected,page);
                 assert.equal(await evaluate(`document.querySelectorAll('.platform-nav').length`),1,page);
                 assert.deepEqual(await evaluate(`[...document.querySelectorAll('.platform-nav [aria-current="page"]')].map(a=>a.dataset.nav)`),[active],page);
-                assert.equal(await text('.platform-nav [data-nav="home"]'),'Career home',page);
+                assert.equal(await text('.platform-nav [data-nav="home"]'),'Career home',page);assert.doesNotMatch(await evaluate(`document.querySelector('.platform-nav').textContent`),/Software Engineer|C\+\+/,page);
+                assert.deepEqual(await evaluate(`[...document.querySelectorAll('.career-pages a')].map(a=>a.dataset.careerPage)`),own?['roadmap','syllabus','assessment','practice','progress']:[],page);
+                if(own)assert.deepEqual(await evaluate(`[...document.querySelectorAll('.career-pages [aria-current="page"]')].map(a=>a.dataset.careerPage)`),[own],page);
             }
-            await load(origin+'/journey.html#plan');await click('[data-language="bn"]');assert.equal(await text('.platform-nav [data-nav="roadmap"]'),'রোডম্যাপ');assert.equal(await text('.platform-nav [data-nav="home"]'),'শুরুর পাতা');await click('[data-language="en"]');
+            await load(origin+'/journey.html#plan');await click('[data-language="bn"]');assert.equal(await text('.platform-nav [data-nav="sectors"]'),'পাঠ ও ল্যাব');assert.equal(await text('.platform-nav [data-nav="home"]'),'শুরুর পাতা');await click('[data-language="en"]');
         });
         await test('syllabus page: 16 modules in both languages, lesson progress, direct links and no overflow on desktop or mobile in both themes',async()=>{
             await load(origin+'/syllabus.html');const saved=await evaluate(`JSON.stringify([localStorage.getItem('skillbridge.cpp.learning.v1'),localStorage.getItem('skillbridge.cpp.lessonLanguage.v1'),localStorage.getItem('skillbridge.cpp.theme.v1')])`);
@@ -632,7 +634,7 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
                 await evaluate(`document.querySelectorAll('details').forEach(d=>d.open=true)`);assert.equal(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),true,theme+' '+width);
             }
             await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
-            await click('[data-language="bn"]');assert.match(await text('#syllabus-content h1'),/সিলেবাস/);assert.equal(await text('.platform-nav [data-nav="syllabus"]'),'সিলেবাস');assert.equal(await evaluate(`document.querySelectorAll('.syllabus-module[open]').length`),16,'language switch keeps modules open');
+            await click('[data-language="bn"]');assert.match(await text('#syllabus-content h1'),/সিলেবাস/);assert.equal(await text('.career-pages [data-career-page="syllabus"]'),'সিলেবাস');assert.equal(await evaluate(`document.querySelectorAll('.syllabus-module[open]').length`),16,'language switch keeps modules open');
             assert.equal(await evaluate(`localStorage.getItem('skillbridge.cpp.lessonLanguage.v1')`),'bn');
             await evaluate(`${JSON.stringify(['skillbridge.cpp.learning.v1','skillbridge.cpp.lessonLanguage.v1','skillbridge.cpp.theme.v1'])}.forEach((k,i)=>{const v=JSON.parse(${JSON.stringify('SAVED')})[i];v===null?localStorage.removeItem(k):localStorage.setItem(k,v);})`.replace(JSON.stringify('SAVED'),JSON.stringify(saved)));
         });
@@ -761,25 +763,15 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
             await until(async()=>/marked as studied without a passed check/.test(await text('#impact-problems')),'Impact did not update');assert.match(await text('#impact-answer'),/not on track yet/);
             await evaluate(`(()=>{localStorage.clear();for(const [k,v] of Object.entries(JSON.parse(${JSON.stringify(keep)})))localStorage.setItem(k,v)})()`);
         });
-        await test('learning menu is hidden until a career goal is chosen; other careers are sent to their own modules and labs, Software Engineer keeps working links',async()=>{
-            await evaluate(`localStorage.removeItem('skillbridge.careerJourney.v1');localStorage.removeItem('skillbridge.learningStarted.v1')`);await load(origin+'/journey.html#home');
-            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display`),'none');
-            await evaluate(`CareerJourney.save({goal:'software-engineer'})`);await load(origin+'/journey.html#industry');
-            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display`),'none','a chosen goal alone, or visiting Industry, does not show the learning row');
-            await load(origin+'/cpp-roadmap.html');await load(origin+'/journey.html#industry');
-            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display!=='none'`),true,'row stays once the learner opened a learning page');
-            await evaluate(`CareerJourney.save({goal:'backend'})`);await load(origin+'/journey.html#home');
-            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display!=='none'`),true);
-            assert.match(await text('[data-nav-group-label="learn"]'),/Backend Software Engineering learning/);
-            await click('.platform-nav [data-nav="assessment"]');await pause(60);
-            assert.equal(await evaluate(`location.pathname.endsWith('journey.html')`),true,'stays on the page');
-            assert.equal(await evaluate(`document.getElementById('nav-pending-note').hidden`),false);assert.match(await text('#nav-pending-note'),/belong to the Software Engineer path/);assert.equal(await evaluate(`document.querySelector('#nav-pending-note a').getAttribute('href')`),'sector-plan.html#backend');
-            await click('[data-language="bn"]');await pause(60);await click('.platform-nav [data-nav="practice"]');await pause(60);assert.match(await text('#nav-pending-note'),/আলাদা দক্ষতা যাচ/);await click('[data-language="en"]');
-            await evaluate(`CareerJourney.save({goal:'software-engineer'})`);await load(origin+'/journey.html#home');
-            assert.match(await text('[data-nav-group-label="learn"]'),/Software Engineer learning/);
-            assert.equal(await evaluate(`!document.querySelector('.platform-nav [data-nav="assessment"]').dataset.pending`),true);
-            await load(origin+'/cpp-roadmap.html');await evaluate(`localStorage.removeItem('skillbridge.careerJourney.v1')`);await load(origin+'/cpp-roadmap.html');
-            assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-nav-group="learn"]')).display!=='none'`),true,'learning pages keep their menu');
+        await test('the menu stays the same for every career goal and the first screen follows the chosen career',async()=>{
+            await load(origin+'/cpp-roadmap.html');const menus=[];
+            for(const goal of [null,'software-engineer','backend','cybersecurity']){
+                await evaluate(`localStorage.removeItem('skillbridge.careerJourney.v1')`);if(goal){await load(origin+'/journey.html#home');await evaluate(`CareerJourney.save({goal:'${goal}'})`);}
+                await load(origin+'/journey.html#industry');menus.push(await evaluate(`document.querySelector('.platform-nav').innerText`));
+            }
+            assert.equal(new Set(menus).size,1);
+            await evaluate(`document.querySelector('.platform-nav [data-nav="sectorplan"]').click()`);await until(async()=>/sector-plan\.html$/.test(await evaluate('location.href')),'menu link did not open');await until(async()=>evaluate(`!!document.querySelector('main .sector-card')`),'career list did not appear');
+            assert.doesNotMatch(await text('main'),/C\+\+/);
         });
         await test('Select this career goal asks about the skills check (Software Engineer) and the Industry cards hide notes behind a Note link',async()=>{
             await evaluate(`localStorage.removeItem('skillbridge.careerJourney.v1')`);await load(origin+'/journey.html#career=software-engineer');

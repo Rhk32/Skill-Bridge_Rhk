@@ -25,6 +25,8 @@ test('first screen: journey for new visitors, roadmap only for saved C++ progres
     assert.equal(Landing.target('?start=1',store({})),'');
     assert.equal(Landing.target('?start=1',store({'skillbridge.cpp.theme.v1':'dark','skillbridge.cpp.lessonLanguage.v1':'bn','skillbridge.cpp.tree.v1':'{}','skillbridge.careerJourney.v1':'{}'})),'','display preferences and career preferences are not C++ progress');
     for(const key of ['skillbridge.cpp.learning.v1','skillbridge.cpp.assessments.v2','skillbridge.cpp.adaptiveAssessments.v3','skillbridge.cpp.lessonEvidence.v1','skillbridge.cpp.work.v1'])assert.equal(Landing.target('?start=1',store({[key]:'{}'})),'cpp-roadmap.html',key);
+    const saved=goal=>store({'skillbridge.cpp.learning.v1':'{}','skillbridge.careerJourney.v1':JSON.stringify({goal})});
+    assert.equal(Landing.target('?start=1',saved('software-engineer')),'cpp-roadmap.html');assert.equal(Landing.target('?start=1',saved('frontend')),'','another chosen career starts on the journey page');
     assert.equal(Landing.target('',store({'skillbridge.cpp.learning.v1':'{}'})),null,'Home and nav links never bounce learners away from the journey page');
     assert.equal(Landing.target('?start=1',{get length(){throw Error('blocked');}}),'','blocked storage stays on the journey page');
     const read=f=>fs.readFileSync(path.join(__dirname,'../prototype',f),'utf8');

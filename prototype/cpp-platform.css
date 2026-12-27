@@ -200,9 +200,6 @@ html[lang="bn"] .nav-group-label { letter-spacing:0;text-transform:none;font-siz
 .cpp-platform .tutor-table th,.cpp-platform .tutor-table td { border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top; }
 .cpp-platform .tutor-table th { background:var(--surface); }
 /* Shared menu: the learning group can be hidden, and a calm notice shows for careers still in development. */
-.platform-nav .nav-group[hidden] { display:none; }
-.nav-pending { margin:0; padding:10px 16px; background:var(--mint); color:var(--ink); border-inline-start:3px solid var(--accent); border-radius:8px; font-size:14px; line-height:1.5; }
-.nav-pending[hidden] { display:none; }
 /* Ask AI Tutor panel at the bottom of every lesson page. */
 .cpp-platform .lesson-tutor { margin: 28px 0 8px; min-width: 0; }
 .cpp-platform .lesson-tutor textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 14px; min-height: 80px; resize: vertical; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }

@@ -63,7 +63,7 @@ More detail is in [section 9 of the documentation](https://skill-bridge-sk8t.onr
 
 ## Known limits
 
-- Only the Software Engineer path is built. The other careers show "Development pending".
+- All 25 careers have lessons, labs, a skills check and a roadmap. No teacher has checked the lessons yet.
 - Four questions per skill area cannot prove mastery or job readiness.
 - AI-drafted content and the Bangla translations have not had a recorded human review.
 - Leak and language checks are automatic and can miss unusual cases.

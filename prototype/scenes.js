@@ -53,19 +53,19 @@ const SkillScenes = (() => {
         const f = unit(at.map((v, i) => to[i] - v)), r = unit(cross(f, [0, 0, 1])), u = cross(r, f); return { at, turn: [...r, ...u, ...f.map(v => -v)], fov: [36 / lens, 36 * TALL / lens], range: RANGE };
     }
     const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-    const FRAG = () => `precision highp float;varying vec2 v;uniform sampler2D dim,lit,deep,air;uniform float time,run,rush,beat,glow,reach,port;uniform vec4 fit;uniform vec2 look,range,fov,spot,page;uniform vec3 cam;uniform mat3 rot;
+    const FRAG = () => `precision highp float;varying vec2 v;uniform sampler2D dim,lit,deep,air;uniform float time,run,rush,beat,glow,reach,port;uniform vec4 fit;uniform vec2 range,fov,spot,page;uniform vec3 cam;uniform mat3 rot;
     float far(vec2 q){return range.x*pow(range.y/range.x,texture2D(deep,q).r);}
     ${SkillGlow.AURORA}
-    float shift(vec2 q){return clamp(150./far(q),0.,1.6);}
     vec3 place(vec2 q,float d){return cam+rot*vec3((q-.5)*fov,-1.)*d;}
     void main(){
-      vec2 q=fit.xy+v*fit.zw;vec2 e=vec2(.006,.010);float move=(shift(q)*2.+shift(q+e)+shift(q-e)+shift(q+vec2(e.x,-e.y))+shift(q+vec2(-e.x,e.y)))/6.;   // the average keeps the edges of near things smooth
-      q=clamp(q+look*(move-.5),.002,.998);float d=far(q);
+      vec2 q=fit.xy+v*fit.zw;float d=far(q);
       float mark=texture2D(air,q).r,sky=smoothstep(.72,.96,mark),sea=smoothstep(.2,.45,mark)*smoothstep(.72,.55,mark);vec3 P=place(q,d),way=normalize(rot*vec3((q-.5)*fov,-1.));
       float swell=sin(P.x*.19+time*1.1)*sin(P.y*.12-time*.8)+.6*sin(P.x*.05-P.y*.43+time*1.7);q+=sea*vec2(.0008,.0022)*swell*clamp(110./d,.12,1.6);
       vec3 a=texture2D(dim,q).rgb,b=texture2D(lit,q).rgb;
       /* the light runs along the bridge and then over the city */
-      float y=P.y<400.?P.y:400.+(P.y-400.)*.17,grain=soft(P.x*.09+P.z*.13+P.y*.05)*34.,gone=run-y-grain,on=mix(smoothstep(-10.,46.,gone),smoothstep(300.,800.,run),sky);
+      // At an edge the depth lies between the near thing and the sky. The nearest depth around keeps the edge as bright as the thing itself.
+      vec2 t=vec2(.0009,.002);float dn=min(d,min(min(far(q+t),far(q-t)),min(far(q+vec2(t.x,-t.y)),far(q+vec2(-t.x,t.y)))));vec3 N=place(q,dn);
+      float y=N.y<400.?N.y:400.+(N.y-400.)*.17,grain=soft(N.x*.09+N.z*.13+N.y*.05)*34.,gone=run-y-grain,on=mix(smoothstep(-10.,46.,gone),smoothstep(300.,800.,run),sky);
       float near=1.-smoothstep(reach*.42,reach,distance(v*page,spot*page)/page.x);on*=mix(1.,near,glow);
       vec3 c=mix(a,b,on);float l=dot(c,vec3(.3,.6,.1));c=max(mix(vec3(l),c,1.28)*1.14+vec3(-.010,.002,.020)*(1.-l),0.);
       float edge=exp(-pow((gone-12.)/30.,2.))*rush*(1.-sky);c+=c*edge*1.5+vec3(1.,.50,.20)*edge*(.05+.16*sea);
@@ -85,10 +85,10 @@ const SkillScenes = (() => {
         const wake = () => { if (!raf && seen && ready && !over) { last = performance.now(); tick = 0; raf = requestAnimationFrame(frame); } };
         function size() { const k = Math.min(devicePixelRatio || 1, 1.5) * fine, w = box.clientWidth || 1, h = box.clientHeight || 1, s = Math.min(1, 1500 / (w * k)); canvas.width = Math.round(w * k * s); canvas.height = Math.round(h * k * s); if (ready) draw(); wake(); }
         function draw() {
-            const w = canvas.width, h = canvas.height, r = 1 / TALL, q = w / h, fw = .955 * (q > r ? 1 : q / r), fh = .955 * (q > r ? r / q : 1), fit = [(1 - fw) * .6, (1 - fh) * .45, fw, fh], look = [(now.x - .5) * -.02, (now.y - .5) * .012], port = q < 1 ? 1 : 0;
+            const w = canvas.width, h = canvas.height, r = 1 / TALL, q = w / h, fw = .955 * (q > r ? 1 : q / r), fh = .955 * (q > r ? r / q : 1), fit = [(1 - fw) * .6 + (now.x - .5) * -.022, (1 - fh) * .45 + (now.y - .5) * .013, fw, fh], look = [0, 0], /* the picture follows the pointer in one piece: moved by depth, thin ropes near the camera would tear */ port = q < 1 ? 1 : 0;
             gl.viewport(0, 0, w, h); gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
             ['dim', 'lit', 'deep', 'air'].forEach((n, i) => gl.uniform1i(u(n), i)); for (const [n, v] of Object.entries({ time: clock, run, rush, beat, glow: now.g, reach: now.r, port })) gl.uniform1f(u(n), v);
-            gl.uniform4fv(u('fit'), fit); gl.uniform2fv(u('look'), look); gl.uniform2fv(u('range'), RANGE); gl.uniform2fv(u('fov'), cam.fov); gl.uniform2f(u('spot'), now.x, 1 - now.y); gl.uniform2f(u('page'), w, h); gl.uniform3fv(u('cam'), cam.at); gl.uniformMatrix3fv(u('rot'), false, cam.turn);
+            gl.uniform4fv(u('fit'), fit); gl.uniform2fv(u('range'), RANGE); gl.uniform2fv(u('fov'), cam.fov); gl.uniform2f(u('spot'), now.x, 1 - now.y); gl.uniform2f(u('page'), w, h); gl.uniform3fv(u('cam'), cam.at); gl.uniformMatrix3fv(u('rot'), false, cam.turn);
             gl.drawArrays(gl.TRIANGLES, 0, 3); lights(cam, { look, fit, here: run, rush, beat, time: clock, port, page: [w, h], unit: 2, pick: [1, 0, 0], cars: 1 - now.g * .35 }); if (!canvas.dataset.ready) canvas.dataset.ready = '';
         }
         function frame(time) {
