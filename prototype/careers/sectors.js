@@ -10,10 +10,10 @@ const SECTOR_GROUPS = [
     { id: 'business', title: ['Business and growth', 'ব্যবসা ও মার্কেটিং'] }
 ];
 const SECTORS = [
-    { id: 'software-engineer', group: 'software', page: 'syllabus.html', name: ['Software Engineer', 'সফটওয়্যার ইঞ্জিনিয়ার'], line: ['Our main path: 16 modules and 45 lessons, from first code to first interview.', 'আমাদের মূল পথ: ১৬টি মডিউল ও ৪৫টি পাঠ। প্রথম কোড লেখা থেকে প্রথম ইন্টারভিউ পর্যন্ত।'] },
-    { id: 'frontend', modules: 8, labs: 8, days: 71, group: 'software', name: ['Frontend development', 'ফ্রন্টএন্ড ডেভেলপমেন্ট'], line: ['Build the pages and buttons people see and use.', 'মানুষ যে পেজ ও বোতাম দেখে আর ব্যবহার করে, সেগুলো বানান।'] },
-    { id: 'backend', modules: 7, labs: 8, days: 67, group: 'software', name: ['Backend development', 'ব্যাকএন্ড ডেভেলপমেন্ট'], line: ['Build the server, the data and the API behind an app.', 'অ্যাপের পেছনে যে সার্ভার, ডেটা ও API কাজ করে, সেগুলো বানান।'] },
-    { id: 'fullstack', modules: 7, labs: 8, days: 66, group: 'software', name: ['Full-stack development', 'ফুল-স্ট্যাক ডেভেলপমেন্ট'], line: ['Build one complete feature, from screen to database.', 'স্ক্রিন থেকে ডেটাবেস পর্যন্ত একটি পুরো ফিচার নিজে বানান।'] },
+    { id: 'software-engineer', group: 'software', page: 'syllabus.html', modules: 16, lessons: 45, tasks: 45, name: ['Software Engineer', 'সফটওয়্যার ইঞ্জিনিয়ার'], line: ['Design, build and test software, from first code to first interview.', 'সফটওয়্যার ভাবুন, বানান ও পরীক্ষা করুন। প্রথম কোড লেখা থেকে প্রথম ইন্টারভিউ পর্যন্ত।'] },
+    { id: 'frontend', modules: 8, lessons: 35, labs: 8, days: 71, group: 'software', name: ['Frontend development', 'ফ্রন্টএন্ড ডেভেলপমেন্ট'], line: ['Build the pages and buttons people see and use.', 'মানুষ যে পেজ ও বোতাম দেখে আর ব্যবহার করে, সেগুলো বানান।'] },
+    { id: 'backend', modules: 7, lessons: 28, labs: 8, days: 67, group: 'software', name: ['Backend development', 'ব্যাকএন্ড ডেভেলপমেন্ট'], line: ['Build the server, the data and the API behind an app.', 'অ্যাপের পেছনে যে সার্ভার, ডেটা ও API কাজ করে, সেগুলো বানান।'] },
+    { id: 'fullstack', modules: 7, lessons: 28, labs: 8, days: 66, group: 'software', name: ['Full-stack development', 'ফুল-স্ট্যাক ডেভেলপমেন্ট'], line: ['Build one complete feature, from screen to database.', 'স্ক্রিন থেকে ডেটাবেস পর্যন্ত একটি পুরো ফিচার নিজে বানান।'] },
     { id: 'mobile', modules: 7, labs: 8, days: 60, group: 'software', name: ['Mobile app development', 'মোবাইল অ্যাপ ডেভেলপমেন্ট'], line: ['Build apps for Android and iPhone.', 'Android ও iPhone-এর অ্যাপ বানান।'] },
     { id: 'game', modules: 8, labs: 8, days: 70, group: 'software', name: ['Game development and AR/VR', 'গেম ডেভেলপমেন্ট ও AR/VR'], line: ['Build games and 3D experiences that feel good to play.', 'খেলতে ভালো লাগে এমন গেম ও 3D জগৎ বানান।'] },
     { id: 'qa', modules: 7, labs: 8, days: 66, group: 'software', name: ['Software testing (QA)', 'সফটওয়্যার টেস্টিং (QA)'], line: ['Find problems before users do, by hand and with automation.', 'ব্যবহারকারীর চোখে পড়ার আগেই সমস্যা খুঁজে বের করুন, নিজে হাতে ও স্বয়ংক্রিয় টেস্ট দিয়ে।'] },
@@ -60,13 +60,18 @@ const SkillSectors = (() => {
         const value = JSON.parse(localStorage.getItem(KEY) || '{}');
         if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Unreadable progress');
         const map = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
-        return { labs: { ...map(value.labs) }, modules: { ...map(value.modules) } };
+        return { lessons: { ...map(value.lessons) }, labs: { ...map(value.labs) }, modules: { ...map(value.modules) } };
     }
     function mark(kind, id, done = true) {
         const p = progress();
         if (done) p[kind][id] ||= new Date().toISOString(); else delete p[kind][id];
         localStorage.setItem(KEY, JSON.stringify(p));
     }
-    return { LEVELS, days, add, load, loaded, progress, mark };
+    // What a career holds, in one short line, for cards and lists: "30 lessons · 8 labs".
+    function holds(s, bangla) {
+        const n = x => bangla ? x.toLocaleString('bn-BD') : x, part = (x, en, bn) => x ? [bangla ? `${n(x)}টি ${bn}` : `${x} ${en}`] : [];
+        return [...part(s.lessons, 'lessons', 'পাঠ'), ...part(s.labs, 'labs', 'ল্যাব'), ...part(s.tasks, 'practice tasks', 'অনুশীলন')].join(' · ');
+    }
+    return { LEVELS, days, holds, add, load, loaded, progress, mark };
 })();
 if (typeof module !== 'undefined') module.exports = { SECTOR_GROUPS, SECTORS, SkillSectors };

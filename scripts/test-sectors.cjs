@@ -4,7 +4,8 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
 const root = path.resolve(__dirname, '../prototype'), only = process.argv.slice(2);
 const { SECTOR_GROUPS, SECTORS, SkillSectors } = require('../prototype/careers/sectors.js');
 const C = globalThis.LabCore = require('../prototype/lab-core.js');
-globalThis.SkillSectors = SkillSectors;
+globalThis.SkillSectors = SkillSectors; globalThis.SECTORS = SECTORS;
+const SectorLessons = globalThis.SectorLessons = require('../prototype/careers/sector-lessons.js');
 const ACCESS = ['free', 'account', 'mixed', 'paid'], KINDS = ['course', 'lab', 'book', 'docs', 'tool', 'cert', 'video'], TYPES = ['code', 'sql', 'web', 'terminal', 'request', 'triage', 'studio'];
 const bangla = /[\u0980-\u09FF]/, slug = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 let where = '';
@@ -60,10 +61,23 @@ async function lab(l, SQL, sector) {
         l.tasks.forEach((x, i) => ok(done.has(i), `solution does not finish task ${i + 1}`));
     } else if (l.type === 'web') { ok(typeof l.starter === 'string' && typeof l.solution === 'string', 'starter and solution'); l.tasks.forEach(t => ok(typeof t.check === 'function' && !/LabCore|SkillSectors/.test(t.check), 'web checks run inside the frame and must stand alone')); }
 }
+// The lessons of a sector: real lessons in every module, before its labs. Returns how many there are.
+function lessons(meta, s) {
+    const file = path.join(root, 'careers/sector-lessons', meta.id + '.js'); where = meta.id + ' lessons'; ok(fs.existsSync(file), 'file is missing');
+    const source = fs.readFileSync(file, 'utf8'); ok(source.length < 160000, 'file is over 160 KB'); require(file); const all = SectorLessons.loaded[meta.id], ids = new Set();
+    ok(all && Object.keys(all).join() === s.modules.map(m => m.id).join(), 'one list for every module, in the same order');
+    for (const l of SectorLessons.list(s, all)) {
+        where = meta.id + '/' + l.id; ok(slug.test(l.id) && !ids.has(l.id) && !s.labs.some(x => x.id === l.id), 'a lesson id is used once'); ids.add(l.id);
+        pair(l.title, 'title'); ok(l.min >= 10 && l.min <= 60, 'minutes 10 to 60'); ok(l.idea.length >= 2, 'at least 2 paragraphs'); l.idea.forEach(x => pair(x, 'idea')); ok(l.idea.reduce((n, x) => n + x[0].split(/\s+/).length, 0) >= 45, 'the idea is too short');
+        text(l.example.code, 'example', true); pair(l.example.note, 'note'); ok(l.mistakes.length >= 2, 'at least 2 mistakes'); l.mistakes.forEach(x => pair(x, 'mistake')); pair(l.task, 'task'); ok(s.resources[l.link], 'link ' + l.link);
+        ok(l.quiz.length === 2, '2 questions'); for (const q of l.quiz) { pair(q.q, 'question', true); pair(q.why, 'why'); const options = [q.right, ...q.wrong]; ok(options.length === 3, '3 answers'); options.forEach(o => text(o, 'answer', true)); for (const lang of [0, 1]) ok(new Set(options.map(o => typeof o === 'string' ? o : o[lang])).size === 3, 'answers must differ'); }
+    }
+    s.modules.forEach(m => { where = meta.id + '/' + m.id; ok(all[m.id].length >= 3, 'at least 3 lessons in a module'); }); return ids.size;
+}
 (async () => {
     const SQL = await require('../prototype/vendor/sql-wasm.js')({ locateFile: f => path.join(root, 'vendor', f) });
     const list = SECTORS.filter(s => !s.page && (!only.length || only.includes(s.id))); assert.ok(list.length, 'unknown sector');
-    let labs = 0, modules = 0, links = 0; const failures = [];
+    let labs = 0, modules = 0, links = 0, taught = 0; const failures = [];
     where = 'list'; ok(new Set(SECTORS.map(s => s.id)).size === SECTORS.length, 'ids are unique'); SECTOR_GROUPS.forEach(g => pair(g.title, g.id)); SECTORS.forEach(s => { pair(s.name, s.id); pair(s.line, s.id); ok(SECTOR_GROUPS.some(g => g.id === s.group), 'group of ' + s.id); if (s.page) ok(fs.existsSync(path.join(root, s.page)), s.page); });
     // Every sheet of a turning object has the layout that art.js cuts: 60 views, 8 in a row.
     for (const f of fs.readdirSync(path.join(root, 'art')).filter(f => f.endsWith('-turn.webp'))) { where = f; const b = fs.readFileSync(path.join(root, 'art', f)); ok(b.toString('latin1', 12, 16) === 'VP8X' && b.readUIntLE(24, 3) + 1 === 2560 && b.readUIntLE(27, 3) + 1 === 2560, '2560 x 2560 pixels'); }
@@ -87,10 +101,11 @@ async function lab(l, SQL, sector) {
             }
             where = meta.id; s.labs.forEach(l => ok(used.has(l.id), 'lab not in a module: ' + l.id)); Object.keys(s.resources).forEach(k => ok(used.has('r:' + k), 'link not used: ' + k));
             for (const l of s.labs) { await lab(l, SQL, s); labs++; }
+            const count = meta.lessons || only.length ? lessons(meta, s) : 0; taught += count; if (meta.lessons) { where = meta.id; ok(meta.lessons === count, 'sectors.js should say lessons: ' + count); }
             if (!only.length) { where = meta.id; ok(meta.modules === s.modules.length && meta.labs === s.labs.length && meta.days === total, `sectors.js should say modules: ${s.modules.length}, labs: ${s.labs.length}, days: ${total}`); }
-            console.log(`PASS ${meta.id}: ${s.modules.length} modules, ${total} days, ${s.labs.length} labs, ${Object.keys(s.resources).length} links, ${Math.round(source.length / 1024)} KB`);
+            console.log(`PASS ${meta.id}: ${s.modules.length} modules, ${total} days, ${count} lessons, ${s.labs.length} labs, ${Object.keys(s.resources).length} links, ${Math.round(source.length / 1024)} KB`);
         } catch (error) { failures.push(error.message); console.log('FAIL ' + error.message); }
     }
-    console.log(`${list.length - failures.length}/${list.length} sectors, ${modules} modules, ${labs} labs, ${links} links.`);
+    console.log(`${list.length - failures.length}/${list.length} sectors, ${modules} modules, ${taught} lessons, ${labs} labs, ${links} links.`);
     if (failures.length) process.exit(1);
 })().catch(error => { console.error(error); process.exit(1); });

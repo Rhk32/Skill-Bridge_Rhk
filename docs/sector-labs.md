@@ -26,6 +26,15 @@ downloaded only when it is opened. `sectors.html` shows it, `lab.html#<sector>/<
 - `labs` share `{ id, type, title, minutes (5-90), goal, learn, after, solution }`. `goal` = the situation, `learn` = the one idea needed, `after` = what to remember.
   Tasks are `{ text, hint, check }`, 1 to 8 of them.
 
+## Lessons
+
+`careers/sector-lessons/<id>.js`, shown by `sector-lesson.html#<sector>/<lesson>`. `SectorLessons.add('<sector>', { <module id>: [lesson, ...] })`, every module in order, at least 3 lessons each.
+
+- A lesson: `{ id, title, min (10-60), idea: [pairs] (2+), example: { code (text or pair), note }, mistakes: [pairs] (2+), task, link (a key of the sector's resources), quiz: [{ q, right, wrong: [2], why }] (2) }`. The page mixes the order of the answers.
+- One idea for each lesson, about 150 to 200 words in each language. The lessons of a module cover all its `concepts` and come before its labs.
+- `lessons: N` in `careers/sectors.js` switches a sector's lessons on and must be the real number. Pages show lessons and labs together through `SkillSectors.holds`. No career is presented as better or bigger than another.
+- Check facts and numbers against the official source. Made-up measurements say so.
+
 ## Lab types
 
 | type | fields | check |

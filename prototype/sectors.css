@@ -107,3 +107,8 @@
 /* Right and wrong inside a lab view, readable in both themes. */
 html { --lab-bad:#b3321c; --lab-good:#1b7f4b; } html[data-cpp-theme="dark"] { --lab-bad:#ff9d94; --lab-good:#7fdca6; }
 #plan-start:focus { outline:3px solid var(--accent); outline-offset:2px; }
+/* One lesson: a calm reading column, then two questions. */
+.lesson-page { display:grid; gap:18px; max-width:860px; margin:20px auto 24px; } .lesson-part { margin:0; min-width:0; } .lesson-part h2 { margin-top:0; font-size:22px; }
+.lesson-part>p { font-size:17px; line-height:1.75; max-width:68ch; } .lesson-part pre { margin:0 0 14px; padding:18px 20px; border-radius:16px; background:#101a2b; color:#e8eefc; overflow-x:auto; font:14px/1.7 ui-monospace,Consolas,monospace; }
+.lesson-part li { margin:8px 0; line-height:1.7; } .lesson-quiz .check-question:last-child { margin-bottom:0; } .lesson-say { margin:12px 0 0; min-height:1.6em; font-weight:600; } .lesson-say[data-ok="true"]::before { content:'✓ '; }
+.lesson-next { margin:0; } .lesson-next .button { white-space:normal; }

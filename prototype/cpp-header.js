@@ -5,7 +5,7 @@ const SkillBridgeNav = (() => {
         {id: 'career', label: ['Career journey', 'ক্যারিয়ারের পথ'], items: [
             ['home', 'journey.html#home', 'Career home', 'শুরুর পাতা'],
             ['explore', 'journey.html#explore', 'Explore careers', 'ক্যারিয়ার খুঁজুন'],
-            ['sectors', 'sectors.html', 'Sectors and labs', 'সেক্টর ও ল্যাব'],
+            ['sectors', 'sectors.html', 'Lessons and labs', 'পাঠ ও ল্যাব'],
             ['sectorplan', 'sector-plan.html', 'Skills check and roadmap', 'দক্ষতা যাচাই ও রোডম্যাপ'],
             ['industry', 'journey.html#industry', 'Industry', 'চাকরির বাজার'],
             ['gaps', 'journey.html#gaps', 'Skill gaps', 'কী শেখা বাকি'],
@@ -23,7 +23,7 @@ const SkillBridgeNav = (() => {
         if (page === 'journey.html') return hash.startsWith('career=') || ['compare', 'discover'].includes(hash) ? 'explore' : ['guide', 'academic'].includes(hash) ? null : hash || 'home';
         if (page === 'cpp-roadmap.html' || page === 'cpp-lesson.html') return 'roadmap';
         if (page === 'syllabus.html') return 'syllabus';
-        if (page === 'sectors.html' || page === 'lab.html') return 'sectors';
+        if (page === 'sectors.html' || page === 'lab.html' || page === 'sector-lesson.html') return 'sectors';
         if (page === 'sector-plan.html') return 'sectorplan';
         if (page === 'cpp.html') return ({practice: 'practice', 'cpp-ai-exercises': 'practice', progress: 'progress', 'cpp-plan-title': 'progress'})[hash] || 'assessment';
         return null;
@@ -48,7 +48,7 @@ const SkillBridgeNav = (() => {
     }
     const learningPage = () => ['cpp.html', 'cpp-roadmap.html', 'cpp-lesson.html', 'syllabus.html'].includes(location.pathname.split('/').pop());
     // Every career in the registry has a sector with the same id (checked by test-sectors.cjs).
-    const PENDING = ['These pages belong to the Software Engineer path. Your career has its own skills check, roadmap, modules and labs: ', 'এই পাতাগুলো শুধু সফটওয়্যার ইঞ্জিনিয়ারদের জন্য। আপনার ক্যারিয়ারের আলাদা দক্ষতা যাচাই, রোডম্যাপ, মডিউল ও ল্যাব আছে: '];
+    const PENDING = ['These pages belong to the Software Engineer path. Your career has its own skills check, roadmap, lessons and labs: ', 'এই পাতাগুলো শুধু সফটওয়্যার ইঞ্জিনিয়ারদের জন্য। আপনার ক্যারিয়ারের আলাদা দক্ষতা যাচাই, রোডম্যাপ, মডিউল ও ল্যাব আছে: '];
     const OPEN = ['open them here', 'এখানে খুলুন'];
     const LEARN_KEY = 'skillbridge.learningStarted.v1';
     // The learning row appears only after the learner has opened a learning page (Software Engineer journey), not just because a goal is set.

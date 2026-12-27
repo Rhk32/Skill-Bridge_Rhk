@@ -22,6 +22,7 @@
         const grid = add('div', '', root, 'lab-grid'), side = add('section', '', grid, 'lab-side'), work = add('section', '', grid, 'lab-work'); work.setAttribute('aria-label', t('Lab workspace', 'ল্যাবে কাজ করার জায়গা'));
         add('p', pick(lab.goal), side);
         add('h2', t('The idea', 'মূল কথা'), side); add('p', pick(lab.learn), side);
+        if (meta.lessons) link(t('Read the lessons of this module first', 'আগে এই মডিউলের পাঠগুলো পড়ুন'), 'sectors.html#' + sector.id + '/' + mod.id, add('p', '', side));
         const tasks = lab.type === 'code' ? lab.tests.map((x, i) => ({ text: x.label || [`${lab.fn}(${x.args.map(a => JSON.stringify(a)).join(', ')}) gives ${JSON.stringify(x.want)}`, `${lab.fn}(${x.args.map(a => JSON.stringify(a)).join(', ')}) দিলে ${JSON.stringify(x.want)} পাওয়া যায়`] }))
             : lab.type === 'triage' ? [{ text: ['Give every row the right label', 'প্রতিটি সারিতে ঠিক লেবেলটি দিন'] }] : lab.tasks;
         add('h2', t('Your tasks', 'আপনার কাজগুলো'), side);

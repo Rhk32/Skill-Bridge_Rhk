@@ -230,6 +230,8 @@
         const item = (when, text) => { const li = add('li', '', ol); add('strong', when, li); return add('div', text, li); };
         for (const x of r.steps) item(dates(x.startDate, x.endDate), x.step.work ? t('You know this part. Do its labs, then the build task below.', 'এই অংশ আপনি জানেন। তাই শুধু ল্যাবগুলো করুন, তারপর নিচের কাজটি বানান।') : pick(x.step.text));
         const titles = id => sector.syllabus ? lessonTitle(id) : pick(sector.labs.find(l => l.id === id).title);
+        const teach = sector.syllabus ? [] : SectorLessons.loaded[sector.id]?.[m.id] || [];
+        if (teach.length) { add('h5', t('Lessons', 'পাঠ'), box); const ul = add('ul', '', box, 'plan-labs'); for (const l of teach) { const li = add('li', '', ul), ok = p.lessons?.[sector.id + '/' + l.id]; link((ok ? '✓ ' : '') + pick(l.title), 'sector-lesson.html#' + sector.id + '/' + l.id, li); if (ok) add('span', t(' (passed)', ' (পাস)'), li); } }
         if (m.labs.length) { add('h5', sector.syllabus ? t('Lessons', 'Lesson') : t('Labs', 'ল্যাব'), box); const ul = add('ul', '', box, 'plan-labs'); for (const id of m.labs) { const li = add('li', '', ul), ok = p.labs[sector.id + '/' + id]; link((ok ? '✓ ' : '') + titles(id), sector.syllabus ? 'cpp-lesson.html?skill=' + id : 'lab.html#' + sector.id + '/' + id, li); if (ok) add('span', t(' (finished)', ' (শেষ)'), li); } }
         if (m.build) { add('h5', t('Build this yourself', 'নিজে এটি বানিয়ে ফেলুন'), box); add('p', pick(m.build), box); }
         add('h5', t('Move on when you can say yes to all of these', 'নিচের সবগুলো পারলে পরের মডিউলে যান'), box); const done = add('ul', '', box); m.done.forEach(x => add('li', pick(x), done));
@@ -257,7 +259,7 @@
         document.documentElement.lang = lang; SkillBridgeNav.setLanguage(lang);
         document.querySelectorAll('#syllabus-language [data-language]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.language === lang)));
         let sector = null, check = null;
-        if (meta) { try { [sector, check] = await Promise.all([meta.page ? path() : SkillSectors.load(id), SectorChecks.load(id)]); } catch { /* Shown below. */ } }
+        if (meta) { try { [sector, check] = await Promise.all([meta.page ? path() : SkillSectors.load(id), SectorChecks.load(id), meta.page ? null : SectorLessons.load(id).catch(() => null)]); } catch { /* Shown below. */ } }
         if (turn !== shown) return;
         problem = ''; root.replaceChildren(); if (view !== 'check') step = null;
         if (!meta) list();

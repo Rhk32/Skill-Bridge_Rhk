@@ -13,18 +13,18 @@
     const KIND = { course: ['Course', 'কোর্স'], lab: ['Practice', 'অনুশীলন'], book: ['Book', 'বই'], docs: ['Guide', 'গাইড'], tool: ['Tool', 'টুল'], cert: ['Certificate', 'সার্টিফিকেট'], video: ['Video', 'ভিডিও'] };
     const tag = (access, parent) => add('span', pick(ACCESS[access]), parent, 'syllabus-tag tag-' + access);
     let warning = '';
-    function progress() { try { warning = ''; return SkillSectors.progress(); } catch { warning = t('Your saved progress could not be read. Nothing was changed.', 'আপনার সেভ করা অগ্রগতি পড়া যায়নি। কিছুই বদলানো হয়নি।'); return { labs: {}, modules: {} }; } }
+    function progress() { try { warning = ''; return SkillSectors.progress(); } catch { warning = t('Your saved progress could not be read. Nothing was changed.', 'আপনার সেভ করা অগ্রগতি পড়া যায়নি। কিছুই বদলানো হয়নি।'); return { lessons: {}, labs: {}, modules: {} }; } }
     const labsDone = (id, p) => Object.keys(p.labs).filter(k => k.startsWith(id + '/')).length;
 
     function list() {
         document.title = t('Career sectors and labs — SkillBridge', 'ক্যারিয়ার সেক্টর ও ল্যাব — SkillBridge');
-        const p = progress(), totals = SECTORS.reduce((s, x) => ({ labs: s.labs + (x.labs || 0), modules: s.modules + (x.modules || 0) }), { labs: 0, modules: 0 });
+        const p = progress(), totals = SECTORS.reduce((s, x) => ({ lessons: s.lessons + (x.lessons || 0), labs: s.labs + (x.labs || 0), modules: s.modules + (x.modules || 0) }), { lessons: 0, labs: 0, modules: 0 });
         const hero = add('section', '', root, 'syllabus-hero');
         add('h1', t('Choose what you want to be good at', 'কোন কাজে ভালো হতে চান, বেছে নিন'), hero);
-        add('p', t('Every sector gives you the main ideas, small labs you do right here, and links to the best practice sites. Free ones come first, and paid ones say so.', 'প্রতিটি সেক্টরে আছে মূল কথাগুলো, এখানেই করার মতো ছোট ছোট ল্যাব, আর অনুশীলনের সেরা সাইটগুলোর লিংক। ফ্রি সাইটগুলো আগে আছে। টাকা লাগলে তা লেখা আছে।'), hero, 'syllabus-lead');
+        add('p', t('Learn with short lessons and small labs that you do right here, and follow links to good practice sites. Free ones come first, and paid ones say so.', 'এখানে আছে ছোট ছোট পাঠ আর হাতে-কলমে ল্যাব, আর অনুশীলনের সেরা সাইটগুলোর লিংক। ফ্রি সাইটগুলো আগে আছে। টাকা লাগলে তা লেখা আছে।'), hero, 'syllabus-lead');
         if (warning) add('p', warning, hero, 'syllabus-warning').setAttribute('role', 'status');
         const stats = add('dl', '', hero, 'syllabus-stats sector-stats');
-        for (const [value, name] of [[SECTORS.length, t('sectors', 'সেক্টর')], [totals.modules, t('modules, plus the Software Engineer path', 'মডিউল, সঙ্গে আছে সফটওয়্যার ইঞ্জিনিয়ারের পথ')], [totals.labs, t('hands-on labs', 'নিজে করার ল্যাব')], [Object.keys(p.labs).length, t('labs you finished', 'আপনি যত ল্যাব শেষ করেছেন')]]) { const d = add('div', '', stats); add('dt', name, d); add('dd', num(value), d); }
+        for (const [value, name] of [[SECTORS.length, t('sectors', 'সেক্টর')], [totals.modules, t('modules', 'মডিউল')], [totals.lessons, t('lessons', 'পাঠ')], [totals.labs, t('hands-on labs', 'নিজে করার ল্যাব')]]) { const d = add('div', '', stats); add('dt', name, d); add('dd', num(value), d); }
         const label = add('label', t('Search sectors', 'সেক্টর খুঁজুন'), root, 'sector-search'), input = add('input', '', label); input.type = 'search'; input.value = search; input.placeholder = t('For example: security, design, AI', 'যেমন: security, design, AI');
         const box = add('div', '', root), empty = add('p', '', root); empty.setAttribute('role', 'status');
         function cards() {
@@ -38,7 +38,7 @@
                 for (const s of hit) {
                     const a = link('', s.page || '#' + s.id, grid, 'sector-card'), done = labsDone(s.id, p);
                     add('strong', pick(s.name), a); add('span', pick(s.line), a, 'sector-line');
-                    add('span', s.page ? t('Full syllabus', 'পুরো সিলেবাস') : t(`${s.modules} modules · ${s.labs} labs · ${s.days} study days`, `${num(s.modules)}টি মডিউল · ${num(s.labs)}টি ল্যাব · পড়তে ${num(s.days)} দিন`), a, 'sector-count');
+                    add('span', t(`${s.modules} modules`, `${num(s.modules)}টি মডিউল`) + ' · ' + SkillSectors.holds(s, lang === 'bn') + (s.days ? t(` · ${s.days} study days`, ` · পড়তে ${num(s.days)} দিন`) : ''), a, 'sector-count');
                     if (done && !s.page) { const text = t(`${done} of ${s.labs} labs finished`, `${num(s.labs)}টির মধ্যে ${num(done)}টি ল্যাব শেষ`); bar(done, s.labs, text, a); }
                 }
             }
@@ -54,6 +54,12 @@
         const text = add('span', '', a); add('strong', pick(lab.title), text);
         add('span', t(`Lab · about ${lab.minutes} minutes`, `ল্যাব · প্রায় ${num(lab.minutes)} মিনিট`) + (done ? t(' · finished', ' · শেষ') : ''), text, 'syllabus-part');
     }
+    function lessonCard(sector, l, index, p, parent) {
+        const key = sector.id + '/' + l.id, done = Boolean(p.lessons[key]), a = link('', 'sector-lesson.html#' + key, parent, 'sector-lab sector-lesson' + (done ? ' is-done' : ''));
+        add('span', done ? '✓' : num(index + 1), a, 'sector-lab-mark').setAttribute('aria-hidden', 'true');
+        const text = add('span', '', a); add('strong', pick(l.title), text);
+        add('span', t(`Lesson · about ${l.min} minutes`, `পাঠ · প্রায় ${num(l.min)} মিনিট`) + (done ? t(' · passed', ' · পাস') : ''), text, 'syllabus-part');
+    }
     function practice(sector, items, parent) {
         const order = ['free', 'account', 'mixed', 'paid'], ul = add('ul', '', parent, 'sector-practice');
         for (const { key, do: what } of [...items].sort((a, b) => order.indexOf(sector.resources[a.key].access) - order.indexOf(sector.resources[b.key].access))) {
@@ -62,12 +68,12 @@
         }
     }
     const span = (from, count) => count === 1 ? t(`Day ${from}`, `দিন ${num(from)}`) : t(`Days ${from}–${from + count - 1}`, `দিন ${num(from)}–${num(from + count - 1)}`);
-    function moduleCard(sector, m, index, p, parent, first, plan, quiz) {
+    function moduleCard(sector, m, index, p, parent, first, plan, quiz, lessons) {
         const card = add('details', '', parent, 'syllabus-module'), key = sector.id + '/' + m.id; card.id = 'module-' + m.id;
         const summary = add('summary', '', card), learned = Boolean(p.modules[key]);
         const number = add('span', learned ? '✓' : num(index + 1), summary, 'syllabus-number' + (learned ? ' is-done' : ''));
         const head = add('span', '', summary, 'syllabus-head'); add('strong', pick(m.title), head);
-        add('span', span(first, SkillSectors.days(m)) + (m.labs.length ? ' · ' + t(`${m.labs.length} ${m.labs.length === 1 ? 'lab' : 'labs'}`, `${num(m.labs.length)}টি ল্যাব`) : ''), head, 'syllabus-meta');
+        add('span', span(first, SkillSectors.days(m)) + (lessons.length ? ' · ' + t(`${lessons.length} lessons`, `${num(lessons.length)}টি পাঠ`) : '') + (m.labs.length ? ' · ' + t(`${m.labs.length} ${m.labs.length === 1 ? 'lab' : 'labs'}`, `${num(m.labs.length)}টি ল্যাব`) : ''), head, 'syllabus-meta');
         const level = quiz && plan ? SectorPlan.moduleState(quiz, plan.checks.at(-1), m.id) : 'unknown';
         if (level !== 'unknown') add('span', pick(CHECKED[level]), head, 'syllabus-meta');
         add('span', '+', summary, 'syllabus-expand').setAttribute('aria-hidden', 'true');
@@ -76,9 +82,10 @@
         add('h4', t('Main ideas', 'মূল কথাগুলো'), body);
         const ideas = add('dl', '', body, 'sector-ideas');
         for (const c of m.concepts) { const d = add('div', '', ideas); add('dt', pick(c.name), d); add('dd', pick(c.text), d); }
+        if (lessons.length) { add('h4', t('Lessons', 'পাঠগুলো'), body); const box = add('div', '', body, 'sector-labs'); lessons.forEach((l, i) => lessonCard(sector, l, i, p, box)); }
         add('h4', t('Day by day, 3 to 4 hours a day', 'কোন দিন কী করবেন (দিনে ৩ থেকে ৪ ঘণ্টা)'), body); const days = add('ol', '', body, 'sector-days');
         for (const step of m.plan) { const li = add('li', '', days); add('strong', span(first, step.days), li); add('span', pick(step.text), li); first += step.days; }
-        if (m.labs.length) { add('h4', t('Do it here', 'এখানেই করুন'), body); const labs = add('div', '', body, 'sector-labs'); m.labs.forEach(id => labCard(sector, id, p, labs)); }
+        if (m.labs.length) { add('h4', t('Labs: do it here', 'ল্যাব: এখানেই করুন'), body); const labs = add('div', '', body, 'sector-labs'); m.labs.forEach(id => labCard(sector, id, p, labs)); }
         add('h4', t('Practise more on these sites', 'এই সাইটগুলোতে আরও অনুশীলন করুন'), body); practice(sector, m.practice, body);
         const build = add('section', '', body, 'sector-build'); add('h4', t('Build this before you move on', 'পরের মডিউলে যাওয়ার আগে এটি বানান'), build); add('p', pick(m.build), build);
         proof(sector, m, build, plan);
@@ -122,19 +129,22 @@
         input.addEventListener('change', save); parent.append(label, say);
     }
     function tutorBox(parent, sector, module) { const box = add('div', '', parent); box.dataset.sectorTutor = ''; box.dataset.sector = sector.id; if (module) box.dataset.module = module; return box; }
-    function detail(sector, meta, check) {
+    function detail(sector, meta, check, teach) {
         let plan = null; try { plan = SectorPlan.read(sector.id); } catch { /* Said below, and nothing is overwritten. */ }
         document.title = pick(meta.name) + ' — SkillBridge';
-        const p = progress(), done = labsDone(sector.id, p);
+        const p = progress(), done = labsDone(sector.id, p), lessons = SectorLessons.list(sector, teach), passed = lessons.filter(l => p.lessons[sector.id + '/' + l.id]).length;
         link(t('← All sectors', '← সব সেক্টর'), 'sectors.html', root, 'sector-back').addEventListener('click', e => { e.preventDefault(); location.hash = ''; });
         const hero = add('section', '', root, 'syllabus-hero');
         add('p', pick(SECTOR_GROUPS.find(g => g.id === meta.group).title), hero, 'syllabus-kicker'); add('h1', pick(meta.name), hero); add('p', pick(sector.intro), hero, 'syllabus-lead');
+        if (lessons.length) { const box = add('div', '', hero, 'syllabus-progress'), text = t(`${passed} of ${lessons.length} lessons passed`, `${num(lessons.length)}টির মধ্যে ${num(passed)}টি পাঠ পাস`); add('strong', text, box); bar(passed, lessons.length, text, box); }
         const status = add('div', '', hero, 'syllabus-progress'), label = t(`${done} of ${sector.labs.length} labs finished`, `${num(sector.labs.length)}টির মধ্যে ${num(done)}টি ল্যাব শেষ`);
         add('strong', label, status); bar(done, sector.labs.length, label, status);
         if (warning || !plan) add('p', warning || t('Your saved plan could not be read. Nothing was changed.', 'আপনার সেভ করা পরিকল্পনা পড়া যায়নি। কিছুই বদলানো হয়নি।'), hero, 'syllabus-warning').setAttribute('role', 'status');
         const actions = add('div', '', hero, 'syllabus-actions'), checked = plan?.checks.length;
         const next = sector.modules.flatMap(m => m.labs).find(id => !p.labs[sector.id + '/' + id]);
-        if (next) link((done ? t('Next lab: ', 'পরের ল্যাব: ') : t('Start with this lab: ', 'এই ল্যাবটি দিয়ে শুরু করুন: ')) + pick(sector.labs.find(l => l.id === next).title), 'lab.html#' + sector.id + '/' + next, actions, 'button ' + (checked ? 'button-primary' : 'button-secondary')).id = 'sector-next';
+        const read = lessons.find(l => !p.lessons[sector.id + '/' + l.id]);
+        if (read) link((passed ? t('Next lesson: ', 'পরের পাঠ: ') : t('Start with this lesson: ', 'এই পাঠটি দিয়ে শুরু করুন: ')) + pick(read.title), 'sector-lesson.html#' + sector.id + '/' + read.id, actions, 'button ' + (checked ? 'button-primary' : 'button-secondary')).id = 'sector-read';
+        if (next && !read) link((done ? t('Next lab: ', 'পরের ল্যাব: ') : t('Start with this lab: ', 'এই ল্যাবটি দিয়ে শুরু করুন: ')) + pick(sector.labs.find(l => l.id === next).title), 'lab.html#' + sector.id + '/' + next, actions, 'button ' + (checked ? 'button-primary' : 'button-secondary')).id = 'sector-next';
         const go = link(checked ? t('My roadmap', 'আমার রোডম্যাপ') : t(`Check my skills first (${check ? check.skills.length : sector.modules.length * 2} essential skills)`, `আগে আমার দক্ষতা যাচাই করি (${num(check ? check.skills.length : sector.modules.length * 2)}টি দরকারি দক্ষতা)`), 'sector-plan.html#' + sector.id + (checked ? '' : '/check'), actions, 'button ' + (checked ? 'button-secondary' : 'button-primary')); go.id = 'sector-check'; if (!checked) { actions.prepend(go); link(t('See the roadmap', 'রোডম্যাপ দেখুন'), 'sector-plan.html#' + sector.id, actions).id = 'sector-roadmap'; }
         const facts = add('dl', '', hero, 'sector-facts');
         for (const [name, value] of [[t('Jobs this leads to', 'এটি শিখলে যেসব কাজ পাওয়া যায়'), sector.jobs], [t('Time you need', 'কত সময় লাগবে'), t(`${meta.days} study days of 3 to 4 hours. With one day off a week, that is about ${Math.round(meta.days / 6)} weeks.`, `দিনে ৩ থেকে ৪ ঘণ্টা করে পড়লে ${num(meta.days)} দিন। সপ্তাহে এক দিন ছুটি রাখলে প্রায় ${num(Math.round(meta.days / 6))} সপ্তাহ।`)], [t('Know this first', 'আগে যা জানা থাকতে হবে'), sector.start]]) { const d = add('div', '', facts); add('dt', name, d); add('dd', pick(value), d); }
@@ -147,7 +157,7 @@
                 const same = sector.modules.filter(x => x.level === m.level), count = same.reduce((sum, x) => sum + SkillSectors.days(x), 0);
                 const h = add('h3', pick(SkillSectors.LEVELS[m.level - 1]), root, 'sector-level'); h.append(' '); add('span', span(day, count), h);
             }
-            moduleCard(sector, m, i, p, root, day, plan, check); day += SkillSectors.days(m);
+            moduleCard(sector, m, i, p, root, day, plan, check, teach[m.id] || []); day += SkillSectors.days(m);
         });
         const project = add('section', '', root, 'syllabus-pick sector-project'); add('h2', t('Build this for your portfolio', 'পোর্টফোলিওর জন্য এটি বানান'), project); add('p', pick(sector.project), project);
         const ask = add('section', '', root, 'panel'); add('h2', t('Practise interview questions', 'ইন্টারভিউয়ের প্রশ্ন অনুশীলন করুন'), ask); add('p', t('Answer aloud first, then open the answer. These questions are our own.', 'আগে জোরে জোরে উত্তর দিন, তারপর উত্তরটি খুলে দেখুন। প্রশ্নগুলো আমাদের নিজেদের বানানো।'), ask, 'syllabus-part');
@@ -168,13 +178,13 @@
         document.querySelectorAll('#syllabus-language [data-language]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.language === lang)));
         const meta = SECTORS.find(s => s.id === id), open = new Set([...root.querySelectorAll('.syllabus-module[open]')].map(d => d.id));
         if (meta?.page) { location.replace(meta.page); return; }
-        let sector = null, check = null;
-        if (meta) { try { [sector, check] = await Promise.all([SkillSectors.load(id), SectorChecks.load(id).catch(() => null)]); } catch { /* Shown below. */ } }
+        let sector = null, check = null, teach = {};
+        if (meta) { try { [sector, check, teach] = await Promise.all([SkillSectors.load(id), SectorChecks.load(id).catch(() => null), SectorLessons.load(id).catch(() => ({}))]); } catch { /* Shown below. */ } }
         if (turn !== shown) return;
         root.replaceChildren();
         if (!meta) { list(); }
         else if (sector) {
-            detail(sector, meta, check);
+            detail(sector, meta, check, teach);
             root.querySelectorAll('.syllabus-module').forEach(d => { d.open = open.has(d.id) || d.id === 'module-' + module; });
             // The tutor of a module starts when its card is opened, the one for the whole sector at once.
             root.querySelectorAll('[data-sector-tutor]').forEach(box => { const card = box.closest('details'), mount = () => { if (!card || card.open) window.SectorTutor?.mount(box); }; card?.addEventListener('toggle', mount, { once: true }); mount(); });

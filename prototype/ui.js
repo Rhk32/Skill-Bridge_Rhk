@@ -22,6 +22,7 @@
         if (page === 'journey.html') return h.startsWith('career=') ? { view: 'career', art: h.slice(7), group: groupOf(h.slice(7)) } : { view: VIEW[h] ? h : 'home', art: VIEW[h] || 'bridge' };
         if (page === 'sectors.html') return id && has(id) ? { view: 'sector', art: id, group: groupOf(id) } : { view: 'sectors', art: 'blocks' };
         if (page === 'sector-plan.html') return id && has(id) ? { view: h.endsWith('/check') ? 'check' : 'sector-plan', art: id, group: groupOf(id) } : { view: 'plans', art: 'target' };
+        if (page === 'sector-lesson.html') return { view: 'sector-lesson', art: has(id) ? id : 'blocks', group: groupOf(id) };
         if (page === 'lab.html') return { view: 'lab', art: has(id) ? id : 'blocks', group: groupOf(id) };
         if (page === 'syllabus.html') return { view: 'syllabus', art: 'steps', args: [4] };
         if (page === 'cpp-roadmap.html') { const q = new URLSearchParams(location.hash.slice(1)); return q.has('subject') ? { view: 'subject', art: SUBJECT[q.get('subject')] || 'software-engineer' } : q.has('stage') ? { view: 'stage', art: stageScene(q.get('stage')) } : q.has('topic') || q.has('project') ? { view: 'topic' } : { view: 'roadmap', art: 'steps', args: [5] }; }

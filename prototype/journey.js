@@ -31,7 +31,7 @@
         // The other pages of the menu, with the names of the menu.
         const more=node('nav');more.className='home-more';more.setAttribute('aria-label',t('More pages','আরও পাতা'));
         for(const [id,art,en,bn] of [
-            ['sectors','ai-automation','25 career sectors, each with modules and hands-on labs.','২৫টি ক্যারিয়ার সেক্টর। প্রতিটিতে মডিউল ও হাতে-কলমে ল্যাব আছে।'],
+            ['sectors','ai-automation','25 career sectors with lessons and hands-on labs.','২৫টি ক্যারিয়ার সেক্টর। সঙ্গে পাঠ ও হাতে-কলমে ল্যাব।'],
             ['sectorplan','cybersecurity','Check the essential skills of a career and get a dated roadmap.','একটি ক্যারিয়ারের দরকারি দক্ষতা যাচাই করুন, আর তারিখসহ রোডম্যাপ নিন।'],
             ['industry','product','See job adverts and what they ask for.','চাকরির বিজ্ঞাপন দেখুন, আর তারা কী কী চায় জানুন।'],
             ['gaps','qa','See which skills your goal still needs.','আপনার লক্ষ্যের জন্য কোন কোন দক্ষতা এখনো বাকি, দেখুন।'],
@@ -48,7 +48,7 @@
         const controls=node('div');controls.className='journey-controls';const label=node('label',t('Search careers','ক্যারিয়ার খুঁজুন'),controls),search=node('input',undefined,label);search.type='search';search.id='career-search';
         const filter=selectControl(t('Category','ধরন'),[['all',t('All','সব')],['applications',t('Applications','অ্যাপ')],['systems',t('Systems','সিস্টেম')],['data',t('Data and AI','ডেটা ও AI')],['quality',t('Quality','মান যাচাই')]],'all',()=>cards(),controls);filter.id='career-category';
         const help=node('div');help.className='explore-help';link(t('Compare shortlisted careers','পছন্দের ক্যারিয়ার তুলনা করুন'),'#compare',help);link(t('Optional discovery questions','আগ্রহ নিয়ে কিছু প্রশ্ন (না দিলেও চলবে)'),'#discover',help);link(t('Ask the Career Guide','ক্যারিয়ার গাইডকে প্রশ্ন করুন'),'#guide',help);
-        link(t('See all 25 sectors with labs','২৫টি সেক্টর ও ল্যাব দেখুন'),'sectors.html',help);
+        link(t('See all 25 sectors: lessons and labs','২৫টি সেক্টরের পাঠ ও ল্যাব দেখুন'),'sectors.html',help);
         const list=node('div');list.id='career-results';
         function cards(){
             list.replaceChildren();const results=CareerJourney.search(search.value,filter.value);
@@ -73,7 +73,7 @@
         if(supported){const check=button(t('Check my skills and get a personal plan','দক্ষতা যাচাই করে আমার পরিকল্পনা নিন'),()=>{save({goal:c.id});skillsCheckPrompt(c);},actions);check.id='skills-check-button';check.className='button button-primary';}
         else{const check=button(t('Check my skills and get a personal roadmap','দক্ষতা যাচাই করে আমার রোডম্যাপ নিন'),()=>{save({goal:c.id});location.href='sector-plan.html#'+c.id+'/check';},actions);check.id='skills-check-button';check.className='button button-primary';}
         const select=button(t('Select this career goal','এটিকে আমার লক্ষ্য করুন'),()=>{save({goal:c.id});skillsCheckPrompt(c);},actions);
-        if(!supported){const learn=link(t('Learn it: modules and labs','শিখতে শুরু করুন: মডিউল ও ল্যাব'),'sectors.html#'+c.id,actions);learn.id='career-sector';learn.className='button button-secondary';}
+        if(!supported){const learn=link(t('Learn it: lessons and labs','শিখতে শুরু করুন: পাঠ ও ল্যাব'),'sectors.html#'+c.id,actions);learn.id='career-sector';learn.className='button button-secondary';}
         const factGrid=node('div');factGrid.className='career-fact-grid';
         for(const [field,en,bn] of [['overview','Overview','এক নজরে'],['purpose','Why this profession exists','এই পেশার দরকার কেন'],['dailyWork','Daily work and responsibilities','প্রতিদিনের কাজ ও দায়িত্ব'],['supportingSkills','Supporting skills','আরও যেসব দক্ষতা কাজে লাগে'],['mathematics','Mathematics','গণিত'],['design','Design responsibilities','ডিজাইনের কাজ'],['infrastructure','Infrastructure','সার্ভার ও অবকাঠামো'],['prerequisites','Before you start','শুরু করার আগে'],['project','Example project','একটি প্রজেক্টের উদাহরণ'],['activity','Try it — independent exploration activity','নিজে করে দেখুন'],['progression','Career progression','ক্যারিয়ারে কীভাবে এগোবেন'],['effort','Indicative effort','কতটা সময় ও পরিশ্রম লাগে'],['aiRole',"AI's role",'এখানে AI কী কাজে লাগে']]){const s=headingSection(t(en,bn),factGrid);node('p',localized(c[field]),s);}
         node('h2',t('Technical skills to explore','যেসব টেকনিক্যাল দক্ষতা শিখবেন'));const ul=node('ul');c.technicalSkills.forEach(id=>node('li',localized(SkillRegistry.skills.find(s=>s.id===id).name),ul));

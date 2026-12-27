@@ -74,7 +74,7 @@ const SkillBridgeScene = (() => {
         { // choose a career: the learner scrolls the list; the career under the pointer or in the click lights up
             art: 'blocks', href: 'journey.html#explore', action: ['See careers', 'ক্যারিয়ার দেখুন'], time: 9000, use: true, build(box) {
                 const list = el('div', 'live-list', box); list.setAttribute('role', 'group'); list.setAttribute('aria-label', t('All careers', 'সব ক্যারিয়ার')); let mouseY = null;
-                const rows = SECTORS.map((s, i) => { const r = el('button', 'live-row', list), p = el('img', '', r); r.type = 'button'; r.tabIndex = i ? -1 : 0; r.setAttribute('aria-pressed', 'false'); p.loading = 'lazy'; p.alt = ''; p.width = p.height = 44; p.src = SkillArt.url(s.id); el('b', '', r, s.name[bangla() ? 1 : 0]); el('span', '', r, s.page ? t('45 lessons', '৪৫টি পাঠ') : t(`${s.labs} labs`, `${num(s.labs)}টি ল্যাব`)); return r; });
+                const rows = SECTORS.map((s, i) => { const r = el('button', 'live-row', list), p = el('img', '', r); r.type = 'button'; r.tabIndex = i ? -1 : 0; r.setAttribute('aria-pressed', 'false'); p.loading = 'lazy'; p.alt = ''; p.width = p.height = 44; p.src = SkillArt.url(s.id); el('b', '', r, s.name[bangla() ? 1 : 0]); el('span', '', r, SkillSectors.holds(s, bangla())); return r; });
                 const pick = i => {
                     rows.forEach((r, k) => { r.classList.toggle('is-on', k === i); r.setAttribute('aria-pressed', String(k === i)); r.tabIndex = k === i ? 0 : -1; });
                     const a = box.closest('.live-card')?.querySelector('.live-foot a'); if (a) { a.href = SECTORS[i].page || 'sectors.html#' + SECTORS[i].id; a.textContent = t('Open this career', 'এই ক্যারিয়ারটি খুলুন'); }
@@ -100,7 +100,7 @@ const SkillBridgeScene = (() => {
                 const row = el('div', 'live-trace', box); [1, 3, 6, 10].forEach((n, i) => { const s = el('span', '', row, 'sum ' + num(n)); run(300 + code.length * 42 + 250 + i * 330, () => s.classList.add('is-on')); });
             } },
         { // practise: a try, an answer, another try
-            art: 'embedded', href: 'sectors.html', action: ['See all 25 sectors with labs', '২৫টি সেক্টর ও ল্যাব দেখুন'], time: 6600, build(box, head, run) {
+            art: 'embedded', href: 'sectors.html', action: ['See all 25 sectors: lessons and labs', '২৫টি সেক্টরের পাঠ ও ল্যাব দেখুন'], time: 6600, build(box, head, run) {
                 const task = Object.values(CPP_CODE_CHALLENGES)[0], words = task[bangla() ? 'bn' : 'en']; el('p', 'live-title', box, words.title);
                 const blocks = el('div', 'live-blocks', box), parts = task.blocks.map(b => el('code', '', blocks, b.code)), say = el('p', 'live-say', box, words.incorrect);
                 parts.forEach((p, i) => run(500 + i * 500, () => parts.forEach(x => x.classList.toggle('is-on', x === p))));

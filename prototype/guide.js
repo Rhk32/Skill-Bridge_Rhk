@@ -19,7 +19,7 @@ const SkillBridgeGuide = (() => {
             ? ['Your skills check is saved. Carry on from where you stopped.', 'আপনার দক্ষতা যাচাই সেভ করা আছে। যেখানে থেমেছিলেন, সেখান থেকেই আবার শুরু করুন।']
             : ['Take the skills check for your career, up to 30 minutes. It finds your level and builds your roadmap.', 'আপনার ক্যারিয়ারের দক্ষতা যাচাই দিন। সময় লাগবে সর্বোচ্চ ৩০ মিনিট। এতে আপনার লেভেল জানা যাবে আর আপনার জন্য রোডম্যাপ তৈরি হবে।'],
             own.drafted ? ['Continue the check', 'যাচাই চালিয়ে যান'] : ['Start the skills check', 'দক্ষতা যাচাই শুরু করুন']);
-        if (!own.labs) return result('learn', page, ['Your roadmap is ready. Finish the first lab.', 'আপনার রোডম্যাপ তৈরি। এবার প্রথম ল্যাবটি শেষ করুন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
+        if (!own.labs) return result('learn', page, ['Your roadmap is ready. Read the lessons of the first module, then do its lab.', 'আপনার রোডম্যাপ তৈরি। এবার প্রথম মডিউলের পাঠগুলো পড়ুন, তারপর ল্যাবটি করুন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
         if (!own.linked) return result('practise', page, ['You have finished a lab. Now build something of your own and link it as proof.', 'আপনি একটি ল্যাব শেষ করেছেন। এবার নিজে কিছু একটা বানান, আর প্রমাণ হিসেবে তার লিংক দিন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
         return result('learn', page, ['Carry on with the next module that has no proof yet.', 'যে মডিউলের প্রমাণ এখনো দেননি, এবার সেটি করুন।'], ['Open my roadmap', 'আমার রোডম্যাপ খুলুন']);
     }
@@ -30,7 +30,7 @@ const SkillBridgeGuide = (() => {
         const done = {career: chosen, check: facts.assessed, learn: facts.passed.length > 0, practise: facts.practised, progress: false};
         const result = (step, href, text, action) => ({step, href, text, action, done});
         if (!chosen && !facts.opened && !facts.learning)
-            return result('career', 'journey.html#explore', ['Pick a career to aim for. Software Engineer is our deepest path; every other career has its own check, roadmap and labs.', 'একটি ক্যারিয়ার লক্ষ্য বেছে নিন। সফটওয়্যার ইঞ্জিনিয়ারের জন্য সবচেয়ে বেশি শেখার জিনিস আছে। বাকি সব ক্যারিয়ারেও আলাদা দক্ষতা যাচাই, রোডম্যাপ ও ল্যাব আছে।'], ['See careers', 'ক্যারিয়ার দেখুন']);
+            return result('career', 'journey.html#explore', ['Pick the career you want to aim for. You will see what you already know, get your own roadmap, then learn lesson by lesson and practise in labs.', 'যে কাজ আপনার ভালো লাগে, সেই ক্যারিয়ারটি বেছে নিন। আগে দেখবেন এখন কতটা পারেন। তারপর পাবেন নিজের রোডম্যাপ, একের পর এক পাঠ আর হাতে-কলমে ল্যাব।'], ['See careers', 'ক্যারিয়ার দেখুন']);
         if (facts.goal && facts.goal !== 'software-engineer')
             return sectorNext(facts);
         if (!facts.assessed)
@@ -85,7 +85,7 @@ const SkillBridgeGuide = (() => {
             li.dataset.state = state;
             if (state === 'current') li.setAttribute('aria-current', 'step');
             el('span', state === 'done' ? '✓' : bangla() ? '১২৩৪৫'[i] : String(i + 1), li, 'next-step-dot').setAttribute('aria-hidden', 'true');
-            el('span', t([en, bn]) + (id === 'learn' && f.total && (!f.goal || f.goal === 'software-engineer') ? ' ' + (t(['en', 'bn']) === 'bn' ? `${f.passed.length}/${f.total}`.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : f.passed.length + '/' + f.total) : ''), li);
+            el('span', t([en, bn]) + (id === 'learn' && f.total && (f.goal === 'software-engineer' || !f.goal && f.passed.length) ? ' ' + (t(['en', 'bn']) === 'bn' ? `${f.passed.length}/${f.total}`.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : f.passed.length + '/' + f.total) : ''), li);
             if (state === 'done') el('span', t([' (done)', ' (শেষ)']), li, 'sr-only');
         });
         const row = el('div', '', bar, 'next-step-action'), text = el('p', '', row);
