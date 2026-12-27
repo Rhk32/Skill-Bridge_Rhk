@@ -169,6 +169,22 @@ const SkillBridgeScene = (() => {
         };
     }
 
+    /* ---- the bridge builds itself when the website is opened: towers rise, the road flies in block by block ----
+       A short film of our own scene. Its last picture is the finished bridge, and the live bridge goes on from there. */
+    let opening = /^(#home)?$/.test(location.hash) && !calm.matches && !saver && !(performance.getEntriesByType?.('navigation')[0]?.type === 'back_forward') && !document.documentElement.classList.contains('is-travelling');
+    let load = null;   // the page may draw itself again while the film is on its way; the film is fetched once
+    async function film(view, tall, signal, seen) {
+        const name = 'art/intro-' + (tall ? 'tall' : 'wide'), video = el('video', 'bridge-intro'); video.muted = video.playsInline = true; video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1; video.poster = name + '.webp'; view.append(video); let url = '';
+        const wait = ms => new Promise(done => setTimeout(done, ms));
+        try {
+            load ||= fetch(name + (video.canPlayType('video/mp4; codecs="avc1.640028"') ? '.mp4' : '.webm')).then(a => a.ok ? a.blob() : null, () => null);
+            const data = await Promise.race([load, wait(7000)]); if (!data || signal.aborted) return; url = video.src = URL.createObjectURL(data); await video.play(); let turn = 0; const show = () => { if (!video.isConnected || video.ended || signal.aborted) return; if (turn++ % 4 === 0) seen(video); requestAnimationFrame(show); }; show();
+            await new Promise(done => { for (const type of ['ended', 'error', 'pause', 'pointerdown']) video.addEventListener(type, done, { once: true }); signal.addEventListener('abort', done, { once: true }); setTimeout(done, 9000); });
+        } catch { /* no film: the bridge is simply there */ } finally {
+            if (view.isConnected && !signal.aborted) opening = false; view.parentNode?.classList.remove('is-building'); await video.animate([{ opacity: 1 }, { opacity: 0 }], { duration: url ? 700 : 250, fill: 'forwards' }).finished.catch(() => {}); video.remove(); if (url) URL.revokeObjectURL(url);
+        }
+    }
+
     function mount(host, title, lead) {
         const life = new AbortController(), on = (node, type, fn, more) => node.addEventListener(type, fn, { signal: life.signal, ...more });
         const box = el('section', 'bridge'), view = el('div', 'bridge-view', box), poster = el('img', 'bridge-poster', view), canvas = el('canvas', 'bridge-canvas', view), words = el('div', 'bridge-words', box);
@@ -212,13 +228,13 @@ const SkillBridgeScene = (() => {
             const k = b[1] > a[1] ? (s - a[1]) / (b[1] - a[1]) : 0; gl.viewport(0, 0, canvas.width, canvas.height); bind(0, ta); bind(1, tb); if (ready) { bind(2, ready.nd); bind(3, ready.al); }
             gl.uniform1f(U.k, k); gl.uniform1f(U.time, clock); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ready, ready ? 1 : 0); gl.uniform4fv(U.fit, fit()); gl.uniform2f(U.look, look[0], look[1]);
             if (ready) { const m = index.cam; gl.uniform3fv(U.cam, m.at); gl.uniformMatrix3fv(U.rot, false, m.turn); gl.uniform2fv(U.fov, m.fov); gl.uniform2fv(U.range, m.range); gl.uniform3fv(U.lp, spot || [0, 0, 0]); const r = new Float32Array(20); for (let i = 0; i < 5; i++) r.set(rings[i] ? [rings[i][0], rings[i][1], clock - rings[i][2], rings[i][3]] : [0, 0, -1, 0], i * 4); gl.uniform4fv(U.ring, r); }
-            gl.drawArrays(gl.TRIANGLES, 0, 3); if (ready) S.ropes(index.cam, { look, fit: fit(), here: metres(s), rush, time: clock }); if (resting || turn++ % 4 === 0) mirror(canvas); if (!canvas.dataset.ready) canvas.dataset.ready = '';
+            gl.drawArrays(gl.TRIANGLES, 0, 3); if (ready) S.ropes(index.cam, { look, fit: fit(), here: metres(s), rush, time: clock }); if ((resting || turn++ % 4 === 0) && !box.classList.contains('is-building')) mirror(canvas); if (!canvas.dataset.ready) canvas.dataset.ready = '';
         }
         // The picture goes on below the shore as its own reflection, so the glass has something to bend.
         const pond = water.getContext('2d', { alpha: false });
         function mirror(from) {
             const w = Math.min(560, Math.round(size.w)), h = Math.round(water.clientHeight / size.w * w); if (!h) return; if (water.width !== w || water.height !== h) { water.width = w; water.height = h; }
-            const W = from.naturalWidth || from.width, H = from.naturalHeight || from.height, k = from === poster ? Math.max(size.w / W, size.h / H) : size.w / W, sw = size.w / k, sh = Math.min(H, water.clientHeight / k), x = from === poster ? (W - sw) * (tall ? .5 : .46) : 0, end = from === poster ? (H - size.h / k) * (tall ? .5 : .58) + size.h / k : H;
+            const W = from.naturalWidth || from.videoWidth || from.width, H = from.naturalHeight || from.videoHeight || from.height, k = from !== canvas ? Math.max(size.w / W, size.h / H) : size.w / W, sw = size.w / k, sh = Math.min(H, water.clientHeight / k), x = from !== canvas ? (W - sw) * (tall ? .5 : .46) : 0, end = from !== canvas ? (H - size.h / k) * (tall ? .5 : .58) + size.h / k : H;
             pond.setTransform(1, 0, 0, -1, 0, h); pond.drawImage(from, x, Math.max(0, end - sh), sw, Math.min(sh, end), 0, 0, w, h);
         }
         on(poster, 'load', () => { if (!canvas.dataset.ready) mirror(poster); });
@@ -319,8 +335,8 @@ const SkillBridgeScene = (() => {
                 pics[f.frame] = { s: f.s, blob }; if (saver && pics.filter(Boolean).length > 9) loader.abort(); wake();
             }, mark)).catch(() => {});
         }
-        let started = false;
-        function start() { if (started) return; started = true; if (calm.matches) { goal = s = STOP[mine]; open(mine, true); wake(); return; } later(500, () => { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); go(mine); }); }
+        let started = false, built = null; if (opening) { box.classList.add('is-building'); s = goal = 1; built = film(view, view.clientWidth < view.clientHeight * 1.15, life.signal, mirror); }
+        async function start() { if (started) return; started = true; if (built) { await built; if (life.signal.aborted) return; } if (calm.matches) { goal = s = STOP[mine]; open(mine, true); wake(); return; } later(built ? 900 : 500, () => { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); go(mine); }); }
         const sized = new ResizeObserver(load), seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
         function end() { life.abort(); tongue?.classList.remove('is-bent'); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); cancelAnimationFrame(gliding); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
         on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });
