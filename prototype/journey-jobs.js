@@ -52,7 +52,7 @@ const JobsPage = (() => {
         return TAUGHT_IN[id] && fits(TAUGHT_IN[id]) ? 'sectors.html#' + TAUGHT_IN[id] : null;
     }
     function chip(ui, state, parent) {
-        const [mark, en, bn] = STATES[state], e = ui.node('span', undefined, parent); e.className = 'proof-chip proof-' + state;
+        if (state === 'none') return; const [mark, en, bn] = STATES[state], e = ui.node('span', undefined, parent); e.className = 'proof-chip proof-' + state;
         const icon = ui.node('span', mark + ' ', e); icon.setAttribute('aria-hidden', 'true'); e.append(ui.t(en, bn)); return e;
     }
     const nameOf = (ui, id) => ui.t(...JobSkills.byId.get(id).name);
@@ -85,20 +85,20 @@ const JobsPage = (() => {
         if (level === 'all') ui.node('p', entry ? t(`Only ${entry} of these ${recent.length} adverts ${entry === 1 ? 'takes' : 'take'} beginners. The rest want experience, so a finished project matters more than a certificate.`, `এই ${n(recent.length)}টির মধ্যে মাত্র ${n(entry)}টি নতুনদের নেয়। বাকিরা অভিজ্ঞতা চায়, তাই certificate-এর চেয়ে শেষ করা project বেশি কাজে লাগে।`) : t('None of these adverts is for beginners. Look for internships too, and build one finished project to show.', 'এর একটিও নতুনদের জন্য নয়। Internship-ও খুঁজুন, আর দেখানোর মতো একটি project শেষ করুন।'), card);
     }
     function demandChart(ui, id, recent, stateOf) {
-        const { t } = ui, n = ImpactReview.bnDigits, rows = JobMatch.demand(recent, stateOf).slice(0, 10); if (!rows.length) return;
-        const card = ui.headingSection(t(`What ${recent.length} saved advert${recent.length === 1 ? ' asks' : 's ask'} for, and your proof`, `${n(recent.length)}টি সংরক্ষিত বিজ্ঞাপন কী চায়, আর আপনার প্রমাণ`)); card.classList.add('chart-card'); card.id = 'jobs-demand';
+        const { t } = ui, n = ImpactReview.bnDigits, rows = JobMatch.demand(recent, stateOf).slice(0, 10), shown = rows.some(r => !['none', 'untested'].includes(r.state)); if (!rows.length) return; // no proof yet: no empty column
+        const card = ui.headingSection(t(`What ${recent.length} saved advert${recent.length === 1 ? ' asks' : 's ask'} for${shown ? ', and your proof' : ''}`, `${n(recent.length)}টি সংরক্ষিত বিজ্ঞাপন কী চায়${shown ? ', আর আপনার প্রমাণ' : ''}`)); card.classList.add('chart-card'); card.id = 'jobs-demand';
         if (recent.length < 3) ui.node('p', t(`Only ${recent.length} advert${recent.length === 1 ? '' : 's'} here. Read this as an example, not as what the whole field wants.`, `এখানে মাত্র ${n(recent.length)}টি বিজ্ঞাপন। এটি উদাহরণ, পুরো ক্ষেত্রের চাহিদা নয়।`), card);
         const wrap = ui.node('div', undefined, card); wrap.className = 'demand-wrap'; const table = ui.node('table', undefined, wrap); table.className = 'demand'; const head = ui.node('tr', undefined, ui.node('thead', undefined, table));
-        for (const [en, bn] of [['Skill', 'দক্ষতা'], ['Adverts that name it', 'কত বিজ্ঞাপনে আছে'], ['Your proof', 'আপনার প্রমাণ']]) ui.node('th', t(en, bn), head).scope = 'col';
+        for (const [en, bn] of [['Skill', 'দক্ষতা'], ['Adverts that name it', 'কত বিজ্ঞাপনে আছে'], ['Your proof', 'আপনার প্রমাণ']].slice(0, shown ? 3 : 2)) ui.node('th', t(en, bn), head).scope = 'col';
         const body = ui.node('tbody', undefined, table);
         for (const r of rows) {
             const tr = ui.node('tr', undefined, body), th = ui.node('th', undefined, tr), href = learnLink(r.id, id); th.scope = 'row';
             if (href && r.state !== 'proven') ui.link(nameOf(ui, r.id), href, th); else th.textContent = nameOf(ui, r.id);
             const td = ui.node('td', undefined, tr), track = ui.node('span', undefined, td); track.className = 'bar-track'; track.setAttribute('aria-hidden', 'true'); const bar = ui.node('span', undefined, track); bar.className = 'bar-fill'; bar.style.width = Math.round(r.count / r.total * 100) + '%';
             ui.node('span', t(`${r.count} of ${r.total}`, `${n(r.total)}-এ ${n(r.count)}`), td).className = 'bar-value';
-            chip(ui, r.state, ui.node('td', undefined, tr));
+            if (shown) chip(ui, r.state, ui.node('td', undefined, tr));
         }
-        ui.node('p', t('Press an underlined skill to learn it. “No proof” means SkillBridge has not seen it from you, not that you cannot do it.', 'শিখতে দাগ দেওয়া দক্ষতার নামে চাপ দিন। “প্রমাণ নেই” মানে SkillBridge আপনার কাছ থেকে দেখেনি, আপনি পারেন না তা নয়।'), card).className = 'muted';
+        ui.node('p', t('Press an underlined skill to learn it.', 'শিখতে দাগ দেওয়া দক্ষতার নামে চাপ দিন।') + (shown ? ' ' + t('An empty space means SkillBridge has not seen it from you yet, not that you cannot do it.', 'ফাঁকা ঘর মানে SkillBridge এখনো আপনার কাছ থেকে দেখেনি, আপনি পারেন না তা নয়।') : ''), card).className = 'muted';
     }
     function sampleFacts(ui, recent, old) {
         const { t, lang } = ui, n = ImpactReview.bnDigits; if (!recent.length) return;

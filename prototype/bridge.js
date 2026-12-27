@@ -63,12 +63,19 @@ const SkillBridgeScene = (() => {
     /* ---- small live pictures, one for each step. They use names and lessons that are already on the platform. ---- */
     const example = head => el('span', 'live-tag', head, t('Example', 'উদাহরণ'));
     const PANELS = [
-        { // choose a career: the list moves by itself and stops at one
-            art: 'blocks', href: 'journey.html#explore', action: ['See careers', 'ক্যারিয়ার দেখুন'], time: 6200, build(box, head, run) {
-                const pick = ['software-engineer', 'data-science', 'cybersecurity', 'ui-ux', 'ai-ml', 'networking'].map(id => SECTORS.find(s => s.id === id)).filter(Boolean), list = el('div', 'live-list', box);
-                const rows = pick.map(s => { const r = el('div', 'live-row', list), i = el('img', '', r); i.src = SkillArt.url(s.id); i.alt = ''; i.width = i.height = 44; el('b', '', r, s.name[bangla() ? 1 : 0]); el('span', '', r, s.page ? t('45 lessons', '৪৫টি পাঠ') : t(`${s.labs} labs`, `${num(s.labs)}টি ল্যাব`)); r.dataset.g = SkillArt.groupOf(s.id); return r; });
-                rows.forEach((r, i) => run(500 + i * 620, () => { rows.forEach(x => x.classList.toggle('is-on', x === r)); list.style.setProperty('--row', Math.max(0, Math.min(rows.length - 4, i - 1))); }));
-                run(500 + 6 * 620, () => { rows.forEach((x, i) => x.classList.toggle('is-on', i === 4)); list.style.setProperty('--row', 2); rows[4]?.classList.add('is-chosen'); });
+        { // choose a career: the learner scrolls the list; the career under the pointer or in the click lights up
+            art: 'blocks', href: 'journey.html#explore', action: ['See careers', 'ক্যারিয়ার দেখুন'], time: 6200, use: true, build(box) {
+                const list = el('div', 'live-list', box); list.setAttribute('role', 'group'); list.setAttribute('aria-label', t('All careers', 'সব ক্যারিয়ার')); let mouseY = null;
+                const rows = SECTORS.map((s, i) => { const r = el('button', 'live-row', list), p = el('img', '', r); r.type = 'button'; r.tabIndex = i ? -1 : 0; r.setAttribute('aria-pressed', 'false'); p.loading = 'lazy'; p.alt = ''; p.width = p.height = 44; p.src = SkillArt.url(s.id); el('b', '', r, s.name[bangla() ? 1 : 0]); el('span', '', r, s.page ? t('45 lessons', '৪৫টি পাঠ') : t(`${s.labs} labs`, `${num(s.labs)}টি ল্যাব`)); return r; });
+                const pick = i => {
+                    rows.forEach((r, k) => { r.classList.toggle('is-on', k === i); r.setAttribute('aria-pressed', String(k === i)); r.tabIndex = k === i ? 0 : -1; });
+                    const a = box.closest('.live-card')?.querySelector('.live-foot a'); if (a) { a.href = SECTORS[i].page || 'sectors.html#' + SECTORS[i].id; a.textContent = t('Open this career', 'এই ক্যারিয়ার খুলুন'); }
+                };
+                // While scrolling, the row under the mouse lights up. By touch, the light moves down the list with the scroll.
+                list.addEventListener('pointermove', e => { mouseY = e.pointerType === 'mouse' ? e.clientY : null; }); list.addEventListener('pointerleave', () => { mouseY = null; });
+                list.addEventListener('scroll', () => { const top = list.getBoundingClientRect().top, at = mouseY === null ? list.scrollTop / Math.max(1, list.scrollHeight - list.clientHeight) * list.clientHeight : mouseY - top, y = list.scrollTop + at; const i = rows.findIndex(r => r.offsetTop + r.offsetHeight + 4 > y); pick(i < 0 ? rows.length - 1 : i); }, { passive: true });
+                list.addEventListener('click', e => { const i = rows.indexOf(e.target.closest('.live-row')); if (i >= 0) pick(i); });
+                list.addEventListener('keydown', e => { const i = rows.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: rows.length - 1 }[e.key]; if (i < 0 || to === undefined) return; e.preventDefault(); const k = Math.max(0, Math.min(rows.length - 1, to)); rows[k].focus(); pick(k); });
             } },
         { // check your skills: bars fill one after another
             art: 'target', href: 'cpp.html#assessment', action: ['Start the skills check', 'দক্ষতা যাচাই শুরু করুন'], time: 6000, build(box, head, run) {
@@ -159,9 +166,9 @@ const SkillBridgeScene = (() => {
         function open(k, instant) {
             slider.value = k; slider.setAttribute('aria-valuetext', `${num(k + 1)}. ${steps[k][bangla() ? 2 : 1]}`); for (const li of box.querySelectorAll('.next-step-list li')) li.classList.toggle('is-here', [...li.parentNode.children].indexOf(li) === k); pin.forEach((p, i) => p.classList.toggle('is-here', i === k));
             if (k === step) return; step = k; jobs.forEach(clearTimeout); jobs = []; const show = PANELS[k]; panel.replaceChildren(); panel.dataset.step = k; const card = el('div', 'live-card' + (instant ? '' : ' is-new'), panel), head = el('div', 'live-head', card);
-            el('span', 'live-dot', head, num(k + 1)); el('h2', '', head, steps[k][bangla() ? 2 : 1]); const area = el('div', 'live-area', card); area.setAttribute('aria-hidden', 'true');
+            el('span', 'live-dot', head, num(k + 1)); el('h2', '', head, steps[k][bangla() ? 2 : 1]); const area = el('div', 'live-area', card), own = k === mine && facts, more = el('div', 'live-more', card); if (!show.use) area.setAttribute('aria-hidden', 'true');
             try { show.build(area, head, later); } catch { area.remove(); }
-            const own = k === mine && facts, foot = el('div', 'live-foot', card); if (own) el('p', '', foot, facts.text[bangla() ? 1 : 0]); else { const i = el('img', '', foot); i.alt = ''; i.src = SkillArt.url(show.art); } const a = el('a', 'button button-primary', foot, (own ? facts.action : show.action)[bangla() ? 1 : 0]); a.href = own ? facts.href : show.href;
+            const foot = el('div', 'live-foot', card); if (own) el('p', '', more, facts.text[bangla() ? 1 : 0]); else { const i = el('img', '', more); i.alt = ''; i.src = SkillArt.url(show.art); } const a = el('a', 'button button-primary', foot, (own ? facts.action : show.action)[bangla() ? 1 : 0]); a.href = own ? facts.href : show.href;
             const track = el('span', 'live-time', card); track.style.setProperty('--time', show.time + 'ms'); track.setAttribute('aria-hidden', 'true'); if (touring) card.classList.add('is-touring');
         }
         const go = k => { goal = STOP[k]; open(k); awake = performance.now() + 5000; wake(); };
@@ -196,7 +203,7 @@ const SkillBridgeScene = (() => {
         on(slider, 'input', () => { pause(); box.classList.add('is-used'); go(+slider.value); });
         on(box, 'click', e => { const li = e.target.closest('.next-step-list li'); if (!li) return; pause(); go([...li.parentNode.children].indexOf(li)); });
         // Reading or using the panel holds the tour.
-        on(panel, 'pointerenter', () => clearTimeout(tour)); on(panel, 'pointerleave', next); on(panel, 'focusin', () => { if (playing) pause(); });
+        on(panel, 'pointerenter', () => clearTimeout(tour)); on(panel, 'pointerleave', next); for (const type of ['focusin', 'wheel', 'pointerdown']) on(panel, type, () => { if (playing) pause(); }, { passive: true });
 
         /* ---- pictures for this width ---- */
         function load() {

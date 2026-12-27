@@ -28,7 +28,6 @@
             // With a goal already chosen, go straight on instead of back to the career list.
             button(t(...actions[id]),()=>{save({journey:id});if(id==='develop'&&profile.goal==='software-engineer')location.href='cpp-roadmap.html';else location.hash=id!=='explore'&&profile.goal?target:'explore';},s);
         }
-        link(t('Go straight to the Software Engineer lessons','সরাসরি সফটওয়্যার ইঞ্জিনিয়ারের পাঠে যান'),'cpp-roadmap.html');
         if(career())node('p',t('Saved goal: ','সংরক্ষিত লক্ষ্য: ')+localized(career().name));
     }
     function explore(){

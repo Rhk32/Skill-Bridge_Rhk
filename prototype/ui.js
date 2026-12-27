@@ -67,7 +67,7 @@
         for (const c of document.querySelectorAll('.phase-card,.subject-card')) { const q = new URLSearchParams((c.querySelector('a.button')?.getAttribute('href') || '#').split('#')[1]); cardArt(c, q.has('stage') ? stageScene(q.get('stage')) : SUBJECT[q.get('subject')] || 'software-engineer'); }
         for (const c of document.querySelectorAll('.optional-path-card')) cardArt(c, stageScene((c.getAttribute('href') || '').split('stage=')[1] || ''));
         document.querySelectorAll('.syllabus-stats').forEach(liven);
-        const win = document.querySelector('.lab-finish'); if (win && !win.dataset.cheered) { win.dataset.cheered = ''; if (touched) cheer(win); }
+        feed(); const win = document.querySelector('.lab-finish'); if (win && !win.dataset.cheered) { win.dataset.cheered = ''; if (touched) cheer(win); }
     }
     // Numbers count up once when they come into view, then a light walks from one to the next, twice.
     const alive = new WeakSet();
@@ -79,6 +79,22 @@
             const tick = now => { const x = Math.min(1, (now - from) / 900), y = 1 - Math.pow(1 - x, 3); numbers.forEach((n, i) => { if (!goal[i]) return; const v = String(Math.round(goal[i] * y)); n.textContent = x === 1 ? last[i] : bn.test(last[i]) ? v.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : v; }); if (x < 1 && list.isConnected) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
             let k = 0; const walk = () => { cells.forEach((c, i) => c.classList.toggle('is-lit', i === k % cells.length)); if (k++ < cells.length * 2 && list.isConnected) setTimeout(walk, 2000); else cells.forEach(c => c.classList.remove('is-lit')); }; list.classList.add('is-alive'); setTimeout(walk, 900);
         }, { threshold: .4 }).observe(list);
+    }
+    /* ---- like a feed: words and cards below the screen arrive one after another, each time the learner scrolls down to them ---- */
+    const UNIT = 'h1,h2,h3,h4,p,li,dt,dd,tr,summary,figure,form,fieldset,pre,.button,.bar-fill,.ui-card-art,.sector-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.plan-row,.skill-card,.impact-tile,.topic-detail,.chart-card';
+    const CARD = '.sector-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.skill-card,.impact-tile,.topic-detail,.chart-card', watched = new WeakSet();
+    const eye = calm.matches || !('IntersectionObserver' in window) || !body.animate ? null : new IntersectionObserver(list => {
+        const come = []; for (const e of list) { const n = e.target; if (e.isIntersecting) { if (n.classList.contains('ui-wait')) come.push(e); } else if (e.boundingClientRect.height && e.boundingClientRect.top >= innerHeight - 1) n.classList.add('ui-wait'); }
+        come.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left).forEach((e, i) => {
+            const n = e.target, options = { delay: Math.min(i, 9) * 55, duration: 620, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' }; n.classList.remove('ui-wait');
+            if (n.matches('.bar-fill')) n.animate([{ transform: 'scaleX(0)' }, {}], { ...options, duration: 900 });
+            else if (n.matches('h1,h2,h3')) n.animate([{ opacity: 0, clipPath: 'inset(-20% 100% -20% -2%)' }, { opacity: 1, offset: .3 }, { clipPath: 'inset(-20% -2% -20% -2%)' }], { ...options, duration: 850 });
+            else n.animate([{ opacity: 0, translate: n.matches(CARD) ? '0 46px' : '0 22px' }, {}], options);
+        });
+    });
+    function feed() {
+        if (!eye || !main) return;
+        for (const n of main.querySelectorAll(UNIT)) { if (watched.has(n)) continue; watched.add(n); if (n.closest('.bridge,.ui-loader,svg,[contenteditable]') || !n.matches(CARD) && n.parentElement.closest('p,li,dt,dd,tr,summary,figure,form,fieldset,pre,.button')) continue; if (n.getBoundingClientRect().top >= innerHeight) n.classList.add('ui-wait'); eye.observe(n); }
     }
     let queued = 0; const soon = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; decorate(); }); };
     if (main) new MutationObserver(soon).observe(main, { childList: true, subtree: true });

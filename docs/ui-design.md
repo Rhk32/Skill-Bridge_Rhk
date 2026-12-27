@@ -5,7 +5,7 @@ These files hold the design. They change how pages look and move, never what the
 | File | What it does |
 | --- | --- |
 | `prototype/ui.css` | Colours per career group, layout, hover effects, page changes, dark and light. Loaded last on every platform page. |
-| `prototype/ui.js` | Adds the pictures to page tops and cards, the light that follows the pointer, numbers that count up, the "Opening…" screen and the finish effect in labs. |
+| `prototype/ui.js` | Adds the pictures to page tops and cards, the light that follows the pointer, numbers that count up, words and cards that arrive while scrolling, the "Opening…" screen and the finish effect in labs. |
 | `prototype/bridge.js` | The first page: the bridge, the light you slide along it, and the live panel of each of the five steps. |
 | `prototype/art.js` | Loads the realistic object of each career and turns it with the pointer. |
 | `prototype/art/` | The pictures. |
@@ -29,6 +29,8 @@ A `.bin` file starts with a small index, then the pictures from coarse to fine, 
 
 - **Content stays in the content files.** Pictures are hidden from screen readers. The live panels use names and lessons that exist on the platform. Made-up numbers in them carry the word "Example".
 - **Everyone can use the bridge:** drag, touch, tap a step, or use the arrow keys (it is a slider for the keyboard). The tour has a pause button and stops by itself after three rounds.
+- **Nothing covers the bridge.** The live panel stands under the picture. In the career list only the row the learner scrolls to or clicks lights up.
+- **Pages arrive like a feed.** Words, cards and bars below the screen wait and appear when the learner scrolls down to them, every time (`feed()` in `ui.js`). They stay in the page for search and screen readers, and nothing waits with "reduce motion" on.
 - **Colour groups:** software is orange, data and AI blue, security green, systems violet, creative pink, business amber.
 - **Motion rests.** Pictures stop moving shortly after the pointer stops. With "reduce motion" on in the device settings, nothing moves by itself.
 - **No WebGL, no problem.** The first page shows a still picture, the steps and the panel.
