@@ -30,9 +30,11 @@ A `.bin` file starts with a small index, then the pictures from coarse to fine, 
 - **Content stays in the content files.** Pictures are hidden from screen readers. The live panels use names and lessons that exist on the platform. Made-up numbers in them carry the word "Example".
 - **Everyone can use the bridge:** drag, touch, tap a step, or use the arrow keys (it is a slider for the keyboard). The tour has a pause button and stops by itself after three rounds.
 - **Nothing covers the bridge.** The live panel stands under the picture. In the career list only the row the learner scrolls to or clicks lights up.
+- **Liquid glass is only for the live panel and the light that moves between the five steps.** It floats over the water, where there is something to see through it. The glass blurs and dims what is behind it so that text stays easy to read, and only its rim bends the picture. Chrome and Edge on a computer show the bent rim; phones, Safari and Firefox show plain frosted glass; with "reduce transparency" on, the panel is solid. Do not put glass on lessons, forms or long lists.
 - **Pages arrive like a feed.** Words, cards and bars below the screen wait and appear when the learner scrolls down to them, every time (`feed()` in `ui.js`). They stay in the page for search and screen readers, and nothing waits with "reduce motion" on.
 - **Colour groups:** software is orange, data and AI blue, security green, systems violet, creative pink, business amber.
 - **Motion rests.** Pictures stop moving shortly after the pointer stops. With "reduce motion" on in the device settings, nothing moves by itself.
 - **No WebGL, no problem.** The first page shows a still picture, the steps and the panel.
 - **Light to load.** The page shows a small still first. The bridge pictures come after it, and only a few of them with data saver on. Turning views load when a learner points at an object. No outside library or font service.
 - **A new sector** needs an object in `tools/art/objects.py` and its name in `art.js`, both with the same id as the sector. `scripts/test-sectors.cjs` checks that the pictures exist.
+- **Spelling is British:** practise (to do), practice (the thing), personalised, recognise. Programming terms keep the spelling of the language, for example "undefined behavior" and `initialize`.

@@ -87,7 +87,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             await click('#generate-cpp-ai-plan');
             assert.equal(await evaluate(`document.querySelector('#generate-cpp-ai-plan').disabled`),true);
             assert.equal(await evaluate(`document.querySelector('#cpp-ai-loading').hidden`),false);
-            assert.match(await text('#cpp-ai-plan-status'),/Generating your personalized exercises/);
+            assert.match(await text('#cpp-ai-plan-status'),/Generating your personalised exercises/);
             await evaluate(`for(let i=0;i<8;i++)document.querySelector('#generate-cpp-ai-plan').click()`);
             await until(async()=>/View My/.test(await text('#generate-cpp-ai-plan')),'Generation failed');
             assert.equal(requests,1);

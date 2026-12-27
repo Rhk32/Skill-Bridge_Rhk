@@ -46,7 +46,7 @@ const CPP_LESSONS = {
     },
     debugging: {
         title: "Safe vector traversal and useful edge cases",
-        objectives: ["Recognize out-of-bounds indexing and undefined behavior.", "Fix a loop boundary and design tests that expose the bug."],
+        objectives: ["Recognise out-of-bounds indexing and undefined behavior.", "Fix a loop boundary and design tests that expose the bug."],
         blocks: [
             { title: "Size is a count, not a valid index", text: "A vector of size n has valid indices 0 through n - 1. For an empty vector there are no valid indices. operator[] does not check bounds. Accessing values[values.size()] has undefined behavior: it may crash, print unexpected data, or appear to work. A successful run does not prove that access was valid." },
             { title: "Find the extra iteration", code: "std::vector<int> values = {4, 9};\n// Bug: i reaches 2, but only indices 0 and 1 exist.\nfor (std::size_t i = 0; i <= values.size(); ++i) {\n    std::cout << values[i] << ' ';\n}", text: "Trace the condition before each iteration: 0 <= 2, 1 <= 2, then 2 <= 2. The third access is invalid. The fix is to exclude size() from the allowed indices, not to hope that the extra value looks harmless." },

@@ -72,7 +72,7 @@
         }
         document.addEventListener('cpp-assessment-saved',event=>{
             const output=document.getElementById(event.detail==='baseline'?'cpp-assessment-result':'expanded-followup-result');
-            if(!output.querySelector('[data-roadmap-cta]')){const a=document.createElement('a');a.dataset.roadmapCta='true';a.href='cpp-roadmap.html';a.className='button button-primary';a.textContent='Explore My Personalized Learning Roadmap';output.prepend(a);}
+            if(!output.querySelector('[data-roadmap-cta]')){const a=document.createElement('a');a.dataset.roadmapCta='true';a.href='cpp-roadmap.html';a.className='button button-primary';a.textContent='Explore My Personalised Learning Roadmap';output.prepend(a);}
             location.hash='progress';
         });
     }

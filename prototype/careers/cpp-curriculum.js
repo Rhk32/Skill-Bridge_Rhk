@@ -114,7 +114,7 @@ const CPP_PATH_TOPICS = [
     ['web.basics','web-basics','HTML, CSS and JavaScript','Build a small page that works on a phone.'],
     ['web.react','web-basics','React components, state and data','Split a page into components and handle loading and errors.'],
     ['api.auth-testing','rest-basics','Login, permissions and API tests','Store passwords safely and check who may do what.'],
-    ['security.basics','security-basics','Common web security holes','Recognize injection, cross-site scripting and broken access control.'],
+    ['security.basics','security-basics','Common web security holes','Recognise injection, cross-site scripting and broken access control.'],
     ['os.scheduling','operating-systems','Scheduling, paging and files','Compare schedulers and explain pages and inodes.'],
     ['engineering.solid','engineering-design','SOLID principles and design patterns','Add new behavior without editing working code.'],
     ['engineering.system-design','engineering-design','System design basics','Go from needs and numbers to a simple design and its weak points.'],

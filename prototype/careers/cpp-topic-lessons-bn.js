@@ -297,7 +297,7 @@ const CPP_TOPIC_LESSONS_BN = {
         ],
         exercise: {
             title: "একটি ক্লিনিকের appointment schema নকশা করুন",
-            detail: "একটি ছোট ক্লিনিক রাখে patient (নাম, ফোন), doctor (নাম, বিশেষত্ব) এবং appointment (patient, doctor, তারিখ-সময়, status)।\n\nধাপ ১ — Primary key, foreign key, NOT NULL, UNIQUE ফোন এবং status 'booked', 'done' বা 'cancelled'-এর একটি কিনা তা যাচাইয়ের CHECK-সহ CREATE TABLE statement লিখুন।\nধাপ ২ — একটি UNIQUE constraint দিয়ে আটকান যাতে একজন doctor-এর একই তারিখ-সময়ে দুটি appointment না থাকে।\nধাপ ৩ — “একজন patient-এর সব appointment দেখাও” দ্রুত করতে একটি index যোগ করুন।\nধাপ ৪ — দেখান যে অস্তিত্বহীন patient-এর জন্য appointment insert ব্যর্থ হয় (SQLite-এ আগে PRAGMA foreign_keys = ON; চালান), এবং প্রতিটি constraint কেন দিয়েছেন ব্যাখ্যা করুন।",
+            detail: "একটি ছোট ক্লিনিক রাখে patient (নাম, ফোন), doctor (নাম, বিশেষত্ব) এবং appointment (patient, doctor, তারিখ-সময়, status)।\n\nধাপ ১ — Primary key, foreign key, NOT NULL, UNIQUE ফোন এবং status 'booked', 'done' বা 'cancelled'-এর একটি কি না তা যাচাইয়ের CHECK-সহ CREATE TABLE statement লিখুন।\nধাপ ২ — একটি UNIQUE constraint দিয়ে আটকান যাতে একজন doctor-এর একই তারিখ-সময়ে দুটি appointment না থাকে।\nধাপ ৩ — “একজন patient-এর সব appointment দেখাও” দ্রুত করতে একটি index যোগ করুন।\nধাপ ৪ — দেখান যে অস্তিত্বহীন patient-এর জন্য appointment insert ব্যর্থ হয় (SQLite-এ আগে PRAGMA foreign_keys = ON; চালান), এবং প্রতিটি constraint কেন দিয়েছেন ব্যাখ্যা করুন।",
             proof: "আপনার SQL schema, ব্যর্থ insert ও ব্যাখ্যা পেস্ট করুন।"
         }
     },

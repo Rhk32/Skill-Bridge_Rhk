@@ -424,7 +424,7 @@ function updateCppAiControls() {
     cancelRegeneration.disabled = cppAiRequestPending;
     regenerateButton.hidden = !cppActiveAiPlan;
     aiLoading.hidden = !cppAiRequestPending;
-    aiPlanButton.textContent = cppAiRequestPending ? "Generating your personalized exercises…" : cppActiveAiPlan ? "View My Exercises" : "Create my exercises";
+    aiPlanButton.textContent = cppAiRequestPending ? "Generating your personalised exercises…" : cppActiveAiPlan ? "View My Exercises" : "Create my exercises";
     aiPlanOutput.setAttribute?.("aria-busy", String(cppAiRequestPending));
 }
 function scrollCppExercisesIntoView() {
@@ -492,7 +492,7 @@ async function generateCppAiExercises(regenerate) {
     if (cppAiRequestPending) return;
     cppAiRequestPending = true;
     updateCppAiControls();
-    aiPlanStatus.textContent = "Generating your personalized exercises…";
+    aiPlanStatus.textContent = "Generating your personalised exercises…";
     try {
         const ratingsData = JSON.parse(localStorage.getItem(CPP_STORAGE_KEY));
         let baselineData = JSON.parse(localStorage.getItem("skillbridge.cpp.baseline.v1"));
@@ -515,7 +515,7 @@ async function generateCppAiExercises(regenerate) {
         cppActiveAiPlan = data.plan;
         renderCppAiPlan(data.plan);
         regenerationPrompt.hidden = true;
-        aiPlanStatus.textContent = "Your personalized exercises are ready. Select View My Exercises to return to them." + (regenerate ? " Previous solutions and drafts are available in Previous exercise sets." : "");
+        aiPlanStatus.textContent = "Your personalised exercises are ready. Select View My Exercises to return to them." + (regenerate ? " Previous solutions and drafts are available in Previous exercise sets." : "");
         try { renderCppAiHistory(); } catch { /* A saved current plan remains usable if history cannot be displayed. */ }
         scrollCppExercisesIntoView();
     } catch (error) {

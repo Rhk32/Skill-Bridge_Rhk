@@ -112,11 +112,34 @@ const SkillBridgeScene = (() => {
         const go = now => { const x = clamp((now - from) / time), y = 1 - Math.pow(1 - x, 3); node.textContent = say(Math.round(to * y)); if (x < 1 && node.isConnected) requestAnimationFrame(go); }; requestAnimationFrame(go);
     }
 
+    /* ---- liquid glass ----
+       The rim of the glass bends what lies behind it. The bend is a small picture (red: sideways, green: up and down) made here for
+       the exact size of the element. Only Chromium browsers can bend a backdrop; the others get plain frosted glass from ui.css. */
+    const BENDS = !!navigator.userAgentData?.brands?.some(b => b.brand === 'Chromium') && matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-transparency:reduce)').matches && !navigator.connection?.saveData;
+    let glasses = 0;
+    function glass(home, { radius, rim, bend, blur }) { // gives back a function that fits the glass to an element
+        if (!BENDS) return () => {};
+        const NS = 'http://www.w3.org/2000/svg', make = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.append(e); return e; };
+        const svg = make('svg', { class: 'glass-map', width: 0, height: 0, 'aria-hidden': 'true' }), id = 'glass-' + ++glasses, filter = make('filter', { id, x: 0, y: 0, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' }, svg);
+        make('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: blur, result: 'soft' }, filter); const map = make('feImage', { x: 0, y: 0, preserveAspectRatio: 'none', result: 'map' }, filter); make('feDisplacementMap', { in: 'soft', in2: 'map', scale: bend * 2, xChannelSelector: 'R', yChannelSelector: 'G' }, filter); home.append(svg);
+        let w = 0, h = 0;
+        return node => {
+            const W = Math.round(node.offsetWidth), H = Math.round(node.offsetHeight); if (!W || !H) return; node.style.setProperty('--bend', `url(#${id})`); node.classList.add('is-bent'); if (W === w && H === h) return; w = W; h = H;
+            const c = el('canvas'), g = c.getContext('2d'), R = Math.min(radius, W / 2, H / 2), B = Math.min(rim, W / 2, H / 2); c.width = W; c.height = H; const d = g.createImageData(W, H);
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const px = x + .5 - W / 2, py = y + .5 - H / 2, qx = Math.abs(px) - W / 2 + R, qy = Math.abs(py) - H / 2 + R, i = (y * W + x) * 4; let nx = 0, ny = 0, deep;
+                if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; deep = R - l; nx = qx / l; ny = qy / l; } else if (qx > qy) { deep = R - qx; nx = 1; } else { deep = R - qy; ny = 1; }
+                const t = clamp(1 - deep / B), m = 1 - Math.sqrt(1 - t * t); d.data[i] = 128 - Math.sign(px) * nx * m * 127; d.data[i + 1] = 128 - Math.sign(py) * ny * m * 127; d.data[i + 2] = 128; d.data[i + 3] = 255;
+            }
+            g.putImageData(d, 0, 0); for (const n of [filter, map]) { n.setAttribute('width', W); n.setAttribute('height', H); } map.setAttribute('href', c.toDataURL());
+        };
+    }
+
     function mount(host, title, lead) {
         const life = new AbortController(), on = (node, type, fn, more) => node.addEventListener(type, fn, { signal: life.signal, ...more });
         const box = el('section', 'bridge'), view = el('div', 'bridge-view', box), poster = el('img', 'bridge-poster', view), canvas = el('canvas', 'bridge-canvas', view), words = el('div', 'bridge-words', box);
         poster.alt = ''; poster.fetchPriority = 'high'; canvas.setAttribute('aria-hidden', 'true'); title.before(box); words.append(title, lead);
-        const pins = el('div', 'bridge-pins', view), panel = el('div', 'bridge-live', box); box.setAttribute('aria-label', t('Your path', 'আপনার পথ')); pins.setAttribute('aria-hidden', 'true');
+        const water = el('canvas', 'bridge-water', box); water.setAttribute('aria-hidden', 'true'); const pins = el('div', 'bridge-pins', view), panel = el('div', 'bridge-live', box); box.setAttribute('aria-label', t('Your path', 'আপনার পথ')); pins.setAttribute('aria-hidden', 'true');
         const hint = el('span', 'bridge-hint', pins, t('Slide the light', 'আলোটা সরান')), pin = STOP.map((_, i) => { const b = el('span', 'bridge-pin', pins); el('b', '', b, num(i + 1)); return b; });
         const slider = el('input', 'bridge-slider', view); Object.assign(slider, { type: 'range', min: 0, max: 4, step: 1 }); slider.setAttribute('aria-label', t('Move the light along the bridge', 'সেতু ধরে আলো সরান'));
 
@@ -133,7 +156,7 @@ const SkillBridgeScene = (() => {
         const nearest = (x, y) => { let best = 0, far = 1e9; for (let i = 0; i <= 200; i++) { const [a, b] = toPage(along(i / 200)), d = (a - x) ** 2 + ((b - y) * .35) ** 2; if (d < far) { far = d; best = i / 200; } } return [best, Math.sqrt(far)]; };
 
         function place() {
-            size.w = view.clientWidth || 1; size.h = view.clientHeight || 1; if (!index) return;
+            size.w = view.clientWidth || 1; size.h = view.clientHeight || 1; if (step >= 0) { flow(step); const card = panel.firstElementChild; if (card) bendPanel(card); } if (!index) return;
             index.stops.forEach((q, i) => { const [x, y] = toPage(q); pin[i].style.transform = `translate(${x}px,${y}px)`; });
             const ratio = Math.min(devicePixelRatio || 1, 1.75), scale = Math.min(1, 1700 / (size.w * ratio)); canvas.width = Math.round(size.w * ratio * scale); canvas.height = Math.round(size.h * ratio * scale); wake();
         }
@@ -142,34 +165,51 @@ const SkillBridgeScene = (() => {
             if (p.busy) return null; p.busy = true;
             try { const image = await createImageBitmap(p.blob, UP); if (!S || !pics.includes(p)) return null; const x = S.tex(image); image.close?.(); cache.set(i, x); while (cache.size > 14) { const [old, gone] = cache.entries().next().value; cache.delete(old); S.gl.deleteTexture(gone); } wake(); return x; } catch { return null; } finally { p.busy = false; }
         }
-        function draw() {
+        let turn = 0; // the reflection follows at a quarter of the frames, and once more when everything rests
+        function draw(resting) {
             if (!S || !index) return; const { gl, U, bind } = S, have = pics.map((p, i) => p && p.blob ? [i, p.s] : null).filter(Boolean); if (!have.length) return;
             let a = have[0], b = have.at(-1); for (const h of have) { if (h[1] <= s && h[1] >= a[1]) a = h; if (h[1] >= s && h[1] <= b[1]) b = h; } if (a[1] > s) a = b; if (b[1] < s) b = a;
             for (const [i] of [a, b]) if (!cache.has(i)) picture(i); const ta = cache.get(a[0]) || cache.get(b[0]) || [...cache.values()].at(-1), tb = cache.get(b[0]) || ta; if (!ta) return;
             const k = b[1] > a[1] ? (s - a[1]) / (b[1] - a[1]) : 0; gl.viewport(0, 0, canvas.width, canvas.height); bind(0, ta); bind(1, tb); if (ready) { bind(2, ready.nd); bind(3, ready.al); }
             gl.uniform1f(U.k, k); gl.uniform1f(U.time, clock); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ready, ready ? 1 : 0); gl.uniform4fv(U.fit, fit()); gl.uniform2f(U.look, look[0], look[1]);
             if (ready) { const m = index.cam; gl.uniform3fv(U.cam, m.at); gl.uniformMatrix3fv(U.rot, false, m.turn); gl.uniform2fv(U.fov, m.fov); gl.uniform2fv(U.range, m.range); gl.uniform3fv(U.lp, spot || [0, 0, 0]); const r = new Float32Array(20); for (let i = 0; i < 5; i++) r.set(rings[i] ? [rings[i][0], rings[i][1], clock - rings[i][2], rings[i][3]] : [0, 0, -1, 0], i * 4); gl.uniform4fv(U.ring, r); }
-            gl.drawArrays(gl.TRIANGLES, 0, 3); if (!canvas.dataset.ready) canvas.dataset.ready = '';
+            gl.drawArrays(gl.TRIANGLES, 0, 3); if (resting || turn++ % 4 === 0) mirror(canvas); if (!canvas.dataset.ready) canvas.dataset.ready = '';
         }
+        // The picture goes on below the shore as its own reflection, so the glass has something to bend.
+        const pond = water.getContext('2d', { alpha: false });
+        function mirror(from) {
+            const w = Math.min(560, Math.round(size.w)), h = Math.round(water.clientHeight / size.w * w); if (!h) return; if (water.width !== w || water.height !== h) { water.width = w; water.height = h; }
+            const W = from.naturalWidth || from.width, H = from.naturalHeight || from.height, k = from === poster ? Math.max(size.w / W, size.h / H) : size.w / W, sw = size.w / k, sh = Math.min(H, water.clientHeight / k), x = from === poster ? (W - sw) * (tall ? .5 : .46) : 0, end = from === poster ? (H - size.h / k) * (tall ? .5 : .58) + size.h / k : H;
+            pond.setTransform(1, 0, 0, -1, 0, h); pond.drawImage(from, x, Math.max(0, end - sh), sw, Math.min(sh, end), 0, 0, w, h);
+        }
+        on(poster, 'load', () => { if (!canvas.dataset.ready) mirror(poster); });
         function wake() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
         function frame(now) {
             raf = 0; if (!box.isConnected) return end(); const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
             const ease = r => calm.matches ? 1 : 1 - Math.exp(-dt * r), gap = goal - s, most = drag ? 9 : .34;
             s += calm.matches ? gap : clamp(gap * ease(drag ? 14 : 3.4), -most * dt, most * dt); lit += (litGoal - lit) * ease(7); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
-            if (index) { const [x, y] = toPage(along(s)); view.style.setProperty('--x', x + 'px'); view.style.setProperty('--y', y + 'px'); box.style.setProperty('--s', clamp((s - STOP[0]) / (STOP[4] - STOP[0]))); pin.forEach((p, i) => { p.classList.toggle('is-lit', s >= STOP[i] - .02); }); }
-            draw(); const water = !calm.matches && (now < awake || touring);
-            if (Math.abs(goal - s) > .0006 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5) || water) raf = requestAnimationFrame(frame);
+            if (index) { const [x, y] = toPage(along(s)); box.style.setProperty('--x', x + 'px'); box.style.setProperty('--y', y + 'px'); box.style.setProperty('--s', clamp((s - STOP[0]) / (STOP[4] - STOP[0]))); pin.forEach((p, i) => { p.classList.toggle('is-lit', s >= STOP[i] - .02); }); }
+            const more = !calm.matches && (now < awake || touring) || Math.abs(goal - s) > .0006 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5);
+            draw(!more); if (more) raf = requestAnimationFrame(frame);
         }
 
         /* ---- the step the light stands at ---- */
+        const bendPanel = glass(box, { radius: 22, rim: 26, bend: 34, blur: 2.5 }), bendPill = glass(box, { radius: 24, rim: 16, bend: 18, blur: 1 }); let pill = null, settle = 0;
+        // The drop of glass on the step list: its front edge runs ahead and its back edge follows.
+        function flow(k) {
+            const list = box.querySelector('.next-step-list'), li = list?.children[k]; if (!li) return;
+            if (!pill?.isConnected) { pill = el('span', 'glass-drop'); pill.setAttribute('aria-hidden', 'true'); list.before(pill); }
+            const from = li.firstElementChild.getBoundingClientRect(), to = li.lastElementChild.getBoundingClientRect(), base = pill.offsetParent.getBoundingClientRect(), left = from.left - base.left - 9, right = base.right - (to.width ? to.right : from.right) - (to.width ? 16 : 9);
+            pill.dataset.way = left > (parseFloat(pill.style.left) || 0) ? 'on' : 'back'; pill.style.left = left + 'px'; pill.style.right = right + 'px'; pill.style.top = from.top - base.top + from.height / 2 - 24 + 'px'; clearTimeout(settle); settle = setTimeout(() => { if (pill?.isConnected) bendPill(pill); }, calm.matches ? 0 : 640);
+        }
         const later = (ms, fn) => { if (calm.matches) fn(); else jobs.push(setTimeout(fn, ms)); };
         function open(k, instant) {
             slider.value = k; slider.setAttribute('aria-valuetext', `${num(k + 1)}. ${steps[k][bangla() ? 2 : 1]}`); for (const li of box.querySelectorAll('.next-step-list li')) li.classList.toggle('is-here', [...li.parentNode.children].indexOf(li) === k); pin.forEach((p, i) => p.classList.toggle('is-here', i === k));
-            if (k === step) return; step = k; jobs.forEach(clearTimeout); jobs = []; const show = PANELS[k]; panel.replaceChildren(); panel.dataset.step = k; const card = el('div', 'live-card' + (instant ? '' : ' is-new'), panel), head = el('div', 'live-head', card);
+            flow(k); if (k === step) return; step = k; jobs.forEach(clearTimeout); jobs = []; const show = PANELS[k]; panel.replaceChildren(); panel.dataset.step = k; const card = el('div', 'live-card' + (instant ? '' : ' is-new'), panel), head = el('div', 'live-head', card);
             el('span', 'live-dot', head, num(k + 1)); el('h2', '', head, steps[k][bangla() ? 2 : 1]); const area = el('div', 'live-area', card), own = k === mine && facts, more = el('div', 'live-more', card); if (!show.use) area.setAttribute('aria-hidden', 'true');
             try { show.build(area, head, later); } catch { area.remove(); }
             const foot = el('div', 'live-foot', card); if (own) el('p', '', more, facts.text[bangla() ? 1 : 0]); else { const i = el('img', '', more); i.alt = ''; i.src = SkillArt.url(show.art); } const a = el('a', 'button button-primary', foot, (own ? facts.action : show.action)[bangla() ? 1 : 0]); a.href = own ? facts.href : show.href;
-            const track = el('span', 'live-time', card); track.style.setProperty('--time', show.time + 'ms'); track.setAttribute('aria-hidden', 'true'); if (touring) card.classList.add('is-touring');
+            const track = el('span', 'live-time', card); track.style.setProperty('--time', show.time + 'ms'); track.setAttribute('aria-hidden', 'true'); if (touring) card.classList.add('is-touring'); bendPanel(card);
         }
         const go = k => { goal = STOP[k]; open(k); awake = performance.now() + 5000; wake(); };
         function next() { clearTimeout(tour); if (!playing || !touring) return; tour = setTimeout(() => { if (!visible || document.hidden) return next(); const k = (step + 1) % 5; go(k); if (k === mine && ++rounds >= 3) return pause(); next(); }, PANELS[step].time); }
@@ -219,7 +259,7 @@ const SkillBridgeScene = (() => {
         let started = false;
         function start() { if (started) return; started = true; if (calm.matches) { goal = s = STOP[mine]; open(mine, true); label(); wake(); return; } later(500, () => { go(mine); if (playing) { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); next(); } }); }
         const sized = new ResizeObserver(load), seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
-        function end() { life.abort(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+        function end() { life.abort(); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
         on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });
         label(); open(mine, true); sized.observe(view); seen.observe(box); return { box, end, open: () => open(step) };
     }

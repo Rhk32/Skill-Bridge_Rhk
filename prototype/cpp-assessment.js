@@ -39,7 +39,7 @@ const CppAssessment = (() => {
         const ranked=curriculum.topics.map(topic=>{
             const count=totals.find(t=>t.id===topic.id); const confidence=record.ratings[topic.competencyId];
             return {...topic, correct:count.correct, total:count.total, confidence,
-                reason:`${count.correct}/2 correct: ${count.correct===0?'prioritize introductory study':count.correct===1?'targeted practice recommended':'positive initial evidence; optional revision'}. `+
+                reason:`${count.correct}/2 correct: ${count.correct===0?'prioritise introductory study':count.correct===1?'targeted practice recommended':'positive initial evidence; optional revision'}. `+
                     (count.correct<2 && confidence===3 ? 'Your confidence is high, but these answers suggest reviewing this topic. ' : `Competency confidence: ${confidence}/3. `)+
                     'Two answers do not establish mastery.'};
         }).sort((a,b)=>a.correct-b.correct || a.confidence-b.confidence || a.id.localeCompare(b.id));

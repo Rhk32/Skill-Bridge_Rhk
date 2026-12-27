@@ -15,10 +15,10 @@ const SKILLS = [
     id: 'statistics',
     name: 'Apply basic statistical methods',
     shortName: 'Statistics',
-    description: 'Summarize data and explain what a comparison can—and cannot—tell you.',
+    description: 'Summarise data and explain what a comparison can—and cannot—tell you.',
     sourceSkill: 'Apply Statistical Methods',
     task: {
-      title: 'Summarize and compare sales',
+      title: 'Summarise and compare sales',
       detail: 'Calculate total and average order value by region. Compare the averages and write two sentences that separate what the sample shows from what it cannot prove.',
       proof: 'A small table of calculations and a short interpretation.'
     }
@@ -37,14 +37,14 @@ const SKILLS = [
   },
   {
     id: 'prepare',
-    name: 'Prepare and visualize data',
+    name: 'Prepare and visualise data',
     shortName: 'Data preparation',
     description: 'Notice data-quality issues, make a careful cleaning choice, and show the result clearly.',
     sourceSkill: 'Prepare and Visualize Data',
     task: {
       title: 'Clean a small dataset and tell its story',
       detail: 'Find the repeated order ID, missing region, and blank units in the sample. Record how you handled each, then make one chart that answers a business question.',
-      proof: 'A cleaned copy, a short note about your choices, and one labeled chart.'
+      proof: 'A cleaned copy, a short note about your choices, and one labelled chart.'
     }
   }
 ];
@@ -334,7 +334,7 @@ function renderCriterionFeedback(stage, points, heading) {
       passed: `Correct: ${product} has the highest total revenue among rows with known units.`,
       missed: `Expected: ${product}. Group the known-unit rows by product and compare each product's revenue total.`,
       lessonSkill: 'business',
-      lessonLabel: 'Practice comparing product totals',
+      lessonLabel: 'Practise comparing product totals',
       lessonLimit: 'This check tests the selected result, not how you frame a business question.'
     },
     {
@@ -349,10 +349,10 @@ function renderCriterionFeedback(stage, points, heading) {
     {
       key: 'dataQuality',
       label: 'Data quality',
-      passed: 'Good choice: flag and review the blank region and repeated order ID, then document the decision before analyzing affected fields.',
+      passed: 'Good choice: flag and review the blank region and repeated order ID, then document the decision before analysing affected fields.',
       missed: 'Expected: flag and review the blank region and repeated order ID, then document the decision. Do not silently delete or fill values before checking them.',
       lessonSkill: 'prepare',
-      lessonLabel: 'Practice reviewing missing and repeated values',
+      lessonLabel: 'Practise reviewing missing and repeated values',
       lessonLimit: 'This check tests your choice, not a completed data-cleaning artifact.'
     },
     {
@@ -361,7 +361,7 @@ function renderCriterionFeedback(stage, points, heading) {
       passed: 'Correct: a bar chart is a clear first choice for comparing revenue across product categories.',
       missed: 'Expected: a bar chart. It makes the revenue totals for separate product categories easy to compare.',
       lessonSkill: 'prepare',
-      lessonLabel: 'Practice choosing and labeling a chart',
+      lessonLabel: 'Practise choosing and labelling a chart',
       lessonLimit: 'This check tests chart choice, not a finished chart.'
     }
   ];
