@@ -46,7 +46,7 @@ window.artFile = name => `art/${name}?v=${document.documentElement.dataset.art |
     if (!from || !/^[a-z]+$/.test(from.name) || !(Date.now() - from.at < 15000)) return;
     const html = document.documentElement, cover = document.createElement('div'), picture = document.createElement('img'); cover.id = 'page-travel'; cover.setAttribute('aria-hidden', 'true');
     cover.style.cssText = `position:fixed;z-index:70;overflow:hidden;left:${+from.left || 0}px;top:0;width:calc(100vw - ${+from.left || 0}px);height:100vh`;
-    picture.alt = ''; picture.src = artFile(`page-${from.name}.webp`); picture.style.cssText = 'width:100%;height:100%;object-fit:cover'; cover.append(picture); html.append(cover); html.classList.add('is-travelling');
+    picture.alt = ''; picture.src = artFile(from.name === 'home' ? 'bridge-wide.webp' : `page-${from.name}.webp`); picture.style.cssText = 'width:100%;height:100%;object-fit:cover'; cover.append(picture); html.append(cover); html.classList.add('is-travelling');
     setTimeout(() => { if (!html.dataset.landed) { cover.remove(); html.classList.remove('is-travelling'); } }, 6000);
     addEventListener('DOMContentLoaded', () => { if (typeof SkillScenes !== 'undefined' && SkillScenes) { html.dataset.landed = ''; SkillScenes.land(); } });
 })();
