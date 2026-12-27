@@ -48,16 +48,50 @@ const SkillBridgeScene = (() => {
       }
       c+=glow*vec3(.55,.65,.8);gl_FragColor=vec4(c,1.);}`;
 
+    /* ---- the ropes: thin bands of light laid over the cables of the picture ----
+       The numbers are the ones of tools/art/bridge.py, in metres. The depth picture hides a rope where a tower stands in front of it. */
+    const DECK = 26, TOP = 100, SPAN = 280, SIDE = 98, SEG = 14;
+    const ropeAt = y => { const t = y < 0 ? -y / SIDE : y > SPAN ? (y - SPAN) / SIDE : 0; if (t) return TOP + (DECK + 3 - TOP) * t - 8.8 * t * (1 - t); const m = (y / SPAN - .5) * 2; return DECK + 8 + (TOP - DECK - 8) * m * m; };
+    function ropeShape() { // every point: place, the way the rope runs, side of the band, main cable or hanger
+        const out = [], band = (line, kind) => { for (let i = 0; i < line.length - 1; i++) { const corner = (j, side) => { const a = line[Math.max(0, j - 1)], b = line[Math.min(line.length - 1, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); out.push(...line[j], (b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l, side, kind); }; for (const [j, side] of [[i, -1], [i, 1], [i + 1, -1], [i + 1, -1], [i, 1], [i + 1, 1]]) corner(j, side); } };
+        for (const x of [-11.1, 11.1]) {
+            const line = []; for (let y = -SIDE; y <= SPAN + SIDE; y += 4) line.push([x, y, ropeAt(y)]); band(line, 1);
+            for (let i = -7; i <= 27; i++) { const y = i * SEG, z = ropeAt(y); if (Math.min(Math.abs(y), Math.abs(y - SPAN)) < 5 || z - DECK < 3) continue; band([0, .25, .5, .75, 1].map(k => [x, y, DECK + (z - DECK) * k]), 0); }
+        }
+        return new Float32Array(out);
+    }
+    const ROPE_VERT = `precision highp float;attribute vec3 at,way;attribute vec2 is;uniform vec3 cam;uniform mat3 rot;uniform vec2 fov,look,page;uniform vec4 fit;varying vec2 q;varying vec3 P;varying float side,wide,z,kind;
+    vec3 seen(vec3 p){vec3 c=(p-cam)*rot;return vec3(c.xy/-c.z/fov+.5,-c.z);}
+    vec2 onPage(vec3 s){return (s.xy-look*(clamp(150./s.z,0.,1.6)-.5)-fit.xy)/fit.zw;}
+    void main(){vec3 a=seen(at);vec2 m=onPage(a),d=normalize((onPage(seen(at+way))-m)*page);kind=is.y;z=a.z;q=a.xy;P=at;side=is.x;wide=clamp(mix(620.,1500.,kind)/z,3.5,13.)*page.y/620.;gl_Position=vec4((m+vec2(-d.y,d.x)*side*wide/page)*2.-1.,0.,1.);}`;
+    // The light runs from the road up each hanger and on to the main cable; what it has passed keeps glowing softly.
+    const ROPE_FRAG = `precision highp float;varying vec2 q;varying vec3 P;varying float side,wide,z,kind;uniform sampler2D nd;uniform vec2 range;uniform float here,rush,time;
+    void main(){float far=range.x*pow(range.y/range.x,texture2D(nd,q).b);if(z>far*1.05+2.)discard;
+      float gone=here-P.y-max(P.z-26.,0.)*.26,on=smoothstep(-5.,16.,gone),front=exp(-pow((gone-7.)/20.,2.))*rush,x=abs(side);
+      float bead=mix(1.,.72+.5*pow(.5+.5*cos(P.y*1.571),4.),kind*smoothstep(330.,150.,z)),run=.94+.06*sin(P.y*.07-time*1.7);
+      float core=exp(-pow(x*wide/1.15,2.)),halo=exp(-x*x*5.)*(1.-x);
+      float glow=on*run*mix(.58,1.,kind)*bead+front*1.1;
+      vec3 c=mix(vec3(1.,.56,.20),vec3(1.,.86,.62),clamp(front+kind*.25,0.,1.))*core*glow+vec3(1.,.46,.13)*halo*(on*mix(.15,.34,kind)+front*.6);
+      gl_FragColor=vec4(min(c,1.),1.);}`;
+
     function stage(canvas, poster) {
         const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
-        const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; }, prog = gl.createProgram();
-        gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-        gl.useProgram(prog); const at = name => gl.getUniformLocation(prog, name);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog); gl.useProgram(prog); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        const make = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; };
+        const program = (vert, frag, names) => { const p = gl.createProgram(); gl.attachShader(p, make(gl.VERTEX_SHADER, vert)); gl.attachShader(p, make(gl.FRAGMENT_SHADER, frag)); names.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null; };
+        const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+        const prog = program(VERT, FRAG, ['p']), sheet = buffer(new Float32Array([-1, -1, 3, -1, -1, 3])); if (!prog) return null;
+        const whole = () => { gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
+        const ropeProg = program(ROPE_VERT, ROPE_FRAG, ['at', 'way', 'is']), shape = ropeShape(), ropeBuffer = buffer(shape), R = ropeProg && Object.fromEntries('cam rot fov look page fit nd range here rush time'.split(' ').map(n => [n, gl.getUniformLocation(ropeProg, n)]));
+        function ropes(m, see) { // drawn over the picture; light only adds to what is there
+            if (!ropeProg) return; gl.useProgram(ropeProg); gl.bindBuffer(gl.ARRAY_BUFFER, ropeBuffer); [[3, 0], [3, 12], [2, 24]].forEach(([n, from], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, from); });
+            gl.uniform3fv(R.cam, m.at); gl.uniformMatrix3fv(R.rot, false, m.turn); gl.uniform2fv(R.fov, m.fov); gl.uniform2fv(R.range, m.range); gl.uniform2f(R.look, see.look[0], see.look[1]); gl.uniform2f(R.page, canvas.width, canvas.height); gl.uniform4fv(R.fit, see.fit); gl.uniform1i(R.nd, 2); gl.uniform1f(R.here, see.here); gl.uniform1f(R.rush, see.rush); gl.uniform1f(R.time, see.time);
+            gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.drawArrays(gl.TRIANGLES, 0, shape.length / 8); gl.disable(gl.BLEND); whole();
+        }
+        whole(); const at = name => gl.getUniformLocation(prog, name);
         const U = Object.fromEntries('a b nd al k time lit ready fit look range cam lp rot fov'.split(' ').map(n => [n, at(n)])); U.ring = at('ring[0]');
         const tex = image => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v); return x; };
         ['a', 'b', 'nd', 'al'].forEach((n, i) => gl.uniform1i(U[n], i));
-        return { gl, U, tex, bind: (unit, texture) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); }, poster };
+        return { gl, U, tex, ropes, bind: (unit, texture) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); }, poster };
     }
 
     /* ---- small live pictures, one for each step. They use names and lessons that are already on the platform. ---- */
@@ -145,7 +179,7 @@ const SkillBridgeScene = (() => {
 
         const facts = (() => { try { return SkillBridgeGuide.next(SkillBridgeGuide.facts(localStorage)); } catch { return null; } })(), steps = SkillBridgeGuide.steps, mine = Math.max(0, steps.findIndex(s => s[0] === facts?.step));
         let tall = null, index = null, S = null, pics = [], ready = null, s = STOP[0], goal = s, step = -1, raf = 0, last = 0, visible = true, drag = null, loader = null;
-        let lit = 0, litGoal = 0, spot = null, look = [0, 0], lookGoal = [0, 0], rings = [], ring = 0, clock = 0, awake = 0, playing = !calm.matches, touring = false, jobs = [], tour = 0, rounds = 0;
+        let lit = 0, litGoal = 0, spot = null, look = [0, 0], lookGoal = [0, 0], rings = [], ring = 0, clock = 0, awake = 0, rush = 0, playing = !calm.matches, touring = false, jobs = [], tour = 0, rounds = 0;
         const cache = new Map(), size = { w: 1, h: 1 };
 
         /* where a point of the picture is on the page, and back */
@@ -153,10 +187,15 @@ const SkillBridgeScene = (() => {
         const toPage = ([x, y]) => { const f = fit(); return [(x - f[0]) / f[2] * size.w, (1 - (y - f[1]) / f[3]) * size.h]; };
         const toPicture = (x, y) => { const f = fit(); return [f[0] + x / size.w * f[2], f[1] + (1 - y / size.h) * f[3]]; };
         const along = value => { const p = index.path, n = p.length - 1; for (let i = 0; i < n; i++) if (value <= p[i + 1][0]) { const k = clamp((value - p[i][0]) / (p[i + 1][0] - p[i][0])); return [p[i][1] + (p[i + 1][1] - p[i][1]) * k, p[i][2] + (p[i + 1][2] - p[i][2]) * k]; } return [p[n][1], p[n][2]]; };
+        let road = null; // how far along the bridge, in metres, the light stands: read back from its place in the picture
+        const metres = value => {
+            if (road?.of !== index) { const m = index.cam, T = m.turn; road = { of: index, x: [] }; for (let y = -80; y <= 380; y += 4) { const d = [-m.at[0], y - m.at[1], DECK + 6.6 - m.at[2]], c = [0, 3, 6].map(i => T[i] * d[0] + T[i + 1] * d[1] + T[i + 2] * d[2]); road.x.push(c[0] / -c[2] / m.fov[0] + .5); } }
+            const x = along(value)[0], i = Math.max(1, road.x.findIndex(v => v >= x)); return -80 + 4 * (i - 1 + clamp((x - road.x[i - 1]) / (road.x[i] - road.x[i - 1])));
+        };
         const nearest = (x, y) => { let best = 0, far = 1e9; for (let i = 0; i <= 200; i++) { const [a, b] = toPage(along(i / 200)), d = (a - x) ** 2 + ((b - y) * .35) ** 2; if (d < far) { far = d; best = i / 200; } } return [best, Math.sqrt(far)]; };
 
         function place() {
-            size.w = view.clientWidth || 1; size.h = view.clientHeight || 1; if (step >= 0) { flow(step); const card = panel.firstElementChild; if (card) bendPanel(card); } if (!index) return;
+            size.w = view.clientWidth || 1; size.h = view.clientHeight || 1; if (step >= 0) { flow(step); const card = panel.firstElementChild; if (card) bendPanel(card); } bendPlay(button); if (tongue) bendTongue(tongue); if (!index) return;
             index.stops.forEach((q, i) => { const [x, y] = toPage(q); pin[i].style.transform = `translate(${x}px,${y}px)`; });
             const ratio = Math.min(devicePixelRatio || 1, 1.75), scale = Math.min(1, 1700 / (size.w * ratio)); canvas.width = Math.round(size.w * ratio * scale); canvas.height = Math.round(size.h * ratio * scale); wake();
         }
@@ -173,7 +212,7 @@ const SkillBridgeScene = (() => {
             const k = b[1] > a[1] ? (s - a[1]) / (b[1] - a[1]) : 0; gl.viewport(0, 0, canvas.width, canvas.height); bind(0, ta); bind(1, tb); if (ready) { bind(2, ready.nd); bind(3, ready.al); }
             gl.uniform1f(U.k, k); gl.uniform1f(U.time, clock); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ready, ready ? 1 : 0); gl.uniform4fv(U.fit, fit()); gl.uniform2f(U.look, look[0], look[1]);
             if (ready) { const m = index.cam; gl.uniform3fv(U.cam, m.at); gl.uniformMatrix3fv(U.rot, false, m.turn); gl.uniform2fv(U.fov, m.fov); gl.uniform2fv(U.range, m.range); gl.uniform3fv(U.lp, spot || [0, 0, 0]); const r = new Float32Array(20); for (let i = 0; i < 5; i++) r.set(rings[i] ? [rings[i][0], rings[i][1], clock - rings[i][2], rings[i][3]] : [0, 0, -1, 0], i * 4); gl.uniform4fv(U.ring, r); }
-            gl.drawArrays(gl.TRIANGLES, 0, 3); if (resting || turn++ % 4 === 0) mirror(canvas); if (!canvas.dataset.ready) canvas.dataset.ready = '';
+            gl.drawArrays(gl.TRIANGLES, 0, 3); if (ready) S.ropes(index.cam, { look, fit: fit(), here: metres(s), rush, time: clock }); if (resting || turn++ % 4 === 0) mirror(canvas); if (!canvas.dataset.ready) canvas.dataset.ready = '';
         }
         // The picture goes on below the shore as its own reflection, so the glass has something to bend.
         const pond = water.getContext('2d', { alpha: false });
@@ -187,14 +226,15 @@ const SkillBridgeScene = (() => {
         function frame(now) {
             raf = 0; if (!box.isConnected) return end(); const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
             const ease = r => calm.matches ? 1 : 1 - Math.exp(-dt * r), gap = goal - s, most = drag ? 9 : .34;
-            s += calm.matches ? gap : clamp(gap * ease(drag ? 14 : 3.4), -most * dt, most * dt); lit += (litGoal - lit) * ease(7); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
+            const move = calm.matches ? gap : clamp(gap * ease(drag ? 14 : 3.4), -most * dt, most * dt); s += move;
+            const pace = calm.matches || !dt ? 0 : clamp(Math.abs(move) / dt / .16); rush += (pace - rush) * ease(pace > rush ? 9 : 1.5); lit += (litGoal - lit) * ease(7); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
             if (index) { const [x, y] = toPage(along(s)); box.style.setProperty('--x', x + 'px'); box.style.setProperty('--y', y + 'px'); box.style.setProperty('--s', clamp((s - STOP[0]) / (STOP[4] - STOP[0]))); pin.forEach((p, i) => { p.classList.toggle('is-lit', s >= STOP[i] - .02); }); }
-            const more = !calm.matches && (now < awake || touring) || Math.abs(goal - s) > .0006 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5);
+            const more = !calm.matches && (now < awake || touring) || Math.abs(goal - s) > .0006 || rush > .01 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5);
             draw(!more); if (more) raf = requestAnimationFrame(frame);
         }
 
         /* ---- the step the light stands at ---- */
-        const bendPanel = glass(box, { radius: 22, rim: 26, bend: 34, blur: 2.5 }), bendPill = glass(box, { radius: 24, rim: 16, bend: 18, blur: 1 }); let pill = null, settle = 0;
+        const bendPanel = glass(box, { radius: 26, rim: 34, bend: 46, blur: 1.6 }), bendPill = glass(box, { radius: 24, rim: 22, bend: 30, blur: .8 }), bendPlay = glass(box, { radius: 22, rim: 20, bend: 22, blur: .6 }), bendTongue = glass(box, { radius: 24, rim: 18, bend: 24, blur: .8 }), tongue = document.getElementById('journey-language'); let pill = null, settle = 0;
         // The drop of glass on the step list: its front edge runs ahead and its back edge follows.
         function flow(k) {
             const list = box.querySelector('.next-step-list'), li = list?.children[k]; if (!li) return;
@@ -259,7 +299,7 @@ const SkillBridgeScene = (() => {
         let started = false;
         function start() { if (started) return; started = true; if (calm.matches) { goal = s = STOP[mine]; open(mine, true); label(); wake(); return; } later(500, () => { go(mine); if (playing) { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); next(); } }); }
         const sized = new ResizeObserver(load), seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
-        function end() { life.abort(); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+        function end() { life.abort(); tongue?.classList.remove('is-bent'); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
         on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });
         label(); open(mine, true); sized.observe(view); seen.observe(box); return { box, end, open: () => open(step) };
     }
