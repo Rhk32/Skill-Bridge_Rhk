@@ -3,7 +3,7 @@ import OpenEXR, numpy as np, json, sys, os, glob
 from scipy.ndimage import gaussian_filter, zoom
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
-src,dst=sys.argv[1:3]; os.makedirs(dst,exist_ok=True)
+if __name__=='__main__': src,dst=sys.argv[1:3]; os.makedirs(dst,exist_ok=True)
 def load(fn):
     ch={}
     with OpenEXR.File(fn,separate_channels=True) as f:

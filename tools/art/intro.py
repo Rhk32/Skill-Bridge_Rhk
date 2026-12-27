@@ -7,7 +7,7 @@ exec(src[:src.index('import time, json')])
 FPS=30; N=114; END=(N-1)/FPS
 p0,*_=pose(71); cam1=co.location.copy(); aim=Vector(CAMS[VIEW][1]); fwd=(aim-cam1).normalized(); right=fwd.cross(Vector((0,0,1))).normalized(); up=right.cross(fwd)
 out3=lambda x:1-(1-clamp(x))**3
-wave=tuple(WAVE.inputs['Location'].default_value); city=CITYV.outputs[0].default_value
+wave=tuple(WAVE.inputs['Location'].default_value)
 towers=[o for o in S.objects if o.name.startswith('tower')]; towers.sort(key=lambda o:min(v.co.y for v in o.data.vertices))
 old=D.objects['cables']; S.collection.objects.unlink(old); pieces=[]
 for sx in (-1,1):
@@ -36,7 +36,7 @@ def at(t):
         if i in HEAD: HEAD[i].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=45*g
     for i,o,q in lamps: q.energy=5200*ss(0,.12,t-due(i)) if i in order else 0
     for y,q in flood: q.energy=330000*ss(due(int(y/SEG)),due(int(y/SEG))+.5,t)
-    CITYV.outputs[0].default_value=mix(.7,city,ss(.6,END-.2,t)); WAVE.inputs['Location'].default_value=(wave[0]-(END-t)*.5,wave[1]-(END-t)*1.2,wave[2]-(END-t)*.1)
+    WAVE.inputs['Location'].default_value=(wave[0]-(END-t)*.5,wave[1]-(END-t)*1.2,wave[2]-(END-t)*.1)
     s=ss(END-.75,END-.1,t); lamp.scale=(s,s,s); lamp.location=endL; pl.energy=85000*s
     return s
 import json,time

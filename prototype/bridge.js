@@ -25,21 +25,42 @@ const SkillBridgeScene = (() => {
     }
 
     const VERT = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-    const FRAG = `precision highp float;varying vec2 v;uniform sampler2D a,b,nd,al;uniform float k,time,lit,ready;uniform vec4 fit;uniform vec2 look,range,px;uniform vec3 cam,lp;uniform mat3 rot;uniform vec2 fov;uniform vec4 ring[5];
+    const FRAG = `precision highp float;varying vec2 v;uniform sampler2D a,b,nd,al,win,air;uniform float k,time,lit,ready,night,city,port;uniform vec4 fit;uniform vec2 look,range,px;uniform vec3 cam,lp;uniform mat3 rot;uniform vec2 fov;uniform vec4 ring[5];
     float far(vec2 q){return range.x*pow(range.y/range.x,texture2D(nd,q).b);}
+    float hash(float n){return fract(sin(n*12.9898)*43758.5453);}
+    float soft(float x){float i=floor(x),f=x-i;return mix(hash(i),hash(i+1.),f*f*(3.-2.*f));}
+    /* northern lights: three curtains, each with a sharp lower edge, tall fading rays, green below and violet above.
+       tools/art/aurora.py draws the same ones into the opening film, so change both together. */
+    vec3 aurora(vec3 d){
+      float e=asin(d.z),a=atan(d.x,d.y);vec3 sum=vec3(0.);
+      for(int i=0;i<3;i++){float n=float(i),w=a*(2.4+n*.8)+n*2.1;
+        float fold=.060*sin(w+time*.06*(1.+n*.3))+.030*sin(w*2.7-time*.09+n)+.012*sin(w*6.1+time*.14);
+        float h=e-(.150+n*.085+fold),tall=.085+.090*soft(a*5.+time*.08+n*9.+40.);
+        float rays=.42+.38*soft(a*34.+fold*46.+time*.16+n*17.+90.)+.20*soft(a*97.+fold*90.-time*.22+n*31.+200.);
+        float part=smoothstep(.12,.75,soft(a*2.6-time*.045+n*5.3+20.));
+        float glow=smoothstep(-.016,.022,h)*exp(-max(h,0.)/tall)*rays*(.25+.75*part)*(1.-n*.22);
+        sum+=mix(mix(vec3(.16,.95,.52),vec3(.10,.66,.78),smoothstep(.02,.14,h)),vec3(.62,.30,.92),smoothstep(.10,.30,h))*glow;}
+      return sum*smoothstep(.02,.12,e);}
+    float calmer(vec2 q){return mix(mix(.40,1.,smoothstep(.36,.60,q.x)),.70,port);}   // softer behind the words
     vec3 place(vec2 q,float d){return cam+rot*vec3((q-.5)*fov,-1.)*d;}
     void main(){
-      vec2 q=fit.xy+v*fit.zw;float glow=0.;
+      vec2 q=fit.xy+v*fit.zw;float glow=0.,wave=0.;
       if(ready>.5){
         float d=far(q);q+=look*(clamp(150./d,0.,1.6)-.5);q=clamp(q,.001,.999);d=far(q);vec3 P=place(q,d);
         float wet=smoothstep(1.2,.3,P.z)*step(d,range.y*.93);
         if(wet>0.){
           float w=0.;for(int i=0;i<5;i++){float age=ring[i].z;if(age<0.||age>5.)continue;float r=length(P.xy-ring[i].xy),R=age*17.;w+=sin((r-R)*.75)*exp(-pow((r-R)/9.,2.))*exp(-age*.8)*ring[i].w;}
           float swell=sin(P.x*.21+time*1.1)*sin(P.y*.13-time*.8)*.35;
-          q.y+=wet*(w*.011+swell*.0011)*clamp(90./d,.15,1.4);q.x+=wet*w*.003;glow=wet*max(w,0.)*.10;
+          q.y+=wet*(w*.011+swell*.0011)*clamp(90./d,.15,1.4);q.x+=wet*w*.003;glow=wet*max(w,0.)*.10;wave=w+swell;
         }
       }
       vec3 c=mix(texture2D(a,q).rgb,texture2D(b,q).rgb,k);
+      if(night>.5){
+        if(city>.001){vec2 cell=floor(q*vec2(150.,84.));float from=distance(q*vec2(1.6,1.),vec2(1.24,.45))*.62+.30*hash(cell.x+cell.y*151.)*step(-.02,normalize(rot*vec3((q-.5)*fov,-1.)).z);c=min(c+texture2D(win,q).rgb*smoothstep(from,from+.10,city*1.35),1.);}
+        vec3 way=normalize(rot*vec3((q-.5)*fov,-1.));float mark=texture2D(air,q).g,open=way.z>0.?clamp(mark*2.-1.,0.,1.):0.,sea=way.z<0.?smoothstep(.08,.44,mark):0.;   // white is sky, grey is water
+        if(open>.02)c+=aurora(way)*.66*open*calmer(q)*(1.-c);
+        else if(sea>.02){way.z=-way.z+wave*.02+.012*sin(way.x*230.+time*.9)*sin(way.y*170.-time*.7);c+=aurora(normalize(way))*.15*sea*calmer(q)*(1.-c);}
+      }
       if(ready>.5&&lit>.004){
         float d=far(q);vec3 P=place(q,d),g=texture2D(nd,q).rgb;vec2 n2=g.rg*2.-1.;vec3 N=rot*vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));
         vec3 L=lp-P;float D=dot(L,L);vec3 A=texture2D(al,q).rgb;L*=inversesqrt(D+.01);
@@ -65,13 +86,14 @@ const SkillBridgeScene = (() => {
     vec2 onPage(vec3 s){return (s.xy-look*(clamp(150./s.z,0.,1.6)-.5)-fit.xy)/fit.zw;}
     void main(){vec3 a=seen(at);vec2 m=onPage(a),d=normalize((onPage(seen(at+way))-m)*page);kind=is.y;z=a.z;q=a.xy;P=at;side=is.x;wide=clamp(mix(620.,1500.,kind)/z,3.5,13.)*page.y/620.;gl_Position=vec4((m+vec2(-d.y,d.x)*side*wide/page)*2.-1.,0.,1.);}`;
     // The light runs from the road up each hanger and on to the main cable; what it has passed keeps glowing softly.
-    const ROPE_FRAG = `precision highp float;varying vec2 q;varying vec3 P;varying float side,wide,z,kind;uniform sampler2D nd;uniform vec2 range;uniform float here,rush,time;
+    const ROPE_FRAG = `precision highp float;varying vec2 q;varying vec3 P;varying float side,wide,z,kind;uniform sampler2D nd;uniform vec2 range;uniform float here,rush,time,port;
     void main(){float far=range.x*pow(range.y/range.x,texture2D(nd,q).b);if(z>far*1.05+2.)discard;
       float gone=here-P.y-max(P.z-26.,0.)*.26,on=smoothstep(-5.,16.,gone),front=exp(-pow((gone-7.)/20.,2.))*rush,x=abs(side);
       float bead=mix(1.,.72+.5*pow(.5+.5*cos(P.y*1.571),4.),kind*smoothstep(330.,150.,z)),run=.94+.06*sin(P.y*.07-time*1.7);
       float core=exp(-pow(x*wide/1.15,2.)),halo=exp(-x*x*5.)*(1.-x);
       float glow=on*run*mix(.58,1.,kind)*bead+front*1.1;
       vec3 c=mix(vec3(1.,.56,.20),vec3(1.,.86,.62),clamp(front+kind*.25,0.,1.))*core*glow+vec3(1.,.46,.13)*halo*(on*mix(.15,.34,kind)+front*.6);
+      c*=mix(mix(.34,1.,max(smoothstep(.34,.46,q.x),smoothstep(.56,.44,q.y))),1.,port);   // quieter behind the words
       gl_FragColor=vec4(min(c,1.),1.);}`;
 
     function stage(canvas, poster) {
@@ -81,16 +103,16 @@ const SkillBridgeScene = (() => {
         const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
         const prog = program(VERT, FRAG, ['p']), sheet = buffer(new Float32Array([-1, -1, 3, -1, -1, 3])); if (!prog) return null;
         const whole = () => { gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
-        const ropeProg = program(ROPE_VERT, ROPE_FRAG, ['at', 'way', 'is']), shape = ropeShape(), ropeBuffer = buffer(shape), R = ropeProg && Object.fromEntries('cam rot fov look page fit nd range here rush time'.split(' ').map(n => [n, gl.getUniformLocation(ropeProg, n)]));
+        const ropeProg = program(ROPE_VERT, ROPE_FRAG, ['at', 'way', 'is']), shape = ropeShape(), ropeBuffer = buffer(shape), R = ropeProg && Object.fromEntries('cam rot fov look page fit nd range here rush time port'.split(' ').map(n => [n, gl.getUniformLocation(ropeProg, n)]));
         function ropes(m, see) { // drawn over the picture; light only adds to what is there
             if (!ropeProg) return; gl.useProgram(ropeProg); gl.bindBuffer(gl.ARRAY_BUFFER, ropeBuffer); [[3, 0], [3, 12], [2, 24]].forEach(([n, from], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, from); });
-            gl.uniform3fv(R.cam, m.at); gl.uniformMatrix3fv(R.rot, false, m.turn); gl.uniform2fv(R.fov, m.fov); gl.uniform2fv(R.range, m.range); gl.uniform2f(R.look, see.look[0], see.look[1]); gl.uniform2f(R.page, canvas.width, canvas.height); gl.uniform4fv(R.fit, see.fit); gl.uniform1i(R.nd, 2); gl.uniform1f(R.here, see.here); gl.uniform1f(R.rush, see.rush); gl.uniform1f(R.time, see.time);
+            gl.uniform3fv(R.cam, m.at); gl.uniformMatrix3fv(R.rot, false, m.turn); gl.uniform2fv(R.fov, m.fov); gl.uniform2fv(R.range, m.range); gl.uniform2f(R.look, see.look[0], see.look[1]); gl.uniform2f(R.page, canvas.width, canvas.height); gl.uniform4fv(R.fit, see.fit); gl.uniform1i(R.nd, 2); gl.uniform1f(R.here, see.here); gl.uniform1f(R.rush, see.rush); gl.uniform1f(R.time, see.time); gl.uniform1f(R.port, see.port);
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); gl.drawArrays(gl.TRIANGLES, 0, shape.length / 8); gl.disable(gl.BLEND); whole();
         }
         whole(); const at = name => gl.getUniformLocation(prog, name);
-        const U = Object.fromEntries('a b nd al k time lit ready fit look range cam lp rot fov'.split(' ').map(n => [n, at(n)])); U.ring = at('ring[0]');
+        const U = Object.fromEntries('a b nd al win air k time lit ready night city port fit look range cam lp rot fov'.split(' ').map(n => [n, at(n)])); U.ring = at('ring[0]');
         const tex = image => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v); return x; };
-        ['a', 'b', 'nd', 'al'].forEach((n, i) => gl.uniform1i(U[n], i));
+        ['a', 'b', 'nd', 'al', 'win', 'air'].forEach((n, i) => gl.uniform1i(U[n], i));
         return { gl, U, tex, ropes, bind: (unit, texture) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture); }, poster };
     }
 
@@ -195,7 +217,7 @@ const SkillBridgeScene = (() => {
 
         const facts = (() => { try { return SkillBridgeGuide.next(SkillBridgeGuide.facts(localStorage)); } catch { return null; } })(), steps = SkillBridgeGuide.steps, mine = Math.max(0, steps.findIndex(s => s[0] === facts?.step));
         let tall = null, index = null, S = null, pics = [], ready = null, s = STOP[0], goal = s, step = -1, raf = 0, last = 0, visible = true, drag = null, loader = null;
-        let lit = 0, litGoal = 0, spot = null, look = [0, 0], lookGoal = [0, 0], rings = [], ring = 0, clock = 0, awake = 0, rush = 0, touring = false, jobs = [], tour = 0, left = 0, since = 0, gliding = 0; const holds = new Set();
+        let lit = 0, litGoal = 0, spot = null, look = [0, 0], lookGoal = [0, 0], rings = [], ring = 0, clock = 0, awake = 0, rush = 0, touring = false, jobs = [], tour = 0, left = 0, since = 0, gliding = 0, city = 0; const holds = new Set();
         const cache = new Map(), size = { w: 1, h: 1 };
 
         /* where a point of the picture is on the page, and back */
@@ -225,10 +247,10 @@ const SkillBridgeScene = (() => {
             if (!S || !index) return; const { gl, U, bind } = S, have = pics.map((p, i) => p && p.blob ? [i, p.s] : null).filter(Boolean); if (!have.length) return;
             let a = have[0], b = have.at(-1); for (const h of have) { if (h[1] <= s && h[1] >= a[1]) a = h; if (h[1] >= s && h[1] <= b[1]) b = h; } if (a[1] > s) a = b; if (b[1] < s) b = a;
             for (const [i] of [a, b]) if (!cache.has(i)) picture(i); const ta = cache.get(a[0]) || cache.get(b[0]) || [...cache.values()].at(-1), tb = cache.get(b[0]) || ta; if (!ta) return;
-            const k = b[1] > a[1] ? (s - a[1]) / (b[1] - a[1]) : 0; gl.viewport(0, 0, canvas.width, canvas.height); bind(0, ta); bind(1, tb); if (ready) { bind(2, ready.nd); bind(3, ready.al); }
-            gl.uniform1f(U.k, k); gl.uniform1f(U.time, clock); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ready, ready ? 1 : 0); gl.uniform4fv(U.fit, fit()); gl.uniform2f(U.look, look[0], look[1]);
+            const k = b[1] > a[1] ? (s - a[1]) / (b[1] - a[1]) : 0; gl.viewport(0, 0, canvas.width, canvas.height); bind(0, ta); bind(1, tb); if (ready) { bind(2, ready.nd); bind(3, ready.al); if (ready.win) { bind(4, ready.win); bind(5, ready.air); } }
+            gl.uniform1f(U.k, k); gl.uniform1f(U.time, clock); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ready, ready ? 1 : 0); gl.uniform1f(U.night, ready?.win ? 1 : 0); gl.uniform1f(U.city, city); gl.uniform1f(U.port, tall ? 1 : 0); gl.uniform4fv(U.fit, fit()); gl.uniform2f(U.look, look[0], look[1]);
             if (ready) { const m = index.cam; gl.uniform3fv(U.cam, m.at); gl.uniformMatrix3fv(U.rot, false, m.turn); gl.uniform2fv(U.fov, m.fov); gl.uniform2fv(U.range, m.range); gl.uniform3fv(U.lp, spot || [0, 0, 0]); const r = new Float32Array(20); for (let i = 0; i < 5; i++) r.set(rings[i] ? [rings[i][0], rings[i][1], clock - rings[i][2], rings[i][3]] : [0, 0, -1, 0], i * 4); gl.uniform4fv(U.ring, r); }
-            gl.drawArrays(gl.TRIANGLES, 0, 3); if (ready) S.ropes(index.cam, { look, fit: fit(), here: metres(s), rush, time: clock }); if ((resting || turn++ % 4 === 0) && !box.classList.contains('is-building')) mirror(canvas); if (!canvas.dataset.ready) canvas.dataset.ready = '';
+            gl.drawArrays(gl.TRIANGLES, 0, 3); if (ready) S.ropes(index.cam, { look, fit: fit(), here: metres(s), rush, time: clock, port: tall ? 1 : 0 }); if ((resting || turn++ % 4 === 0) && !box.classList.contains('is-building')) mirror(canvas); if (!canvas.dataset.ready) canvas.dataset.ready = '';
         }
         // The picture goes on below the shore as its own reflection, so the glass has something to bend.
         const pond = water.getContext('2d', { alpha: false });
@@ -243,9 +265,11 @@ const SkillBridgeScene = (() => {
             raf = 0; if (!box.isConnected) return end(); const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
             const ease = r => calm.matches ? 1 : 1 - Math.exp(-dt * r), gap = goal - s, most = drag ? 9 : .34;
             const move = calm.matches ? gap : clamp(gap * ease(drag ? 14 : 3.4), -most * dt, most * dt); s += move;
-            const pace = calm.matches || !dt ? 0 : clamp(Math.abs(move) / dt / .16); rush += (pace - rush) * ease(pace > rush ? 9 : 1.5); lit += (litGoal - lit) * ease(7); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
+            const pace = calm.matches || !dt ? 0 : clamp(Math.abs(move) / dt / .16); rush += (pace - rush) * ease(pace > rush ? 9 : 1.5); lit += (litGoal - lit) * ease(7);
+            // The city on the other side sleeps until the light stands at the fifth step. Then its windows light up, one after another.
+            const awakeCity = s >= STOP[4] - .03 && !box.classList.contains('is-building') ? 1 : 0; city = calm.matches ? awakeCity : clamp(city + (awakeCity ? dt / 2.2 : -dt / .7)); look = look.map((v, i) => v + (lookGoal[i] - v) * ease(4));
             if (index) { const [x, y] = toPage(along(s)); box.style.setProperty('--x', x + 'px'); box.style.setProperty('--y', y + 'px'); box.style.setProperty('--s', clamp((s - STOP[0]) / (STOP[4] - STOP[0]))); pin.forEach((p, i) => { p.classList.toggle('is-lit', s >= STOP[i] - .02); }); }
-            const more = !calm.matches && (now < awake || touring) || Math.abs(goal - s) > .0006 || rush > .01 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5);
+            const more = !calm.matches && (now < awake || touring) || Math.abs(goal - s) > .0006 || rush > .01 || city > 0 && city < 1 || Math.abs(litGoal - lit) > .01 || Math.hypot(lookGoal[0] - look[0], lookGoal[1] - look[1]) > .0004 || rings.some(r => r && clock - r[2] < 5);
             draw(!more); if (more) raf = requestAnimationFrame(frame);
         }
 
@@ -258,17 +282,12 @@ const SkillBridgeScene = (() => {
             const from = li.firstElementChild.getBoundingClientRect(), to = li.lastElementChild.getBoundingClientRect(), base = pill.offsetParent.getBoundingClientRect(), left = from.left - base.left - 9, right = base.right - (to.width ? to.right : from.right) - (to.width ? 16 : 9);
             pill.dataset.way = left > (parseFloat(pill.style.left) || 0) ? 'on' : 'back'; pill.style.left = left + 'px'; pill.style.right = right + 'px'; pill.style.top = from.top - base.top + from.height / 2 - 24 + 'px'; clearTimeout(settle); settle = setTimeout(() => { if (pill?.isConnected) bendPill(pill); }, calm.matches ? 0 : 640);
         }
-        // Where the drop lands it wobbles like water: a ring runs out, a few droplets jump up and small bubbles rise and burst.
+        // Where the drop lands it wobbles like water and a ring runs out.
         function splash(k, was) {
             if (calm.matches || !pill?.animate) return; const list = box.querySelector('.next-step-list'), from = list.children[was]?.firstElementChild.getBoundingClientRect(), to = list.children[k].firstElementChild.getBoundingClientRect(); if (!from || !to.width) return;
             box.querySelector('.glass-splash')?.remove(); const pool = el('span', 'glass-splash'), base = pill.offsetParent.getBoundingClientRect(); pool.setAttribute('aria-hidden', 'true'); list.before(pool);
-            const a = [from.left + from.width / 2 - base.left, from.top + from.height / 2 - base.top], b = [to.left + to.width / 2 - base.left, a[1]], wide = Math.max(28, pill.parentNode.clientWidth - (parseFloat(pill.style.left) || 0) - (parseFloat(pill.style.right) || 0)), way = Math.sign(b[0] - a[0]) || 1, land = 330;
-            const bead = (size, x, y, frames, timing) => { const n = el('i', '', pool); Object.assign(n.style, { width: size + 'px', height: size + 'px', left: x - size / 2 + 'px', top: y - size / 2 + 'px' }); n.animate(frames, { fill: 'both', ...timing }).finished.then(() => n.remove(), () => {}); };
-            const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
-            for (let i = 0; i < 6; i++) { const x = mix(a[0], b[0], (i + .5) / 6), y = a[1] + rnd(-9, 9); bead(rnd(8, 17), x, y, [{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1, offset: .25 }, { scale: .95, opacity: 1, offset: .6 }, { scale: .2, opacity: 0, translate: (b[0] - x) * .5 + 'px 0' }], { delay: 40 + i * 42, duration: 760, easing: 'ease-in-out' }); }
+            const a = [from.left + from.width / 2 - base.left, from.top + from.height / 2 - base.top], b = [to.left + to.width / 2 - base.left, a[1]], wide = Math.max(28, pill.parentNode.clientWidth - (parseFloat(pill.style.left) || 0) - (parseFloat(pill.style.right) || 0)), land = 330;
             const mid = b[0] - 24 + wide / 2;
-            for (let i = 0; i < 9; i++) { const x = rnd(-wide * .42, wide * .42), up = rnd(26, 62), far = x * .5 + way * rnd(0, 22); bead(rnd(6, 13), mid + x, b[1] - 18, [{ scale: .3, opacity: 0 }, { scale: 1, opacity: 1, offset: .12 }, { translate: `${far * .5}px ${-up}px`, offset: .46, easing: 'cubic-bezier(.5,0,.9,.6)' }, { opacity: 1, offset: .86 }, { translate: `${far}px 6px`, scale: .5, opacity: 0 }], { delay: land + rnd(0, 70), duration: rnd(620, 860), easing: 'cubic-bezier(.1,.6,.4,1)' }); }
-            for (let i = 0; i < 11; i++) { const x = rnd(-wide * .5, wide * .5), up = rnd(60, 150), sway = rnd(6, 16) * (i % 2 ? 1 : -1); bead(rnd(8, 24), mid + x, b[1] - 14, [{ scale: .2, opacity: 0 }, { scale: 1, opacity: 1, translate: `${sway}px ${-up * .25}px`, offset: .2 }, { translate: `${-sway}px ${-up * .6}px`, offset: .58 }, { translate: `${sway * .6}px ${-up * .95}px`, scale: 1.05, opacity: 1, offset: .92 }, { translate: `${sway * .6}px ${-up}px`, scale: 1.7, opacity: 0 }], { delay: land + 80 + i * 55, duration: rnd(1300, 2100), easing: 'ease-in-out' }); }
             for (const wait of [0, 170]) { const n = el('b', '', pool); Object.assign(n.style, { width: wide + 'px', left: mid - wide / 2 + 'px', top: b[1] - 24 + 'px' }); n.animate([{ scale: '.8 .7', opacity: 0 }, { opacity: .9, offset: .15 }, { scale: '1.42 1.75', opacity: 0 }], { delay: land + wait, duration: 900, easing: 'cubic-bezier(.15,.6,.4,1)', fill: 'both' }).finished.then(() => n.remove(), () => {}); }
             pill.animate([{ scale: '1 1' }, { scale: '1.06 .8', offset: .16 }, { scale: '.95 1.17', offset: .36 }, { scale: '1.03 .92', offset: .56 }, { scale: '.988 1.05', offset: .76 }, { scale: '1 1' }], { delay: land - 60, duration: 980, easing: 'ease-in-out' });
             setTimeout(() => { if (ready && box.isConnected) { drop({ p: [0, metres(s), 0], sky: false }, 1.5); awake = performance.now() + 4500; wake(); } }, land + 250);
@@ -331,12 +350,12 @@ const SkillBridgeScene = (() => {
             const mark = loader.signal, extra = {};
             poster.decode().catch(() => {}).then(() => readPack(artFile(name + '.bin'), (i, f, blob) => {
                 if (mark.aborted) return; if (!index) { index = i; box.classList.add('has-path'); place(); start(); } if (!f || !S) { if (f && !S) loader.abort(); return; }
-                if (f.kind) { extra[f.kind] = createImageBitmap(blob, UP); if (extra.nd && extra.al) Promise.all([extra.nd, extra.al]).then(([nd, al]) => { if (mark.aborted) return; const c = el('canvas'); c.width = nd.width; c.height = nd.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(nd, 0, 0); ready = { nd: S.tex(nd), al: S.tex(al), depth: { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data } }; wake(); }, () => {}); return; }
+                if (f.kind) { extra[f.kind] = createImageBitmap(blob, UP); if (extra.nd && extra.al && extra.win && extra.air) Promise.all([extra.nd, extra.al, extra.win, extra.air]).then(([nd, al, win, air]) => { if (mark.aborted) return; const c = el('canvas'); c.width = nd.width; c.height = nd.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(nd, 0, 0); ready = { nd: S.tex(nd), al: S.tex(al), win: S.tex(win), air: S.tex(air), depth: { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data } }; wake(); }, () => {}); return; }
                 pics[f.frame] = { s: f.s, blob }; if (saver && pics.filter(Boolean).length > 9) loader.abort(); wake();
             }, mark)).catch(() => {});
         }
-        let started = false, built = null; if (opening) { box.classList.add('is-building'); s = goal = 1; built = film(view, view.clientWidth < view.clientHeight * 1.15, life.signal, mirror); }
-        async function start() { if (started) return; started = true; if (built) { await built; if (life.signal.aborted) return; } if (calm.matches) { goal = s = STOP[mine]; open(mine, true); wake(); return; } later(built ? 900 : 500, () => { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); go(mine); }); }
+        let started = false, built = null; if (opening) { box.classList.add('is-building'); s = goal = 1; built = film(view, view.clientWidth < view.clientHeight * 1.15, life.signal, mirror); built.then(() => { clock = city = 0; wake(); }); }
+        async function start() { if (started) return; started = true; if (built) { await built; if (life.signal.aborted) return; } if (calm.matches) { goal = s = STOP[mine]; open(mine, true); wake(); return; } later(built ? 2600 : 500, () => { touring = true; panel.querySelector('.live-card')?.classList.add('is-touring'); go(mine); }); }
         const sized = new ResizeObserver(load), seen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
         function end() { life.abort(); tongue?.classList.remove('is-bent'); clearTimeout(settle); pill?.remove(); loader?.abort(); sized.disconnect(); seen.disconnect(); clearTimeout(tour); cancelAnimationFrame(gliding); jobs.forEach(clearTimeout); S?.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
         on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });

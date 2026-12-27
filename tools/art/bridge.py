@@ -4,6 +4,7 @@ from mathutils import Vector, Matrix, noise
 a=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 W,H,SPP=int(a[0]),int(a[1]),int(a[2]); OUT=a[3]; VIEW=a[4]; FR=a[5:]
 NF=72
+CITY=os.environ.get('CITY','off')=='on'   # the city sleeps until the light stands at the fifth step; pack.py lays the lights of one picture with CITY=on over it
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; D=bpy.data
 random.seed(7)
 def clamp(x,a=0,b=1): return max(a,min(b,x))
@@ -186,6 +187,8 @@ def tower_mat():
     fu,fv=mth('FRACT',u),mth('FRACT',v)
     win=mth('MULTIPLY',mth('MULTIPLY',mth('GREATER_THAN',fu,.14),mth('LESS_THAN',fu,.86)),mth('MULTIPLY',mth('GREATER_THAN',fv,.22),mth('LESS_THAN',fv,.8)))
     side=mth('LESS_THAN',mth('ABSOLUTE',ns.outputs[2]),.5); win=mth('MULTIPLY',win,side)
+    for sock,frame,pane in (('Roughness',.55,.12),('Metallic',.1,.7)): l.new(mth('ADD',frame,mth('MULTIPLY',win,pane-frame)),b.inputs[sock])   # the unlit panes shine a little, the walls between them do not
+    wall=n.new('ShaderNodeValToRGB'); wall.color_ramp.elements[0].color=(.105,.11,.12,1); wall.color_ramp.elements[1].color=(.022,.028,.040,1); l.new(win,wall.inputs[0]); l.new(wall.outputs[0],b.inputs['Base Color'])
     cx=n.new('ShaderNodeCombineXYZ'); l.new(mth('FLOOR',u),cx.inputs[0]); l.new(mth('FLOOR',v),cx.inputs[1]); oi=n.new('ShaderNodeObjectInfo'); l.new(mth('MULTIPLY',oi.outputs['Random'],91.7),cx.inputs[2])
     wn=n.new('ShaderNodeTexWhiteNoise'); l.new(cx.outputs[0],wn.inputs['Vector']); r=wn.outputs[0]
     cf=n.new('ShaderNodeCombineXYZ'); l.new(mth('FLOOR',v),cf.inputs[1]); l.new(mth('MULTIPLY',oi.outputs['Random'],37.1),cf.inputs[2]); wf=n.new('ShaderNodeTexWhiteNoise'); l.new(cf.outputs[0],wf.inputs['Vector'])
@@ -196,6 +199,8 @@ def tower_mat():
     l.new(wn.outputs[1],cr.inputs[0]); l.new(cr.outputs[0],b.inputs['Emission Color'])
     return m,k
 GL,CITYV=tower_mat()
+CSIG=mat('citysig',(1,.1,.05),emit=(1,.08,.03),es=25 if CITY else 0)
+CLAMP=mat('citylamp',(1,.8,.5),.5,emit=(1,.62,.27),es=40 if CITY else 0)
 random.seed(21)
 for k in range(620):
     x=random.gauss(0,1)*780; y=CY+70+random.random()**1.3*1700
@@ -206,14 +211,14 @@ for k in range(620):
     s=M(); s.box((0,0,h/2),(w1,w2,h),GL)
     if h>80:
         s.box((0,0,h*1.04),(w1*.7,w2*.7,h*.09),GL)
-        if random.random()<.5: s.box((0,0,h*1.13),(w1*.4,w2*.4,h*.1),GL); s.box((0,0,h*1.24),(.9,.9,h*.16),DARK); s.box((0,0,h*1.32),(1.7,1.7,1.7),SIG)
+        if random.random()<.5: s.box((0,0,h*1.13),(w1*.4,w2*.4,h*.1),GL); s.box((0,0,h*1.24),(.9,.9,h*.16),DARK); s.box((0,0,h*1.32),(1.7,1.7,1.7),CSIG)
         for q in range(-1,2): s.box((q*w1*.33,-w2/2-.3,h/2),(.6,.7,h),DARK)
     o=add('b',s.mesh('b'),(x,y,12)); o.rotation_euler[2]=random.choice((0,0,.08,-.12,.3))
 # avenue into the city: road + lamps
 s=M(); s.box((0,CY+560,DECK-.4),(20,1100,.8),ROAD); 
 for sx in (-1,1):
     s.box((sx*7.4,CY+560,DECK+.02),(.16,1100,.03),PAINT); s.box((sx*9.8,CY+560,DECK+.6),(.4,1100,1.2),CONC)
-    for q in range(0,26): y=CY+26+q*42; s.box((sx*9.3,y,DECK+4.6),(.17,.17,9),DARK); s.box((sx*8.2,y,DECK+9.1),(2.4,.13,.13),DARK); s.box((sx*7.4,y,DECK+8.95),(.9,.28,.06),LAMP)
+    for q in range(0,26): y=CY+26+q*42; s.box((sx*9.3,y,DECK+4.6),(.17,.17,9),DARK); s.box((sx*8.2,y,DECK+9.1),(2.4,.13,.13),DARK); s.box((sx*7.4,y,DECK+8.95),(.9,.28,.06),CLAMP)
 for q in range(20): s.box((0,CY+30+q*55,DECK/2),(12,4,DECK),CONC)
 add('avenue',s.mesh('ave'))
 # ---------- sky
@@ -293,7 +298,7 @@ def pose(fr):
     if fr==int(FR[0]) or not getattr(pose,'done',0):
         img.pixels.foreach_set(np.concatenate([sky_blue(),np.ones((1024,2048,1),np.float32)],-1).ravel()); img.update(); pose.done=1
     d=Vector((.62,-.55,.42)).normalized(); sun.rotation_euler=d.to_track_quat('Z','Y').to_euler(); sl.angle=.25; sl.energy=.62; sl.color=(.50,.66,1)
-    CITYV.outputs[0].default_value=.7+2.9*ss(.3,1,P)
+    CITYV.outputs[0].default_value=3.6 if CITY else 0
     on=lambda y: ss(-6,10,ly-y)
     for i,o,q in lamps:
         o.location.z=DECK+8.7; q.energy=5200*on(i*SEG); q.spot_size=2.5
