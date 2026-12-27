@@ -89,7 +89,7 @@ const ImpactReview = (() => {
     }
     function headline(f, points) {
         const first = points.filter(p => p.level === 3).length;
-        if (!f.started) return { level: 'bad', text: ['There is no proof of learning yet.', 'আপনি কিছু শিখেছেন, এখনো তার কোনো প্রমাণ নেই।'] };
+        if (!f.started) return { level: 'bad', text: ['There is no proof of learning yet.', 'আপনি কী শিখেছেন, এখনো তার কোনো প্রমাণ নেই।'] };
         if (first) return { level: 'bad', text: [`You are not on track yet. ${first} thing${first === 1 ? '' : 's'} must change first.`, `আপনি এখনো ঠিক পথে নেই। আগে ${bnDigits(first)}টি জিনিস বদলাতে হবে।`] };
         if (points.length) return { level: 'warn', text: ['You are moving, but the weak points below will cost you in an interview.', 'আপনি এগোচ্ছেন, তবে নিচের দুর্বল জায়গাগুলোর জন্য ইন্টারভিউতে আটকে যাবেন।'] };
         return { level: 'good', text: ['No weak point shows in these records. Take harder work: these checks are only the basics.', 'এখানে কোনো দুর্বল জায়গা দেখা যাচ্ছে না। এবার আরও কঠিন কাজ করুন, কারণ এই যাচাইগুলোতে শুধু শুরুর বিষয় থাকে।'] };

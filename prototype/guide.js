@@ -85,7 +85,7 @@ const SkillBridgeGuide = (() => {
             li.dataset.state = state;
             if (state === 'current') li.setAttribute('aria-current', 'step');
             el('span', state === 'done' ? '✓' : bangla() ? '১২৩৪৫'[i] : String(i + 1), li, 'next-step-dot').setAttribute('aria-hidden', 'true');
-            el('span', t([en, bn]) + (id === 'learn' && f.total && (!f.goal || f.goal === 'software-engineer') ? ' ' + f.passed.length + '/' + f.total : ''), li);
+            el('span', t([en, bn]) + (id === 'learn' && f.total && (!f.goal || f.goal === 'software-engineer') ? ' ' + (t(['en', 'bn']) === 'bn' ? `${f.passed.length}/${f.total}`.replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : f.passed.length + '/' + f.total) : ''), li);
             if (state === 'done') el('span', t([' (done)', ' (শেষ)']), li, 'sr-only');
         });
         const row = el('div', '', bar, 'next-step-action'), text = el('p', '', row);
