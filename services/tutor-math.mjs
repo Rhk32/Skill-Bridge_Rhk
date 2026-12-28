@@ -59,10 +59,12 @@ function readList(raw){
     const values=tokens.map(t=>Number(t.replace(/[^\d.]/g,'')));
     return values.length>2&&values.every(Number.isFinite)?values:null;
 }
+// "106/4 = [[= 106/4]] = 26.5" gives the learner the same result twice.
+export const onceEach=text=>text.replace(new RegExp(`([=≈]\\s*)(${NUM})(?:\\s*=\\s*\\2)+(?![\\d.]*\\d|\\s*[-+*/×÷^%])`,'g'),'$1$2');
 // Returns the text with wrong results replaced, and what was wrong. `known` is what the learner or the lesson
 // wrote: a sum quoted from there is left alone.
 export function checkSums(text,known=''){
-    const wrong=[],fixes=[],source=plain(known).replace(/\s/g,'');
+    let claimed=false;const wrong=[],fixes=[],source=plain(known).replace(/\s/g,'');
     // Same length as the text, so that positions stay true.
     const s=text.replace(/[\u00A0\u2009\u202F]/g,' ').replace(new RegExp(`[${BN}]`,'g'),d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[−–‑]/g,'-');
     const lineAt=i=>s.slice(s.lastIndexOf('\n',i-1)+1,(s.indexOf('\n',i)+1||s.length+1)-1);
@@ -97,8 +99,18 @@ export function checkSums(text,known=''){
         const head=new RegExp(WORD+'[\\s*_`]*(?:of|for)[\\s*_`]*$','i').exec(s.slice(Math.max(0,m.index-30),m.index)),tail=new RegExp(`^[\\s*_\`]*(?:=|≈|is)[\\s*_\`$৳]*(${NUM})(?![\\d.]*\\d|,\\d)`).exec(s.slice(end));
         if(head&&tail)judge(head[1],tail[1],end+tail[0].length-tail[1].length,tail[0].includes('≈'));
     });
+    // "Mean < median, e.g. 0, 1, 2, 3": the example does not show what it should (both are 1.5), so it goes.
+    const claims=new RegExp(`(mean|average|গড়|গড়)[\\s*_\`]*([<>=])[\\s*_\`]*(median|মধ্যক|মধ্যমা)`,'gi');
+    for(const c of s.matchAll(claims)){
+        const start=s.lastIndexOf('\n',c.index)+1,line=lineAt(c.index),here=lists.filter(m=>m.index>=start&&m.index<start+line.length);
+        const values=here.length===1&&!SPECIAL.test(line)&&readList(here[0][0]);if(!values)continue;
+        const a=mean(values),b=median(values),real=Math.abs(a-b)<1e-9?'=':a>b?'>':'<';if(real===c[2])continue;
+        const lead=/[\s,;:–-]*\(?\s*(?:e\.g\.,?|for example,?|for instance,?|such as|like|যেমন)?[\s:`\[({*]*$/i.exec(s.slice(start,here[0].index))[0].length,after=/^[\s`\])}*]*/.exec(s.slice(here[0].index+here[0][0].length))[0].length;
+        fixes.push({start:here[0].index-lead,end:here[0].index+here[0][0].length+after,right:''});claimed=true;
+        wrong.push({said:c[2],right:real,what:`the mean compared with the median of ${here[0][0]}`});
+    }
     let out=text;
     for(const f of fixes.sort((a,b)=>b.start-a.start))out=out.slice(0,f.start)+f.right+out.slice(f.end);
     // The same wrong number once more in the text means that sentences were built on it.
-    return {text:out,wrong,spread:wrong.some(w=>w.said.length>1&&new RegExp(`(?<![\\d.])${w.said.replace('.','\\.')}(?![\\d.]*\\d)`).test(plain(out)))};
+    return {text:onceEach(out),wrong,spread:claimed||wrong.some(w=>w.said.length>1&&new RegExp(`(?<![\\d.])${w.said.replace('.','\\.')}(?![\\d.]*\\d)`).test(plain(out)))};
 }

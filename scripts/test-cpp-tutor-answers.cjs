@@ -56,7 +56,7 @@ const keepAlive = setInterval(() => {}, 1000);
         await test('concept answers always show what, basis, importance, theory and practice in order, with headings in the reply language', async () => {
             mock({ kind: 'concept', answer: '', what: 'A loop repeats steps.', basis: 'It is based on a condition.', importance: 'Programs process many records.', theory: 'Check, run, update.', practice: 'Counting orders in a shop app.' });
             const { reply } = await createConversationalTutor({ env }).help(page('What is a loop?'));
-            const order = ['### What it is', '### What it is based on', '### Why it matters at work', '### In theory: how it works', '### In practice: where you use it'].map(h => reply.indexOf(h));
+            const order = ['### What it is', '### Think of it like this', '### Why it matters at work', '### In theory: how it works', '### In practice: where you use it'].map(h => reply.indexOf(h));
             assert.ok(order.every((n, i) => n >= 0 && (!i || n > order[i - 1])), reply);
             assert.match(system(), /precise, not long and not thin/); assert.equal(sent[0].body.reasoning_effort, 'medium');
             mock({ kind: 'concept', answer: '', what: 'লুপ একই ধাপ বারবার চালায়।', basis: 'এটি শর্তের ওপর চলে।', importance: 'অনেক তথ্য নিয়ে কাজ করতে লাগে।', theory: 'শর্ত দেখা, কাজ করা, মান বদলানো।', practice: 'দোকানের অর্ডার গোনা।' });
