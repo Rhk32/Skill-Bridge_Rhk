@@ -103,7 +103,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             await evaluate(`[...document.querySelectorAll('#cpp-ai-plan-output button')].find(b=>b.textContent==='Review My Code with AI').click()`);
             await until(()=>reviews===1,'Review request missing');
             await until(()=>evaluate(`!!document.querySelector('.code-review .code-review-lines li.is-mistake')`),'The line-by-line review is not shown');
-            assert.equal(await evaluate(`document.querySelector('.code-review details').open`),false,'the corrected line waits for a click');
+            assert.equal(await evaluate(`document.querySelector('.code-review details').open`),false,'the corrected line waits for a click');assert.match(await text('.code-review .chat-live'),/It can contain mistakes/);
         });
         await test('regeneration requires confirmation, cancel costs no request, and archives saved work plus current drafts',async()=>{
             await click('#regenerate-cpp-exercises');assert.equal(requests,1);
@@ -594,7 +594,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             const transcript=await evaluate(`sessionStorage.getItem('skillbridge.careerGuide.v1')`);await click('[data-language="bn"]');assert.equal(await evaluate(`sessionStorage.getItem('skillbridge.careerGuide.v1')`),transcript);assert.equal(careerCalls,count+1);
             await evaluate(`(()=>{const input=document.querySelector('#career-guide-form textarea');input.value='আরও ব্যাখ্যা করুন';input.dispatchEvent(new Event('input'));input.form.requestSubmit()})()`);await until(()=>careerCalls===count+2,'Bangla career request missing');await until(()=>evaluate(`document.querySelectorAll('.guide-messages article').length===4`),'Bangla guide response missing');assert.equal(careerBodies.at(-1).language,'bn');assert.equal(careerBodies.at(-1).history.length,2);
             careerMode='fail';await evaluate(`(()=>{const input=document.querySelector('#career-guide-form textarea');input.value='Explain more';input.dispatchEvent(new Event('input'));input.form.requestSubmit()})()`);await until(()=>evaluate(`!document.querySelector('#career-guide-form button').disabled`),'Guide failure did not recover');assert.match(await text('#journey-content'),/গাইড এখন উত্তর দিতে পারছে না/);careerMode='success';
-            await load(origin+'/journey.html#guide');assert.equal(await evaluate(`document.querySelectorAll('.guide-messages article').length`),4);
+            await load(origin+'/journey.html#guide');assert.equal(await evaluate(`document.querySelectorAll('.guide-messages article').length`),4);assert.equal(await evaluate(`document.querySelectorAll('.guide-messages article .chat-live').length`),2,'each guide answer says that AI can be wrong');
         });
         await test('new journey views support both themes, shared language, mobile, keyboard and existing direct routes',async()=>{
             for(const width of [1280,390])for(const theme of ['light','dark']){
@@ -741,7 +741,7 @@ await evaluate(`localStorage.setItem('skillbridge.careerJourney.v1',JSON.stringi
             const calls=tutorRequests;await evaluate(`(()=>{const f=document.querySelector('.mistake-help form'),i=f.querySelector('textarea');i.value='Why does 9 count?';i.dispatchEvent(new Event('input'));f.requestSubmit();})()`);
             await until(async()=>await evaluate(`document.querySelectorAll('.mistake-help article').length`)===3,'Follow-up reply missing');sent=tutorBodies.at(-1);assert.equal(tutorRequests,calls+1);assert.equal(sent.interaction.followUp,true);assert.equal(sent.history.length,2);
             await evaluate(`(()=>{const s=document.querySelector('#topic-lesson-language');s.value='bn';s.dispatchEvent(new Event('change'));})()`);
-            assert.equal(await text('#lesson-check-feedback [data-explain-mistake]'),'আমার ভুলটি বুঝিয়ে দিন');assert.equal(await evaluate(`document.querySelectorAll('.mistake-help article').length`),3,'the explanation survives a language switch');
+            assert.equal(await text('#lesson-check-feedback [data-explain-mistake]'),'আমার ভুলটি বুঝিয়ে দিন');assert.equal(await evaluate(`document.querySelectorAll('.mistake-help .chat-tutor .chat-live').length===document.querySelectorAll('.mistake-help .chat-tutor').length`),true,'each explanation says that AI can be wrong');assert.equal(await evaluate(`document.querySelectorAll('.mistake-help article').length`),3,'the explanation survives a language switch');
             const before=tutorRequests;await load(origin+'/cpp-lesson.html?skill=cpp_flow#practice');await click('#lesson-practice [data-explain-mistake]');assert.match(await text('#lesson-practice .mistake-status'),/নিজের মতো করে কিছু লিখুন/);assert.equal(tutorRequests,before,'no call without an attempt');
             await evaluate(`document.querySelector('#lesson-exercise-output textarea').value='int countPassing() { return 0; }'`);await click('#lesson-practice [data-explain-mistake]');await until(async()=>tutorRequests===before+1,'Practice request missing');
             sent=tutorBodies.at(-1);assert.equal(sent.activityId,'practice');assert.equal(sent.language,'bn');assert.equal(sent.interaction.submission,'int countPassing() { return 0; }');

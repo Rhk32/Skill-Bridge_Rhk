@@ -8,13 +8,13 @@ const CodeReview = (() => {
             mistakes: 'Mistakes, most serious first', line: 'Line', lines: 'Lines', why: 'What it causes', hint: 'Hint', fix: 'Show the corrected line', noMistakes: 'No mistake found against the task.',
             each: 'Your work, line by line', mark: { ok: 'Fine', weak: 'Weak', mistake: 'Mistake' }, skipped: 'Not explained in this review.', use: 'Why it is here',
             weak: 'What a strict reviewer would still criticise', test: 'Test this yourself', input: 'Try', expected: 'It should give', next: 'Practise this next',
-            advice: 'The AI read your work but did not run it, and it can be wrong. Run it yourself.' },
+            live: 'The AI wrote this just now. It can contain mistakes, so check important points in the lesson.', advice: 'It read your work but did not run it. Run it yourself.' },
         bn: { title: 'আপনার কাজ নিয়ে মতামত', verdict: { correct: 'যা চাওয়া হয়েছিল, সব ঠিক আছে', has_mistakes: 'এখনো ঠিক হয়নি', incomplete: 'এখনো শেষ হয়নি', no_attempt: 'এখনো চেষ্টা করেননি' },
             asked: 'কাজটিতে যা যা চাওয়া হয়েছে', result: { met: 'হয়েছে', style_only: 'হয়েছে, তবে আরেকটু গুছিয়ে নিন', wrong: 'ভুল', missing: 'বাকি' },
             mistakes: 'ভুলগুলো, সবচেয়ে বড়টি আগে', line: 'লাইন', lines: 'লাইন', why: 'এতে কী সমস্যা হয়', hint: 'হিন্ট', fix: 'ঠিক লাইনটি দেখুন', noMistakes: 'কাজটিতে যা চাওয়া হয়েছে তার সঙ্গে মিলিয়ে কোনো ভুল পাওয়া যায়নি।',
             each: 'আপনার কাজ, এক এক লাইন করে', mark: { ok: 'ঠিক আছে', weak: 'দুর্বল', mistake: 'ভুল' }, skipped: 'এখানে এটি বোঝানো হয়নি।', use: 'এটি কেন দরকার',
             weak: 'কড়া একজন পরীক্ষক তবু যা বলতেন', test: 'নিজে চালিয়ে দেখুন', input: 'এটি দিন', expected: 'যা দেখানোর কথা', next: 'এরপর যা অনুশীলন করবেন',
-            advice: 'AI আপনার কাজ শুধু পড়েছে, চালিয়ে দেখেনি। তাই AI-এর ভুল হতে পারে। নিজে চালিয়ে দেখুন।' }
+            live: 'এই উত্তরটি AI এইমাত্র লিখেছে। এতে ভুল থাকতে পারে, তাই জরুরি কথাগুলো পাঠের সঙ্গে মিলিয়ে নিন।', advice: 'AI আপনার কাজ শুধু পড়েছে, চালিয়ে দেখেনি। নিজে চালিয়ে দেখুন।' }
     };
     const el = (tag, text, parent, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; parent.appendChild(node); return node; };
     // Words in `backticks` are shown as code; everything else stays plain text.
@@ -57,7 +57,7 @@ const CodeReview = (() => {
         if (review.weaknesses.length) { const list = el('ul', undefined, section(t.weak)); review.weaknesses.forEach(w => prose(w, list, 'li')); }
         if (review.test) { const list = el('dl', undefined, section(t.test), 'code-review-test'); for (const [label, value] of [[t.input, review.test.input], [t.expected, review.test.expected]]) { el('dt', label, list); prose(value, list, 'dd'); } }
         prose(review.next, section(t.next));
-        el('p', t.advice, box, 'muted');
+        el('p', t.live + ' ' + t.advice, box, 'chat-live');
         return box;
     }
     return { render, UI };

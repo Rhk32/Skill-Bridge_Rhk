@@ -30,7 +30,7 @@ const TutorPanel = (() => {
                 // The choices are buttons under the newest reply, so they are not listed twice.
                 const content = m === state.messages.at(-1) && m.options?.length ? m.content.replace(m.options.map(o => '- ' + o).join('\n'), '').trim() : m.content;
                 if (m.role === 'assistant' && typeof CppTutorMarkdown !== 'undefined') CppTutorMarkdown.render(content, body); else body.textContent = content;
-                if (m.role === 'assistant' && m.more && !m.options?.length) TutorChat.live(body, m.content, shown);
+                if (m.role === 'assistant' && m.more) TutorChat.live(body, m.content, shown);
             }
             if (state.busy) TutorChat.waiting(log, t.tutor);
             const last = state.messages.at(-1);

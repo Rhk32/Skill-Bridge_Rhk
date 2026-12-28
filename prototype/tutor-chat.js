@@ -12,7 +12,8 @@ const TutorChat = (() => {
     // Under an answer that the AI wrote just now. Prepared and reviewed texts do not need it.
     const LIVE = { en: 'The AI wrote this just now. It can contain mistakes, so check important points in the lesson.', bn: 'এই উত্তরটি AI এইমাত্র লিখেছে। এতে ভুল থাকতে পারে, তাই জরুরি কথাগুলো পাঠের সঙ্গে মিলিয়ে নিন।' };
     const PREPARED = /SkillBridge prepared this answer beforehand|SkillBridge আগে থেকে তৈরি করে রেখেছে/;
-    function live(body, content, language) { if (!PREPARED.test(content)) make('p', 'chat-live', body.parentElement, LIVE[language === 'bn' ? 'bn' : 'en']); }
+    function note(parent, language, texts = LIVE) { return make('p', 'chat-live', parent, texts[language === 'bn' ? 'bn' : 'en']); }
+    function live(body, content, language) { if (!PREPARED.test(content)) note(body.parentElement, language); }
     // Three quiet dots where the answer will be. The status line under the box says the same for screen readers.
     function waiting(log, name) { const dots = row(log, 'assistant', name, 'chat-dots', 'div'); dots.parentElement.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 3; i++) make('i', '', dots); }
     // draw() builds the box again. Afterwards the page has not moved, and the box shows the newest question, or the place the reader was at.
@@ -32,6 +33,6 @@ const TutorChat = (() => {
         if (more && asked && (edge < 84 || edge > innerHeight * .4)) window.scrollBy({ top: edge - 84, behavior });
         state.shown = count; state.waited = state.busy;
     }
-    return { row, live, waiting, draw };
+    return { row, note, live, waiting, draw };
 })();
 if (typeof module !== 'undefined') module.exports = TutorChat;
