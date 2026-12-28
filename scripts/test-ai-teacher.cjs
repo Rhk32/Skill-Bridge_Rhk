@@ -139,6 +139,10 @@ const bad400 = e => e.statusCode === 400;
             const { reply } = await tutor().help({ version: 2, lessonId: 'cpp_basics', activityId: 'lesson-content', language: 'en', question: 'What is a static variable?', history: [], interaction: null });
             assert.doesNotMatch(reply, /addBonus/); assert.match(reply, /keeps its value between calls/); assert.match(reply, /A visit counter/); assert.equal(sent.length, 1, 'no second try by the smaller model');
         });
+        await test('a reply that is all thinking and no text gets one short second try', async () => {
+            const efforts = []; global.fetch = async (_, o) => { efforts.push(JSON.parse(o.body).reasoning_effort); return { ok: true, status: 200, json: async () => ({ choices: [efforts.length === 1 ? { finish_reason: 'length', message: { content: '' } } : { finish_reason: 'stop', message: { content: '@@kind answer\n@@answer\nA load balancer shares requests between servers.' } }] }) }; };
+            assert.match((await ask('Why would a shop need two servers?')).reply, /shares requests/); assert.deepEqual(efforts, ['medium', 'low']);
+        });
         await test('a follow-up asks for a decision, a new idea for a concept, and Bangla keeps terms in English and stays polite', async () => {
             const { questionRules, plainTerms, finalCheck } = await import('../services/tutor-format.mjs');
             const kinds = (q, talking) => /and the kind: ([^.]*)\./.exec(questionRules('en', true, false, q, talking))[1];

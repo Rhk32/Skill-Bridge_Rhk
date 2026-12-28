@@ -27,7 +27,7 @@ const CppAiTutorUI={
                 const b=button(label,'suggest',suggestions,()=>{session.draft=value;session.save();const input=host.querySelector('[data-tutor-input]');input.value=value;resize(input);input.focus();});b.disabled=!!session.busy;
             }
             const transcript=el('div',undefined,panel,'tutor-transcript');transcript.setAttribute('role','log');transcript.setAttribute('aria-label',t.title);
-            for(const m of session.messages){const message=TutorChat.row(transcript,m.role,m.role==='user'?t.student:t.tutor,'tutor-message');if(m.role==='assistant')CppTutorMarkdown.render(m.content,message);else message.textContent=m.content;}
+            for(const m of session.messages){const message=TutorChat.row(transcript,m.role,m.role==='user'?t.student:t.tutor,'tutor-message');if(m.role==='assistant'){CppTutorMarkdown.render(m.content,message);if(!m.content.startsWith('**'+t.guided))TutorChat.live(message,m.content,language);}else message.textContent=m.content;}
             if(session.busy)TutorChat.waiting(transcript,t.tutor);
             const newest=session.messages.at(-1);
             if(newest?.role==='assistant'&&!session.busy&&!newest.content.startsWith('**'+t.guided)&&typeof TutorPanel!=='undefined')TutorPanel.deeper(panel,language,question=>{session.draft=question;submit(false);});
@@ -55,7 +55,7 @@ const CppAiTutorUI={
             session.busy=true;session.error=null;session.fallback=false;const ticket=onRequest();session.save();const hadFocus=host.contains(document.activeElement);repaint();if(hadFocus)focus('[data-tutor-status]');
             try{
                 const response=await fetch('/api/cpp/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(policy.timeoutMs+5000),body:JSON.stringify(body)});const data=await response.json();
-                if(!response.ok){session.error=response.status===429||(response.status===503&&typeof data.error==='string'&&data.error.includes('budget'))?'limited':'error';throw Error('Tutor unavailable.');}
+                if(!response.ok){session.error=response.status===429||response.status===503?'limited':'error';throw Error('Tutor unavailable.');}
                 const guided=data.help?.source==='guided';
                 if(!data.help||Object.keys(data.help).sort().join(',')!==(guided?'reply,source':'reply')||typeof data.help.reply!=='string'||!data.help.reply.trim()||data.help.reply.length>policy.outputChars)throw Error('Invalid reply.');
                 const content=guided?'**'+catalog.chatUi[body.language].guided+'**\n\n'+data.help.reply:data.help.reply;

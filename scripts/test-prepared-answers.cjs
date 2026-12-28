@@ -64,7 +64,9 @@ const assert=require('node:assert/strict'),{execFileSync,spawnSync}=require('nod
         pointer:['What is a pointer?','পয়েন্টার কী?'],phishing:['What is phishing?'],docker:['What is Docker?'],
         'base-case':['What happens if I forget the base case in recursion?','What is a base case?','And without a base case?','base case কী?'],caching:['What is caching?','Caching কী, আর কখন ব্যবহার করা উচিত না?','ক্যাশিং কী?'],
         'router-switch':['What is the difference between a router and a switch?','Router আর switch-এর পার্থক্য কী?','রাউটার আর সুইচের মধ্যে পার্থক্য কী?'],cpc:['How do I calculate cost per click?','What is CPC?','CPC কী?'],const:['What does const mean in C++?','const কী?'],
-        mode:['What is the mode in statistics?','একই মান বারবার থাকলে কোনটা নেব?','প্রচুরক কী?'],'process-thread':['What is the difference between a process and a thread?','process আর thread এর পার্থক্য কী?'],'get-post':['What is the difference between GET and POST?','GET আর POST এর পার্থক্য কী?']};
+        mode:['What is the mode in statistics?','একই মান বারবার থাকলে কোনটা নেব?','প্রচুরক কী?'],'process-thread':['What is the difference between a process and a thread?','process আর thread এর পার্থক্য কী?'],'subnet-mask':['subnet mask কী আর কেন লাগে?','What is a subnet mask?'],correlation:['What is the difference between correlation and causation? Give an example.'],constexpr:['C++ এ const কেন ব্যবহার করি, আর constexpr কখন?','What is the difference between const and constexpr?'],
+        'password-storage':['Is it a good idea to store passwords with MD5?','How should I store passwords?'],'conversion-rate':['conversion rate কী? সংখ্যা দিয়ে একটি উদাহরণ দিন।','What is a conversion rate?'],'rate-or-visitors':['আমার দোকানের জন্য কোনটা বেশি জরুরি, conversion rate নাকি ভিজিটর বাড়ানো?'],
+        'get-post':['What is the difference between GET and POST?','GET আর POST এর পার্থক্য কী?']};
     for(const [id,questions] of Object.entries(same))for(const q of questions){
         const language=/[\u0980-\u09FF]/.test(q)?'bn':'en',reply=preparedAnswer(turn(q),language);
         assert(reply,'no prepared answer for: '+q);

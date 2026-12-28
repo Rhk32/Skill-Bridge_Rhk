@@ -74,9 +74,9 @@ export function createConversationalTutor({env=process.env,now=Date.now,prepared
             ]});
             // The answer itself needs its room: without it the lesson text stays out.
             const full=note&&build(true),{messages,outputTokens}=full&&full.outputTokens>=2400?full:build(false);
-            // The answers of 5.5 were written almost without thinking first, and five of eleven held a wrong fact. The model may
-            // think longer when there is room for it (Bangla needs more of it for the text); a second try after a reply without text keeps to the shorter way.
-            const request={reasoning_effort:!explainMistake&&outputTokens>=(language==='bn'?3400:2600)?'high':'medium',max_completion_tokens:outputTokens,...(explainMistake?{response_format:{type:'json_schema',json_schema:mistakeSchema(attempt.type)}}:{}),messages};
+            // "high" is not used: on 28 Dec 2026 three of twelve live calls thought until the room was used up and wrote no text.
+            // A second try after a reply without text thinks as little as possible, so that the learner gets an answer.
+            const request={reasoning_effort:'medium',max_completion_tokens:outputTokens,...(explainMistake?{response_format:{type:'json_schema',json_schema:mistakeSchema(attempt.type)}}:{}),messages};
             const started=now();
             try{return await once(request,policy.timeoutMs);}
             catch(error){
@@ -85,7 +85,7 @@ export function createConversationalTutor({env=process.env,now=Date.now,prepared
                 const refused=error.aiFailureCategory==='upstream_http'&&error.upstreamStatus===400;
                 if(!refused&&!['output_validation','invalid_json'].includes(error.aiFailureCategory)||left<4000){if(error.usable)return error.usable;throw error;}
                 // A correct answer that only lacks a part is kept in case the second try fails.
-                const again=error.usable?{...request,max_completion_tokens:Math.max(1700,request.max_completion_tokens-80),messages:[...request.messages,{role:'system',content:lacksNote(error.lacking)}]}:refused&&explainMistake?{...request,response_format:undefined,messages:[...request.messages,{role:'system',content:'Reply with only one JSON object of this form: '+JSON.stringify(request.response_format.json_schema.schema)}]}:{...request,reasoning_effort:'medium'};
+                const again=error.usable?{...request,max_completion_tokens:Math.max(1700,request.max_completion_tokens-80),messages:[...request.messages,{role:'system',content:lacksNote(error.lacking)}]}:refused&&explainMistake?{...request,response_format:undefined,messages:[...request.messages,{role:'system',content:'Reply with only one JSON object of this form: '+JSON.stringify(request.response_format.json_schema.schema)}]}:{...request,reasoning_effort:'low'};
                 try{return await once(again,Math.min(policy.timeoutMs,left),true);}catch(second){if(error.usable)return error.usable;throw second;}
             }
         };
