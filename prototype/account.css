@@ -10,6 +10,8 @@
 @media(max-width:620px) { .cpp-platform .account-button { padding:6px;gap:0;justify-content:center;width:44px; } .cpp-platform .sticky-platform-header .account-button .account-label { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); } }
 
 html.account-open { overflow:hidden; }
+/* bending glass is drawn again for every picture of the window's movement; under the dark cover plain glass looks the same */
+html.account-open .is-bent { -webkit-backdrop-filter:blur(8px) saturate(1.9)!important;backdrop-filter:blur(8px) saturate(1.9)!important; } html.account-open main * { animation-play-state:paused!important; }
 .account { width:min(960px,calc(100vw - 40px));max-width:none;max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:34px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 60px 120px -30px rgba(0,0,0,.6);overflow:hidden;font:400 16px/1.55 'DM Sans','Anek Bangla','Nirmala UI',sans-serif; }
 .account::backdrop { background:rgba(8,10,16,.62); }
 .account-card { position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,.86fr) minmax(0,1fr);max-height:calc(100dvh - 32px); } @media(min-width:761px) { .account-card { height:min(728px,calc(100dvh - 32px)); } }

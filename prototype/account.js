@@ -255,9 +255,9 @@ const SkillAccount = (() => {
     const code = src => new Promise((done, bad) => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = bad; document.head.append(s); });
     let bridgeCode = null;
     const warm = () => { new Image().src = artFile('bridge-tall.webp'); if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData || typeof SkillGlow === 'undefined') return; if (typeof SkillBridgeScene === 'undefined') bridgeCode ||= code('bridge.js').catch(() => { bridgeCode = null; }); };
-    // The movement starts when the window is painted: two quick frames in a row, or a fifth of a second at most.
-    const ready = (box, img) => { const from = performance.now(), go = () => box.classList.remove('is-held'); setTimeout(go, 240); let last = 0, quick = 0;
-        const look = now => { quick = last && now - last < 26 ? quick + 1 : 0; last = now; if (quick >= 2 || now - from > 200) go(); else requestAnimationFrame(look); }; Promise.race([img.decode().catch(() => {}), new Promise(done => setTimeout(done, 120))]).then(() => requestAnimationFrame(look)); };
+    // The movement starts when the window is painted: two quick frames in a row, mostly after a twentieth of a second and never later than half a second.
+    const ready = (box, img) => { const from = performance.now(), go = () => box.classList.remove('is-held'); setTimeout(go, 480); let last = 0, quick = 0;
+        const look = now => { quick = last && now - last < 26 ? quick + 1 : 0; last = now; if (quick >= 2 || now - from > 440) go(); else requestAnimationFrame(look); }; Promise.race([img.decode().catch(() => {}), new Promise(done => setTimeout(done, 120))]).then(() => requestAnimationFrame(look)); };
     // Waking the graphics card can stop the page for a tenth of a second. So it happens after the opening movement, when nothing moves: the still picture looks the same.
     const still = async box => { await Promise.allSettled(box.getAnimations({ subtree: true }).filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished)); await new Promise(done => window.requestIdleCallback ? requestIdleCallback(done, { timeout: 400 }) : setTimeout(done, 60)); };
     // The pictures of the page behind the window stand still while it is open, so all the power goes to the window.

@@ -39,8 +39,18 @@ export function calculate(source){
 }
 const show=v=>String(Number(Math.abs(v)>=1?v.toFixed(2):v.toPrecision(3)));
 // `bad` is true when a marker could not be calculated; the learner then sees the sum itself, never the marker.
-export function fillSums(text){
-    let bad=false;
+// The AI likes to write one result twice: [[= 1 * 1]] = [[= 1]], or [[= 121/4]] ≈ 30.25. It becomes "1 * 1 = 1", or
+// only the result when the sum already stands in front of it.
+const TWICE=/\[\[=([^\[\]]{1,300})\]\]((?:[ \t]*[=≈][ \t]*(?:\[\[=[^\[\]]{1,300}\]\]|\d[\d,]*(?:\.\d+)?(?![\d.,]*\d|[ \t]*[-+*/×÷^%(])))+)/g;
+const oneResult=text=>text.replace(TWICE,(all,first,rest,at)=>{
+    const value=calculate(first);if(value===null)return all;
+    const others=rest.split(/[=≈]/).length>1?[...rest.matchAll(/\[\[=([^\[\]]+)\]\]|(\d[\d,]*(?:\.\d+)?)/g)].map(m=>calculate(m[1]??m[2].replace(/,/g,''))):[];
+    if(!others.every(v=>v!==null&&show(v)===show(value)))return all;
+    const last=/(\d[\d,]*(?:\.\d+)?)$/.exec(rest)?.[1]||`[[= ${first.trim()}]]`,known=/[=≈:][ \t]*$/.test(text.slice(0,at))&&/[=≈][ \t]*$/.test(text.slice(0,at));
+    return !known&&/[-+*/^%]/.test(first)&&!/[a-z]/i.test(first)&&first.length<=60?`${first.trim()} ${/≈/.test(rest)?'≈':'='} ${last}`:last;
+});
+export function fillSums(source){
+    const text=oneResult(source);let bad=false;
     return {text:text.replace(/\[\[=([^\[\]]{1,300})\]\]/g,(_,sumText)=>{const v=calculate(sumText);if(v===null){bad=true;return '`'+sumText.trim().replace(/`/g,'')+'`';}return show(v);}),get bad(){return bad;}};
 }
 
@@ -60,7 +70,7 @@ function readList(raw){
     return values.length>2&&values.every(Number.isFinite)?values:null;
 }
 // "106/4 = [[= 106/4]] = 26.5" gives the learner the same result twice.
-export const onceEach=text=>text.replace(new RegExp(`([=≈]\\s*)(${NUM})(?:\\s*=\\s*\\2)+(?![\\d.]*\\d|\\s*[-+*/×÷^%])`,'g'),'$1$2');
+export const onceEach=text=>text.replace(new RegExp(`([=≈]\\s*)(${NUM})(?:[ \\t]*[=≈][ \\t]*\\2)+(?![\\d.]*\\d|,\\d|[ \\t]*[-+*/×÷^%])`,'g'),'$1$2');
 // Returns the text with wrong results replaced, and what was wrong. `known` is what the learner or the lesson
 // wrote: a sum quoted from there is left alone.
 export function checkSums(text,known=''){
