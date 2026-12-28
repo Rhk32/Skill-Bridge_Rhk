@@ -16,7 +16,7 @@ The server reads these optional environment settings at startup. No setting need
 
 Tutor JSON requests are limited to 128 KiB and accepted replies to 16000 characters. Other existing API body limits remain unchanged. Public `GET /api/cpp/tutor/config` exposes only input/history/display/timeout numbers, never credentials. There is no fixed number of educational questions. The existing `AI_REQUEST_BUDGET`, `AI_RATE_LIMIT_MAX_REQUESTS`, `AI_RATE_LIMIT_WINDOW_MS`, and `AI_MAX_CONCURRENT_REQUESTS` apply to tutor inference as well as the older AI routes.
 
-Identical normalized requests coalesce in flight and reuse a bounded, two-minute process cache. Its keys are hashes, and it holds at most 64 requests. Different questions, recent conversation, language or activity context produce separate entries. Cache hits require no inference reservation. Failed requests are not cached. These process-local controls reset on restart and are separate for each server instance; they are not guaranteed billing limits. Browser storage is not an authentication or abuse-control boundary.
+Identical normalized requests coalesce in flight and reuse a bounded process cache for two minutes (six hours for a first question outside protected tasks). Its keys are hashes, and it holds at most 64 requests. Different questions, recent conversation, language or activity context produce separate entries. Cache hits require no inference reservation. Failed requests are not cached. These process-local controls reset on restart and are separate for each server instance; they are not guaranteed billing limits. Browser storage is not an authentication or abuse-control boundary.
 
 ## Conversation and privacy
 

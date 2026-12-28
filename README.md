@@ -80,7 +80,7 @@ GROQ_API_KEY=your_key node server.mjs    # turns on the AI features (Mac or Linu
 node scripts/run-tests.cjs --no-browser  # automated tests with a mocked AI
 ```
 
-There are 28 automated test suites. Without `--no-browser`, the run also includes the Chrome browser suite.
+There are 31 automated test suites. Without `--no-browser`, the run also includes the Chrome browser suite.
 
 ## What is in this repository
 

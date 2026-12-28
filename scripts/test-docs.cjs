@@ -102,7 +102,7 @@ async function start() {
         }
         assert.match(read('server.mjs'), /const BODY_LIMIT = 16384;/); has('16 KiB');
         // Cache lifetimes and sizes.
-        assert.match(read('services/cpp-tutor-chat.mjs'), /expires:now\(\)\+120000/); assert.match(read('services/cpp-tutor-chat.mjs'), /cache\.size>=64/);
+        assert.match(read('services/cpp-tutor-chat.mjs'), /expires:now\(\)\+\(open&&!resolved\.history\.length\?6\*3600000:120000\)/); has('for 6 hours'); const {topics} = await import('../services/prepared-answers.mjs'); has(topics.length + ' questions that beginners ask most'); assert.match(read('services/cpp-tutor-chat.mjs'), /cache\.size>=64/);
         assert.match(read('services/career-guide.mjs'), /expires:now\(\)\+120000/); assert.match(read('services/career-guide.mjs'), /cache\.size>=32/);
         assert.match(read('services/cpp-tutor.mjs'), /expires:now\(\)\+300000/);
         assert.match(limits, /100 \* \(backup \? 4 : 1\)/); assert.match(limits, /10 \* \(backup \? 2 : 1\)/); assert.match(limits, /2 \* \(backup \? 2 : 1\)/); has('400 calls, 20 per 60 s and 4 at once');

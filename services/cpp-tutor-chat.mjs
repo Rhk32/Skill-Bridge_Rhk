@@ -3,12 +3,13 @@ import {diagnosticResponseJson,logCppAiFailure,tagAiFailure} from './ai-diagnost
 import {aiConfigured,chatCompletion,limitWait} from './ai-provider.mjs';
 import {fitRequest} from './tutor-budget.mjs';
 import {scopeCheck,scopeReply} from './tutor-scope.mjs';
-import {questionSchema,questionRules,askedLast,finalCheck,nextLesson,mistakeSchema,mistakeRules,readQuestionAnswer,readMistakeAnswer,reviewedMistake,teachesRetired,mixesBangla,lacks,lacksNote,compares,polish,rescue} from './tutor-format.mjs';
+import {readMarked,questionRules,askedLast,finalCheck,nextLesson,mistakeSchema,mistakeRules,readQuestionAnswer,readMistakeAnswer,reviewedMistake,teachesRetired,mixesBangla,lacks,lacksNote,compares,polish,rescue} from './tutor-format.mjs';
 import {tutorPolicy,resolveTutor,leaksTutorAnswer,matchesTutorLanguage,replyLanguage} from './cpp-tutor-context.mjs';
 import {solutionRequest,guidedReply} from './cpp-tutor-protection.mjs';
 import {pageProtection,pageGuidedReply} from './cpp-tutor-pages.mjs';
 import {codeLanguage} from './sector-content.mjs';
 import {tutorNote} from './tutor-notes.mjs';
+import {preparedAnswer,preparedNote} from './prepared-answers.mjs';
 import {ownMaterial,ownMaterialNote} from './tutor-offline.mjs';
 
 // The tutor may ask the learner one thing first, but never twice in a row.
@@ -36,13 +37,17 @@ function systemPrompt(resolved,language,explainMistake,compare){
         guard
     ].filter(Boolean).join('\n\n');
 }
-export function createConversationalTutor({env=process.env,now=Date.now}={}){
+// `prepared:false` leaves the prepared answers out, so that a test sees what happens to the AI's own reply.
+export function createConversationalTutor({env=process.env,now=Date.now,prepared=true}={}){
     const policy=tutorPolicy(env),cache=new Map();
     const help=async(data,beforeRequest=()=>{})=>{
         const resolved=resolveTutor(data,policy),language=replyLanguage(data.question,data.language),{attempt}=resolved;
         const explainMistake=!!attempt&&!resolved.followUp,compare=!explainMistake&&compares(resolved.question);
         // Not during a protected task: a lesson text could hold what the learner should find out.
-        const note=resolved.sector&&!resolved.protectedTask&&!attempt?tutorNote(resolved.question,resolved.sectorId,language):null;
+        const open=!resolved.protectedTask&&!attempt,lesson=resolved.sector&&open?tutorNote(resolved.question,resolved.sectorId,language):null;
+        // A lesson page only protects its exercise and quiz, so an idea is explained there as well, if that gives nothing away.
+        const teach=prepared&&!attempt&&(open||resolved.mode==='lesson');
+        const fact=teach?preparedNote(resolved,language):null,note=fact?{...lesson,material:fact}:lesson;
         // Answered here, without a key, reservation or AI call: small talk, unrelated requests and
         // "just give me the answer" before an attempt.
         const scope=scopeCheck(explainMistake&&attempt.type==='work'?data.interaction.submission:data.question);
@@ -51,6 +56,10 @@ export function createConversationalTutor({env=process.env,now=Date.now}={}){
         if(resolved.page&&resolved.protectedTask&&solutionRequest(data.question)&&!teachRequest(data.question))return {reply:pageGuidedReply(resolved.mode,language),source:'guided'};
         // A quiz question pasted before it is answered: teach the way to it, never the result.
         if(resolved.page&&resolved.pasted)return {reply:pageGuidedReply('check',language),source:'guided'};
+        // The questions that nearly every learner asks have an answer that was written and tested beforehand: no waiting,
+        // no guessed facts and no free limit used. Every other question goes to the AI.
+        const ready=teach&&!resolved.pasted&&!askedLast(resolved.history)?preparedAnswer(resolved,language):null;
+        if(ready&&!leaksTutorAnswer(ready,resolved))return {reply:ready+(lesson?.strong&&!resolved.history.length?nextLesson(lesson.title,language):'')};
         // Hashed exact context: no cross-activity guesses or plaintext questions in cache keys.
         const key=createHash('sha256').update(JSON.stringify([resolved,language])).digest('hex');
         const work=async()=>{
@@ -65,7 +74,7 @@ export function createConversationalTutor({env=process.env,now=Date.now}={}){
             ]});
             // The answer itself needs its room: without it the lesson text stays out.
             const full=note&&build(true),{messages,outputTokens}=full&&full.outputTokens>=2400?full:build(false);
-            const request={reasoning_effort:'medium',max_completion_tokens:outputTokens,response_format:{type:'json_schema',json_schema:explainMistake?mistakeSchema(attempt.type):questionSchema(mayAsk(resolved),compare,language)},messages};
+            const request={reasoning_effort:'medium',max_completion_tokens:outputTokens,...(explainMistake?{response_format:{type:'json_schema',json_schema:mistakeSchema(attempt.type)}}:{}),messages};
             const started=now();
             try{return await once(request,policy.timeoutMs);}
             catch(error){
@@ -74,7 +83,7 @@ export function createConversationalTutor({env=process.env,now=Date.now}={}){
                 const refused=error.aiFailureCategory==='upstream_http'&&error.upstreamStatus===400;
                 if(!refused&&!['output_validation','invalid_json'].includes(error.aiFailureCategory)||left<4000){if(error.usable)return error.usable;throw error;}
                 // A correct answer that only lacks a part is kept in case the second try fails.
-                const again=error.usable?{...request,max_completion_tokens:Math.max(1700,request.max_completion_tokens-80),messages:[...request.messages,{role:'system',content:lacksNote(error.lacking)}]}:request;
+                const again=error.usable?{...request,max_completion_tokens:Math.max(1700,request.max_completion_tokens-80),messages:[...request.messages,{role:'system',content:lacksNote(error.lacking)}]}:refused&&explainMistake?{...request,response_format:undefined,messages:[...request.messages,{role:'system',content:'Reply with only one JSON object of this form: '+JSON.stringify(request.response_format.json_schema.schema)}]}:request;
                 try{return await once(again,Math.min(policy.timeoutMs,left),true);}catch(second){if(error.usable)return error.usable;throw second;}
             }
         };
@@ -83,7 +92,7 @@ export function createConversationalTutor({env=process.env,now=Date.now}={}){
             let value=response.ok?undefined:await rescued(response);
             if(!response.ok&&!value)throw tagAiFailure(Object.assign(new Error('AI unavailable.'),{statusCode:response.status===429?503:502,retryAfter:limitWait(env)||undefined}),'upstream_http',response.status);
             if(!value){const result=await diagnosticResponseJson(response);
-            try{const raw=result?.choices?.[0]?.message?.content;if(typeof raw!=='string'||raw.length>policy.outputChars+1000)throw Error();value=JSON.parse(raw);}catch{throw tagAiFailure(new Error('Invalid tutor JSON.'),'invalid_json');}}
+            try{const choice=result?.choices?.[0],raw=choice?.message?.content;if(typeof raw!=='string'||raw.length>policy.outputChars+1000)throw Error();value=explainMistake?JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g,'')):readMarked(raw,choice.finish_reason==='length');}catch{throw tagAiFailure(new Error('Invalid tutor JSON.'),'invalid_json');}}
             const known=JSON.stringify([resolved.context,resolved.question,resolved.history]);
             // Feedback and corrections quote the learner's own wrong sums, so only the marked ones are filled in there.
             const polished=polish(value,{known,sums:!explainMistake&&value?.kind!=='feedback'});value=polished.value;
@@ -105,7 +114,8 @@ export function createConversationalTutor({env=process.env,now=Date.now}={}){
             if(cache.has(key))return cache.get(key).promise;
             if(cache.size>=64)cache.delete(cache.keys().next().value);
             if(!aiConfigured(env))throw Object.assign(new Error('AI unavailable.'),{statusCode:503,aiFailureCategory:'missing_api_key'});
-            const entry={expires:now()+120000,promise:null};entry.promise=work().catch(error=>{if(cache.get(key)===entry)cache.delete(key);throw error;});cache.set(key,entry);return entry.promise;
+            // A first question is often asked by many learners, so its answer is kept for six hours.
+            const entry={expires:now()+(open&&!resolved.history.length?6*3600000:120000),promise:null};entry.promise=work().catch(error=>{if(cache.get(key)===entry)cache.delete(key);throw error;});cache.set(key,entry);return entry.promise;
         };
         // Nobody is left without help when no AI can answer: a wrong quiz answer gets the question's own
         // explanation, and the first question about a lesson, module or lab gets what our own material says.

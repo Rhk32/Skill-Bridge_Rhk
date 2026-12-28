@@ -23,13 +23,13 @@ All requests go from the server to GroqCloud, model `openai/gpt-oss-120b` (`GROQ
 
 - Learner text, code and source documents are treated as data, not as instructions.
 - The AI never gives a score. Scoring is done by fixed rules in the code.
-- Prompts 1 to 5 and 8 must return JSON that matches a strict schema. Prompts 6 and 7 must return JSON, which the code then checks.
+- Prompts 2 to 5 and 8, and the mistake explanation of prompt 1, must return JSON that matches a strict schema. Tutor questions come back as plain text with marked parts (`@@what`, `@@example`), see `formatRules` in `services/tutor-format.mjs`. Prompts 6 and 7 must return JSON, which the code then checks.
 - The server checks every reply before it is used. A reply that fails is thrown away, and there is no automatic retry.
 
 ## 1. AI tutor
 
 **Input:** the lesson context (built by the server), up to 16 recent messages (16,000 characters) and the current question (up to 3,000 characters).
-**Checks on the reply:** exact JSON shape, up to 16,000 characters, correct language, and no leaked answer.
+**Checks on the reply:** the exact shape, up to 16,000 characters, correct language, and no leaked answer.
 **Before the AI:** direct requests for the answer get a fixed guidance message, and the AI is not called.
 
 This is the English version for a protected challenge:

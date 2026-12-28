@@ -69,7 +69,7 @@ async function start(env={}){
             const first=await tutor.help(request());assert.equal(first.reply,'A reference is another name.');
             const second={...request(),language:'bn',question:'Then why does it change?',history:[{role:'user',content:request().question},{role:'assistant',content:first.reply}]};assert.match((await tutor.help(second)).reply,/ভেরিয়েবলের/);
             assert.equal(sent[1].body.messages.at(-4).content,request().question);assert.match(sent[1].body.messages[0].content,/natural Bangla/);assert.match(sent[1].body.messages[0].content,/DIFFERENT analogy/);assert.match(sent[1].body.messages[0].content,/UNTRUSTED DATA/);
-            assert.equal(sent[0].body.model,'openai/gpt-oss-120b');assert.equal(sent[0].body.max_completion_tokens,3500);assert.equal(sent[0].body.response_format.json_schema.schema.properties.hintId,undefined);
+            assert.equal(sent[0].body.model,'openai/gpt-oss-120b');assert.equal(sent[0].body.max_completion_tokens,3500);assert.equal(sent[0].body.response_format,undefined,'questions come back as marked text');assert.match(sent[0].body.messages[0].content,/The first line is "@@kind"/);
         });
         await test('exact requests coalesce/cache but new questions, history, languages, activities and mistakes produce new calls',async()=>{
             let calls=0,reserves=0;global.fetch=async(url,options)=>{calls++;await new Promise(r=>setTimeout(r,10));return response(JSON.parse(options.body).messages[0].content.includes('natural Bangla')?'ভেরিয়েবলের মানের পরিবর্তন দেখুন। অন্য একটি ছোট উদাহরণ নিয়ে চেষ্টা করুন।':'Trace the variable and try a smaller example.');};const tutor=createConversationalTutor({env});
@@ -78,7 +78,7 @@ async function start(env={}){
             for(const block of ['block-a','block-b']){const d=request('challenge-1');d.interaction={selection:{update:block},incorrectAttempts:[{update:block}],attemptCount:1,hintLevel:1,completed:false};await tutor.help(d);}assert.equal(calls,6);
         });
         await test('generated response validation rejects malformed JSON, empty/oversized replies and unfinished solutions',async()=>{
-            for(const raw of ['{','null',JSON.stringify({kind:'answer',sections:[{part:'answer',text:''}]}),JSON.stringify({kind:'answer',sections:[{part:'answer',text:'x'.repeat(16001)}]}),JSON.stringify({kind:'answer',sections:[{part:'answer',text:'Use wallet += 4;'}]}),JSON.stringify({reply:'okay'}),JSON.stringify({...{kind:'answer',sections:[{part:'answer',text:'okay'}]},extra:'bad'})]){
+            for(const raw of ['{','null',JSON.stringify({kind:'answer',sections:[{part:'answer',text:''}]}),JSON.stringify({kind:'answer',sections:[{part:'answer',text:'x'.repeat(16001)}]}),JSON.stringify({kind:'answer',sections:[{part:'answer',text:'Use wallet += 4;'}]}),JSON.stringify({reply:'okay'})]){
                 global.fetch=async()=>({ok:true,status:200,json:async()=>({choices:[{message:{content:raw}}]})});await assert.rejects(createConversationalTutor({env}).help(request('challenge-1')),e=>['invalid_json','output_validation'].includes(e.aiFailureCategory));
             }
         });

@@ -453,7 +453,7 @@ function renderCppAiHistory() {
         const heading = document.createElement("h3");heading.textContent = "Archived " + new Date(item.archivedAt).toLocaleString();section.appendChild(heading);
         item.plan.tasks.forEach((task,index) => {
             const title = document.createElement("h4");title.textContent = task.title;section.appendChild(title);
-            const instructions = document.createElement("p");instructions.textContent = task.detail;section.appendChild(instructions);
+            const instructions = document.createElement("p");instructions.textContent = task.detail;instructions.style.whiteSpace = "pre-wrap";section.appendChild(instructions);
             for (const [label, value] of [["Saved solution",item.work?.planSignature === JSON.stringify(item.plan) ? item.work.solutions?.[index] : null],["Workspace draft",item.drafts[index]]]) {
                 if (typeof value !== "string" || !value.trim()) continue;
                 const caption = document.createElement("p");caption.textContent = label;section.appendChild(caption);

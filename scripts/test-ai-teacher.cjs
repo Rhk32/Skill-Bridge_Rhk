@@ -18,9 +18,9 @@ const bad400 = e => e.statusCode === 400;
 (async () => {
     const { reviewCppCode, reviewSchema } = await import('../services/cpp-review.mjs');
     const { createConversationalTutor } = await import('../services/cpp-tutor-chat.mjs');
-    const { questionSchema } = await import('../services/tutor-format.mjs');
+    const { formatRules } = await import('../services/tutor-format.mjs');
     const { sector, sectorChecks, labTask } = await import('../services/sector-content.mjs');
-    const tutor = () => createConversationalTutor({ env });
+    const tutor = () => createConversationalTutor({ env, prepared: false });
     const code = 'int sum(const vector<int>& v) {\n    int total = 0;\n    for (int i = 0; i <= v.size(); i++)\n        total += v[i];\n\n    return total;\n}\n';
     const good = { requirements: [{ requirement: 'Adds every value', result: 'wrong' }], lines: [
         { from: 1, to: 1, does: 'Receives the list.', without_this_line: 'No copy is made.', mark: 'ok' }, { from: 2, to: 2, does: 'Starts the total at 0.', mark: 'ok' },
@@ -111,8 +111,8 @@ const bad400 = e => e.statusCode === 400;
             assert.match(first.reply, /^### One question first/); assert.deepEqual(first.options, ['C++', 'Python']);
             const history = [{ role: 'user', content: 'Is my code right?' }, { role: 'assistant', content: first.reply }];
             await assert.rejects(() => ask('Python', { history }), 'a second question in a row is refused');
-            assert.ok(!sent.at(-1).response_format.json_schema.schema.properties.kind.enum.includes('ask_first'));
-            assert.ok(questionSchema(true).schema.properties.kind.enum.includes('ask_first'));
+            assert.doesNotMatch(sent.at(-1).messages[0].content, /and the kind: [^.]*ask_first/);
+            assert.match(formatRules(true), /and the kind: [^.]*ask_first/);
         });
         await test('feedback on a plan names what is wrong first; run-on lists are split into lines', async () => {
             mock({ kind: 'feedback', sections: parts({ instead: '1. **JavaScript** two months. 2. **Projects** build two. 3. **Apply** for junior jobs.', wrong: '- **Too short**: one week. - **No proof**: no project.', cost: 'No interview.', next: 'Write one function today.' }) });
@@ -134,10 +134,10 @@ const bad400 = e => e.statusCode === 400;
             assert.match((await teach('```cpp\nint countEven(const std::vector<int>& v) {\n    return 0;\n}\n```')).reply, /countEven/);
         });
         await test('an example the learner asked for is never left out, and numbers use one kind of digits', async () => {
-            const { missesExample, compares, questionSchema } = await import('../services/tutor-format.mjs');
+            const { missesExample, compares } = await import('../services/tutor-format.mjs');
             // The real questions and the real first sentence of 28 Dec 2026.
             assert.ok(missesExample('What is the difference between mean and median? Give one short example.', 'The **mean** is the arithmetic average; the **median** is the middle value of a sorted list.')); assert.ok(compares('গড় আর মধ্যকের পার্থক্য কী? ছোট একটি উদাহরণ দিন।') && !compares('What is a mean?') && !compares('Teach me the difference as a lesson'));
-            assert.ok(!questionSchema(true, true).schema.properties.kind.enum.includes('concept') && questionSchema(true).schema.properties.kind.enum.includes('concept'));
+            assert.ok(!/kind: [^.]*concept/.test(formatRules(true, true)) && /kind: [^.]*concept/.test(formatRules(true)));
             assert.ok(missesExample('What is the difference? Give a small example.', 'One is fast.')); assert.ok(missesExample('পার্থক্য কী? একটি উদাহরণ দিন', 'একটি দ্রুত।')); assert.ok(!missesExample('What is it? Give an example.', 'For example, 3 + 4 = 7.')); assert.ok(!missesExample('Explain it without an example', 'It is fast.')); assert.ok(!missesExample('What is it?', 'It is fast.'));
             const replies = async (list, question) => { let n = 0; const bodies = []; global.fetch = async (_, o) => { bodies.push(JSON.parse(o.body)); const a = list[Math.min(n++, list.length - 1)]; return a ? { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ kind: 'answer', sections: parts({ answer: a }) }) } }] }) } : { ok: false, status: 500, headers: { get: () => null } }; }; return { reply: (await ask(question)).reply, bodies }; };
             const better = await replies(['The mean uses every value.', 'The mean uses every value. For example, 2 and 4 give 3.'], 'Mean or median? With an example.'); assert.match(better.reply, /2 and 4 give 3/); assert.equal(better.bodies.length, 2); assert.match(better.bodies[1].messages.at(-1).content, /left out: one tiny example/);
@@ -191,7 +191,7 @@ const bad400 = e => e.statusCode === 400;
             // Found in the live replies of 5.2: one result twice across lines and with commas; SQL's 1 = 1 stays.
             const { fillSums } = await import('../services/tutor-math.mjs'), once = t => onceEach(fillSums(t).text); assert.equal(once('returns [[= 1 * 1]] = [[= 1]].\n- Next'), 'returns 1 * 1 = 1.\n- Next'); assert.equal(once('**Mean:** [[= (1000+2000+100000)/3]] ≈ 34,333.33'), '**Mean:** (1000+2000+100000)/3 ≈ 34,333.33'); assert.equal(once('(5+7+9+100)/4 = [[= (5+7+9+100)/4]] = [[= 121/4]] = 30.25\n- **Median**'), '(5+7+9+100)/4 = 30.25\n- **Median**'); assert.equal(once("' OR 1 = 1 --"), "' OR 1 = 1 --"); assert.equal(once('[[= 2 + 2]] = 5'), '4 = 5');
             // In Bangla the facts come first in English; the learner never sees them.
-            mock({ facts_in_english: ['HIDDEN: the median resists outliers.'], kind: 'compare', sections: list.map(s => ({ ...s, text: { answer: 'গড় সব মান ভাগ করে, median মাঝের মান।', names: 'গড় | Median', row: 'হিসাব | সব যোগ করে ভাগ | সাজিয়ে মাঝেরটি', example: 'যেমন 2, 3, 100: গড় 35, median 3।', cases: '- **বেতন:** median নিন।', exceptions: '- সব মান এক হলে দুটিই এক।' }[s.part] })) }); const bn = await ask('গড় আর মধ্যকের তফাত কী? উদাহরণ দিন।', { sector: 'data-science', language: 'bn' }); assert.doesNotMatch(bn.reply, /HIDDEN/); assert.match(bn.reply, /^গড় সব মান/); assert.equal(sent[0].response_format.json_schema.schema.required[0], 'facts_in_english'); assert.match(sent[0].messages[0].content, /First fill facts_in_english/);
+            mock({ facts_in_english: ['HIDDEN: the median resists outliers.'], kind: 'compare', sections: list.map(s => ({ ...s, text: { answer: 'গড় সব মান ভাগ করে, median মাঝের মান।', names: 'গড় | Median', row: 'হিসাব | সব যোগ করে ভাগ | সাজিয়ে মাঝেরটি', example: 'যেমন 2, 3, 100: গড় 35, median 3।', cases: '- **বেতন:** median নিন।', exceptions: '- সব মান এক হলে দুটিই এক।' }[s.part] })) }); const bn = await ask('গড় আর মধ্যকের তফাত কী? উদাহরণ দিন।', { sector: 'data-science', language: 'bn' }); assert.doesNotMatch(bn.reply, /HIDDEN/); assert.match(bn.reply, /^গড় সব মান/); assert.equal(sent[0].response_format, undefined); assert.match(sent[0].messages[0].content, /First write the part facts/);
             mock({ kind: 'answer', sections: parts({ answer: 'x' }) }); await ask('What is a queue?', { sector: 'backend' }); assert.doesNotMatch(sent[0].messages[0].content, /- "lesson":|- "feedback":/); await ask('Teach me this module', { sector: 'backend' }); assert.match(sent[1].messages[0].content, /- "lesson":/);
             // The right lesson, or none: a wrong one is worse.
             for (const [q, id, title] of [['Recursion কী?', 'backend', /Recursion/], ['What is an index?', 'database', /index/i], ['What does static mean?', 'backend', null], ['I am stuck. Where do I start?', 'data-science', null]]) { const t = tutorNote(q, id, 'en')?.title; title ? assert.match(t, title) : assert.equal(t, undefined, q); }

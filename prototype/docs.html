@@ -117,7 +117,7 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 │            /api/account (sign in and progress, only with a database)       │
 │  Per request: body size cap → schema validation → deterministic guard      │
 │               → cache lookup → shared AI budget → provider call            │
-│               → strict JSON-schema output → output validation              │
+│               → structured output → output validation                      │
 │  services/: cpp-tutor-chat · cpp-tutor-protection · cpp-tutor-context      │
 │             tutor-scope · tutor-format · tutor-attempts · ai-provider      │
 │             cpp-review · cpp-ai · career-guide · ai-limits · ai-diagnostics│
@@ -153,8 +153,9 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <li>The server rebuilds the activity context from repository content. For unfinished challenges it sends the model the learning objective and abstract descriptions of wrong attempts, never the correct block IDs, the solution or the original ordered instructions. Known answer fragments in the learner's own messages are redacted.</li>
 <li>A study-only filter (<code>services/tutor-scope.mjs</code>) answers small talk such as “how are you” and clearly unrelated requests with one fixed line in English or Bangla. <strong>No AI call is made</strong>, so they do not use the AI limit. Unrelated questions that the filter does not recognise reach the AI, which must label them <code>off_topic</code>; the learner then gets the same fixed line. A message that suggests the learner is in distress gets a short caring reply that points to people who can help.</li>
 <li>A deterministic classifier (<code>solutionRequest</code> in <code>services/cpp-tutor-protection.mjs</code>) catches direct requests for the answer in English, Bangla and mixed text. Those get reviewed, localized conceptual guidance with <code>source: "guided"</code>, and <strong>no AI call is made</strong>. The same happens when a learner pastes a worked question from the lesson's own check before answering it.</li>
-<li>Otherwise the request is hashed (SHA-256 of the resolved context). An identical request within two minutes reuses the cached or in-flight reply and spends no new AI call.</li>
-<li>Only then is a slot reserved from the shared AI budget, and the model is called with a strict JSON schema and an output-token cap.</li>
+<li>39 questions that beginners ask most, such as “What is recursion?” or “mean or median?”, have a prepared first answer and a deeper one in English and Bangla (<code>services/prepared-answers.mjs</code>). They come at once without an AI call, and the learner is told so. Their JavaScript, Python and C++ programs are run and their sums recalculated by a test; no teacher has reviewed them yet. For a follow-up the AI gets the same text as its facts.</li>
+<li>Otherwise the request is hashed (SHA-256 of the resolved context). An identical request within two minutes (six hours for a first question outside protected tasks) reuses the cached or in-flight reply and spends no new AI call.</li>
+<li>Only then is a slot reserved from the shared AI budget, and the model is called with an output-token cap. Questions come back as plain text with marked parts, because the provider sometimes refused a whole answer over one wrong JSON bracket; “Explain my mistake” uses a strict JSON schema.</li>
 <li>The reply is parsed and checked: exact shape, length, language match, and a solution-leak check against the known solution. A failing reply is rejected and the browser shows reviewed fallback guidance or a clear message. A rejected reply is asked for once more, from the backup model first. If that fails too, the learner's first question about a lesson, module or lab gets our own written material, with a note that the AI could not answer.</li>
 <li>The AI returns a list of named parts and the server adds the headings (<code>services/tutor-format.mjs</code>), so every explanation has the same short structure. A concept answer has: what it is, what it is based on, why it matters in software engineering, how it works in theory, and where it is used in practice. Other questions get one direct answer.</li>
 <li>The browser renders the reply as safe text with a small Markdown subset (no HTML, links or images) and stores the chat in <code>sessionStorage</code> for that tab. Lesson evidence records only counts, timestamps and the source label, never the conversation text.</li>
@@ -205,7 +206,7 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <div class="table-wrap"><table>
 <thead><tr><th>Use</th><th>Route and service</th><th>What the model returns</th><th>Output cap</th></tr></thead>
 <tbody>
-<tr><td>Conversational tutor</td><td><code>POST /api/cpp/tutor</code> (version 2) · <code>cpp-tutor-chat.mjs</code></td><td>A list of named parts in a strict JSON schema: a concept, a full lesson, a direct answer, feedback on the learner's own plan, one question back to the learner when the answer depends on it, or off-topic; or, after an attempt, a mistake explanation. The server builds <code>{reply, options}</code> from them</td><td>3,500 tokens (configurable 256–4,096), 16,000 chars</td></tr>
+<tr><td>Conversational tutor</td><td><code>POST /api/cpp/tutor</code> (version 2) · <code>cpp-tutor-chat.mjs</code></td><td>A list of named parts (marked plain text for questions, a strict JSON schema for mistakes): a concept, a full lesson, a direct answer, feedback on the learner's own plan, one question back to the learner when the answer depends on it, or off-topic; or, after an attempt, a mistake explanation. The server builds <code>{reply, options}</code> from them</td><td>3,500 tokens (configurable 256–4,096), 16,000 chars</td></tr>
 <tr><td>Hint picker (older tutor mode)</td><td><code>POST /api/cpp/tutor</code> · <code>cpp-tutor.mjs</code></td><td>Only a <code>hintId</code> from an enum of reviewed explanations; the text shown is reviewed content</td><td>1,024 tokens, 256 chars</td></tr>
 <tr><td>Code review</td><td><code>POST /api/cpp/review</code> · <code>cpp-review.mjs</code></td><td>Requirements, what each numbered line does and why it is there, mistakes, weaknesses, a test and a verdict. The server copies each line's text from the submission and corrects a verdict that does not match the listed mistakes</td><td>5,000 tokens at most (less for long work), 1,500 chars or less per field</td></tr>
 <tr><td>Practice exercises</td><td><code>POST /api/cpp/plan</code> · <code>cpp-ai.mjs</code></td><td>A summary and exactly 3 tasks, one per distinct competency</td><td>1,500 tokens</td></tr>
@@ -262,7 +263,7 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <ul>
 <li>Request bodies are capped at 16 KiB (128 KiB for the tutor) and must be valid JSON.</li>
 <li>Each route checks exact field sets, known IDs, types and lengths (for example code 1–6,000 characters; tutor question up to 3,000; guide history up to 8 messages).</li>
-<li>Model output must be valid JSON in the exact schema. Lengths, allowed IDs and (for tutor and guide) the reply language are checked.</li>
+<li>Model output must have the exact shape that was asked for (a JSON schema, or marked parts for tutor questions). Lengths, allowed IDs and (for tutor and guide) the reply language are checked.</li>
 <li>Tutor reply language: an explicit request in the latest question wins ("answer in Bangla", "বাংলায়", "in English"); otherwise a question written mainly in Bangla script gets a Bangla reply; otherwise the learner's language setting. Earlier conversation never switches it.</li>
 <li>A question that asks <em>not</em> to be told the answer (for example the tutor's own suggestion "Help me understand my last incorrect attempt without telling me which blocks to choose") goes to the AI tutor with all answer-leak checks, instead of being stopped as a solution request.</li>
 <li>The Career Guide rejects replies that contain numbers, URLs, currency symbols or phrases such as “salary” or “guaranteed employment”, because it has no verified market data.</li>
@@ -283,10 +284,10 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <ul>
 <li><strong>No AI where rules work.</strong> Scoring, routing, gap analysis and the roadmap are deterministic, so most of the app uses zero tokens.</li>
 <li><strong>Zero-token interception.</strong> Direct answer requests get reviewed guidance, and small talk or clearly unrelated requests get one fixed line, with no model call.</li>
-<li><strong>Response cache with request coalescing.</strong> Tutor and Career Guide replies are cached in memory for 2 minutes under a SHA-256 key of the full resolved context (at most 64 and 32 entries). Identical requests that arrive while one is in flight share it. The older hint picker caches for 5 minutes. Failed calls are not cached.</li>
+<li><strong>Response cache with request coalescing.</strong> Tutor and Career Guide replies are cached in memory for 2 minutes (a first question to the tutor for 6 hours) under a SHA-256 key of the full resolved context (at most 64 and 32 entries). Identical requests that arrive while one is in flight share it. The older hint picker caches for 5 minutes. Failed calls are not cached.</li>
 <li><strong>Bounded context.</strong> The tutor sends only the current activity, the current question and at most 16 recent messages (16,000 characters), not the whole roadmap or learner history. The Career Guide sends at most 3 career profiles and 8 messages.</li>
 <li><strong>Small outputs.</strong> Every call sets <code>max_completion_tokens</code>. The hint picker returns only an ID; the explanation text comes from reviewed content. Practice, guide and authoring calls use <code>reasoning_effort: "low"</code>; the review and the conversational tutor use <code>"medium"</code>, because live checks showed fewer factual slips.</li>
-<li><strong>Structured output.</strong> Strict JSON schemas avoid free-text parsing, and a tutor or review reply that fails our checks is asked for once more, never in a loop. A call that the provider refused or did not answer moves to the backup. Long conversations are shortened so that every request fits the free limit of 8,000 tokens a minute.</li>
+<li><strong>Structured output.</strong> Strict JSON schemas or marked parts avoid guessing at free text, and a tutor or review reply that fails our checks is asked for once more, never in a loop. A call that the provider refused or did not answer moves to the backup. Long conversations are shortened so that every request fits the free limit of 8,000 tokens a minute.</li>
 <li><strong>Hard caps.</strong> The shared budget, rate and concurrency limits in section 7 bound daily spend per server process.</li>
 </ul>
 </section>
@@ -294,11 +295,12 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <section id="evals">
 <h2>9. Evaluations and tests</h2>
 <h3>Automated test suites</h3>
-<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">29</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
+<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">31</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
 <ul>
 <li>Server: AI budget, rate and concurrency limits; host and port binding; static-file allowlist and 404s for secrets; error messages that never leak provider details; this <code>/docs</code> page.</li>
 <li>Tutor: request validation, caching and coalescing, language checks, safe Markdown rendering, and the answer-leak classifier and output checks on English, Bangla and mixed prompts; the concept and mistake answer shapes for every quiz question; the study-only filter; and the order and limits of the backup AI.</li>
 <li>Assessment: adaptive selection on all 16 correctness paths at each starting level, scoring, replay validation of stored records and follow-up comparisons.</li>
+<li>Prepared answers and exercises: every program in them is compiled or run and its printed result compared, sums are recalculated, both languages are complete, and AI exercises with a known kind of mistake are replaced.</li>
 <li>Sectors: every lab is played with its own solution, every starting state is checked to be unsolved, and all links, price labels and English/Bangla text are checked for shape.</li>
 <li>Skills checks and roadmaps: essential skills and questions for every module, both languages, mixed option order, the level rules, dates, proof rules, results saved by the older check, and the honest review.</li>
 <li>Content: every lesson's shape, English/Bangla completeness, curriculum mapping, skill-registry links and the learning tree.</li>

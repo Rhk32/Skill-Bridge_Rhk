@@ -55,12 +55,12 @@ const keepAlive = setInterval(() => {}, 1000);
         });
         await test('concept answers always show what, basis, importance, theory and practice in order, with headings in the reply language', async () => {
             mock({ kind: 'concept', answer: '', what: 'A loop repeats steps.', basis: 'It is based on a condition.', importance: 'Programs process many records.', theory: 'Check, run, update.', practice: 'Counting orders in a shop app.' });
-            const { reply } = await createConversationalTutor({ env }).help(page('What is a loop?'));
+            const { reply } = await createConversationalTutor({ env, prepared: false }).help(page('What is a loop?'));
             const order = ['### What it is', '### Think of it like this', '### Why it matters at work', '### In theory: how it works', '### In practice: where you use it'].map(h => reply.indexOf(h));
             assert.ok(order.every((n, i) => n >= 0 && (!i || n > order[i - 1])), reply);
             assert.match(system(), /precise, not long and not thin/); assert.equal(sent[0].body.reasoning_effort, 'medium');
             mock({ kind: 'concept', answer: '', what: 'লুপ একই ধাপ বারবার চালায়।', basis: 'এটি শর্তের ওপর চলে।', importance: 'অনেক তথ্য নিয়ে কাজ করতে লাগে।', theory: 'শর্ত দেখা, কাজ করা, মান বদলানো।', practice: 'দোকানের অর্ডার গোনা।' });
-            assert.match((await createConversationalTutor({ env }).help(page('লুপ কী?'))).reply, /### এটি কী[\s\S]*### আসল কাজে কোথায় ব্যবহার করবেন/);
+            assert.match((await createConversationalTutor({ env, prepared: false }).help(page('লুপ কী?'))).reply, /### এটি কী[\s\S]*### আসল কাজে কোথায় ব্যবহার করবেন/);
         });
         await test('a wrong quiz answer gets the full mistake answer; the right answer comes from the question bank, not the AI', async () => {
             const q = topics.cpp_flow.questions[0];
@@ -112,8 +112,7 @@ const keepAlive = setInterval(() => {}, 1000);
             const small = await createConversationalTutor({ env }).help(work('hello how are you')); assert.equal(small.source, 'guided');
         });
         await test('no answer shape can ask the AI for an empty part, and malformed lists are refused', async () => {
-            const { questionSchema, mistakeSchema, readQuestionAnswer, readMistakeAnswer } = await import('../services/tutor-format.mjs');
-            assert.deepEqual(questionSchema().schema.required, ['kind', 'sections']);
+            const { mistakeSchema, readQuestionAnswer, readMistakeAnswer } = await import('../services/tutor-format.mjs');
             assert.deepEqual(mistakeSchema('check').schema.required, ['verdict', 'sections']); assert.deepEqual(mistakeSchema('work').schema.required, ['checked', 'verdict', 'sections']);
             const part = (part, text) => ({ part, text });
             assert.equal(readQuestionAnswer({ kind: 'off_topic', sections: [] }).kind, 'off_topic');
@@ -145,7 +144,7 @@ const keepAlive = setInterval(() => {}, 1000);
             assert.match((await createConversationalTutor({ env }).help(story())).reply, /I \[your part\] using/);
         });
         await test('the AI sees one worked example in the reply language', async () => {
-            mock(answer('ok fine')); await createConversationalTutor({ env }).help(page('Why use a loop?')); assert.ok(system().includes('What is a checksum?') && !/[\u0980-\u09ff]/.test(system()));
+            mock(answer('ok fine')); await createConversationalTutor({ env, prepared: false }).help(page('Why use a loop?')); assert.ok(system().includes('What is a checksum?') && !/[\u0980-\u09ff]/.test(system()));
             mock(mistakeBn); await createConversationalTutor({ env }).help(check({ language: 'bn', question: 'আমার ভুলটি বুঝিয়ে দিন।' })); assert.match(system(), /Bangla style:[\s\S]*17 % 5[\s\S]*ভাগফল/);
         });
         await test('follow-ups keep the mistake in view and may discuss the right form; before an attempt answers stay protected', async () => {
@@ -153,7 +152,7 @@ const keepAlive = setInterval(() => {}, 1000);
             const history = [{ role: 'user', content: 'Explain my mistake' }, { role: 'assistant', content: 'You missed one pass.' }];
             mock(answer(`The correct answer is ${right} because i also reaches 9.`));
             const help = await createConversationalTutor({ env }).help(check({ question: 'Show me the correct answer again, why is it right?', history }, { followUp: true }));
-            assert.match(help.reply, /i also reaches 9/); assert.equal(sent[0].body.response_format.json_schema.name, 'tutor_answer');
+            assert.match(help.reply, /i also reaches 9/); assert.equal(sent[0].body.response_format, undefined);
             const blocked = await createConversationalTutor({ env }).help(page('Which value is right in question one?')); assert.equal(blocked.source, 'reviewed'); assert.doesNotMatch(blocked.reply, /correct answer/i);
             const calls = sent.length, guided = await createConversationalTutor({ env }).help(page('Give me the correct answer'));
             assert.equal(guided.source, 'guided'); assert.equal(sent.length, calls); assert.match(guided.reply, /Explain my mistake/);

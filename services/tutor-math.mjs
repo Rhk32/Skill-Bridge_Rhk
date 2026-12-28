@@ -51,7 +51,18 @@ const oneResult=text=>text.replace(TWICE,(all,first,rest,at)=>{
 });
 export function fillSums(source){
     const text=oneResult(source);let bad=false;
-    return {text:text.replace(/\[\[=([^\[\]]{1,300})\]\]/g,(_,sumText)=>{const v=calculate(sumText);if(v===null){bad=true;return '`'+sumText.trim().replace(/`/g,'')+'`';}return show(v);}),get bad(){return bad;}};
+    // The end of a marker is found by counting brackets: a list such as [[= [1,2,3]]] was shown raw on 28 Dec 2026.
+    let out='',at=0,code=false;
+    for(let i;(i=text.indexOf('[[=',at))>=0;){
+        const before=text.slice(at,i);out+=before;code=(before.split('```').length%2===0)!==code;
+        let depth=0,end=-1;
+        for(let k=i;k<text.length&&k<i+400;k++){if(text[k]==='[')depth++;else if(text[k]===']'&&--depth===0){end=k+1;break;}}
+        if(end<0){bad=true;at=i+3;continue;}
+        const inner=text.slice(i+3,end-2).trim(),v=calculate(inner),bare=inner.replace(/`/g,'');
+        if(v===null)bad=true;
+        out+=v===null?(code||/^[[{"']/.test(bare)?bare:'`'+bare+'`'):show(v);at=end;
+    }
+    return {text:out+text.slice(at),get bad(){return bad;}};
 }
 
 const NUM='\\d+(?:\\.\\d+)?',BN='০-৯';
@@ -107,7 +118,7 @@ export function checkSums(text,known=''){
             fix(start,said,right,`the ${STAT[name.toLowerCase()]===median?'median':'mean'} of ${m[0]}`);
         };
         const limit=Math.min(lists[i+1]?.index??s.length,(s.indexOf('\n\n',end)+1||s.length+1)-1,end+220),after=s.slice(end,limit);
-        for(const x of after.matchAll(new RegExp(WORD+GAP+`(${NUM})(?![\\d.]*\\d|,\\d|\\s*(?:%|times|rows|গুণ))`,'gi')))
+        for(const x of after.matchAll(new RegExp(WORD+GAP+`(${NUM})(?![\\d.]*\\d|,\\d|\\s*[-+*/×÷^]\\s*[\\d(]|\\s*(?:%|times|rows|গুণ))`,'gi')))
             if(!CHANGED.test(after.slice(0,x.index)))judge(x[1],x[2],end+x.index+x[0].length-x[2].length,/≈|~|about|roughly|around|approx|প্রায়|প্রায়/i.test(x[0]));
         // "The mean of 1, 2, 3 is 2"
         const head=new RegExp(WORD+'[\\s*_`]*(?:of|for)[\\s*_`]*$','i').exec(s.slice(Math.max(0,m.index-30),m.index)),tail=new RegExp(`^[\\s*_\`]*(?:=|≈|is)[\\s*_\`$৳]*(${NUM})(?![\\d.]*\\d|,\\d)`).exec(s.slice(end));

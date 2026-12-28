@@ -2,6 +2,7 @@ import CppAssessment from '../prototype/cpp-assessment.js';
 import CppAdaptive from '../prototype/cpp-adaptive.js';
 import { tagAiFailure, diagnosticResponseJson } from './ai-diagnostics.mjs';
 import { aiConfigured, chatCompletion } from './ai-provider.mjs';
+import { finishPlan } from './plan-exercises.mjs';
 const SKILLS = {
     cpp_basics: "C++ Fundamentals",
     dsa: "Data Structures & Algorithms",
@@ -16,8 +17,9 @@ const PLAN_BANGLA = `
 LANGUAGE:
 Write summary, title, detail and proof in simple, natural Bangla, the way a kind teacher
 speaks to a student: short full sentences, আপনি, "আর" and not "এবং", "ঠিক" and not "সঠিক".
-Keep real programming words (function, loop, vector, index, test, commit), code and command
-lines in English. Never translate word by word and never write a sentence in English.
+Keep real programming words (function, loop, vector, index, test, commit, debugger, return, stack)
+in English letters, never in Bangla letters. Code and command lines stay in English. Use the digits
+0 to 9. Never translate word by word and never write a sentence in English.
 `;
 
 const PLAN_SCHEMA = {
@@ -233,7 +235,9 @@ EXERCISE REQUIREMENTS:
   execute their code. Ask them to describe test results as text, not upload proof.
 - Prefer practical coding over theoretical explanations.
 - Make every exercise self-contained.
-- If debugging code is required, provide the buggy code.
+- For a task with the skill_id debugging write only a short title and one sentence in detail and in proof:
+  SkillBridge puts its own tested debugging exercise there.
+- Code you show has its #include lines and std:: names. Never give the solution or the corrected line away.
 - Do not refer to repositories, datasets, or files
   that have not actually been provided.
 - Do not require advanced tools unnecessarily.
@@ -334,7 +338,13 @@ ${data.language === 'bn' ? PLAN_BANGLA : ''}`
         usedSkills.add(task.skill_id);
     }
 
-    return plan;
+    return finishPlan(plan, {language: data.language === 'bn' ? 'bn' : 'en', level: debuggingLevel(data)});
+}
+// How hard the debugging exercise is: the learner's own rating, one step easier after a wrong answer about it.
+function debuggingLevel({ratings, assessment, results}) {
+    const missed = (assessment?.results || results || []).some(r => !r.isCorrect &&
+        (r.skillId || r.competencyId || CppAdaptive.bank.items.find(q => q.id === r.questionId)?.competencyId || CppAssessment.bank.baseline.find(q => q.id === r.questionId)?.competencyId) === 'debugging');
+    return ratings.debugging - (missed ? 1 : 0);
 }
 const VALID_SKILLS = [
     "cpp_basics",

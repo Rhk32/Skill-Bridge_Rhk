@@ -21,17 +21,38 @@ const MISTAKE=['use','where','mistake','right','why','avoid'];
 const sections=parts=>({type:'array',items:object({part:{type:'string',enum:parts},text})});
 // A comparison gets a comparison: on 28 Dec 2026 the live model answered "what is the difference" with the six parts of one idea.
 export const compares=question=>/\b(?:differences?|differ|vs\.?|versus|compared? (?:to|with)|better than)\b|পার্থক্য|তফাত|তফাৎ/i.test(question)&&!/\b(?:teach|lesson|plan)\b|শেখান|পাঠ/i.test(question);
+export const preparedEnd=l=>l==='bn'?'*উত্তরটি SkillBridge আগে থেকে তৈরি করে রেখেছে। এটি নিয়ে যা জানতে চান লিখুন, সেখান থেকে AI টিউটর বুঝিয়ে দেবে।*':'*SkillBridge prepared this answer beforehand. Ask anything about it, and the AI tutor goes on from here.*';
 export const nextLesson=(title,l)=>'\n\n'+block(HEAD[l].onSite,l==='bn'?`এই বিষয়ের পাঠ আছে: **${title}**। সেখানে উদাহরণ, কুইজ আর নিজে করার কাজও পাবেন।`:`There is a lesson on this: **${title}**. It has an example, a quiz and a task to try yourself.`);
 // In Bangla the model made mistakes about facts that it had right in English, such as "take the mean for incomes"
-// (28 Dec 2026). So it first writes the facts in English, and the Bangla follows them. Learners do not see this list.
-const FACTS={facts_in_english:{type:'array',items:text}};
-export const factRules=compare=>`First fill facts_in_english: 3 to 6 short, exact English lines that you are sure of and that the Bangla must follow: ${compare?'how each thing works or is worked out, for each situation in cases which one to choose and because of what, and the exception':'what it is, what each part does and until when, the usual mistake, and for each case and exception what to do'}. Then write the parts in Bangla. Each Bangla sentence must say the same as its English line, with nothing turned round. An off_topic message needs no facts.`;
-export const questionSchema=(mayAsk=true,compare=false,language='en')=>{
-    const asking=mayAsk?['ask','option']:[];
-    return {name:'tutor_answer',strict:true,schema:object({...(language==='bn'?FACTS:{}),...(compare
-        ?{kind:{type:'string',enum:['compare','answer',...(mayAsk?['ask_first']:[]),'off_topic']},sections:sections([...COMPARE,'reason','work',...asking])}
-        :{kind:{type:'string',enum:['concept','lesson','feedback','answer',...(mayAsk?['ask_first']:[]),'off_topic']},sections:sections([...PARTS.filter(p=>!['ask','option'].includes(p)),...asking])})})};
-};
+// (28 Dec 2026). So it first writes the facts in English, and the Bangla follows them. Learners do not see this part.
+export const factRules=compare=>`First write the part facts: 3 to 6 short, exact English lines that you are sure of and that the Bangla must follow: ${compare?'how each thing works or is worked out, for each situation in cases which one to choose and because of what, and the exception':'what it is, what each part does and until when, the usual mistake, and for each case and exception what to do'}. Then write the parts in Bangla. Each Bangla sentence must say the same as its English line, with nothing turned round. An off_topic message needs no facts.`;
+// Until 5.4 an answer came as strict JSON. On 28 Dec 2026 Groq refused three of nine live answers because of one wrong
+// bracket ("Failed to validate JSON"), and each refusal used up the free minute. Plain text with marked lines cannot be refused.
+export const formatRules=(mayAsk=true,compare=false,language='en')=>`Form of the reply: plain text, no JSON. The first line is "@@kind" and the kind: ${(compare?['compare','answer']:['concept','lesson','feedback','answer']).concat(mayAsk?['ask_first']:[],['off_topic']).join(', ')}. Then every part starts with a line that holds only @@ and its name, such as "@@${compare?'answer':'what'}", and its text follows on the next lines.${language==='bn'?' The first part is "@@facts".':''} Write nothing before the first line. Put all code between \`\`\` lines.`;
+const MARK=/^[ \t]*[*#>_`-]{0,4}[ \t]*@@[ \t]*([a-z_]+)[ \t]*[*_`]{0,3}[ \t]*:?[ \t]*(.*)$/i;
+// `cut`: the reply reached its length limit, so its last sentence may be half.
+export function readMarked(raw,cut=false){
+    const text=String(raw).trim();
+    if(/^\{/.test(text)||/^```(?:json)?\s*\{/.test(text)){const {kind,sections}=JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g,''));return {kind,sections};}
+    let kind='',code=false;const sections=[];
+    for(const line of text.split(/\r?\n/)){
+        const m=code?null:MARK.exec(line),name=m?.[1].toLowerCase();
+        if(/^\s*```/.test(line))code=!code;
+        if(name==='kind')kind=m[2].toLowerCase().replace(/[^a-z_]/g,'');
+        else if(m)sections.push({part:name,text:m[2].replace(/^[*_`]+$/,'')});
+        else if(sections.length)sections.at(-1).text+='\n'+line;
+    }
+    if(!kind&&!sections.length){
+        if(text.length<40)throw new Error('No answer.');
+        return {kind:'answer',sections:[{part:'answer',text}]};
+    }
+    if(cut&&sections.length){
+        const last=sections.at(-1),kept=(last.text.match(/^[\s\S]*[.।!?](?=\s|$)/)||[''])[0];
+        if(kept&&(kept.split('```').length%2))last.text=kept;else sections.pop();
+    }
+    const known=new Set([...PARTS,'names','row']),shown=sections.map(s=>({...s,text:s.text.trim()})).filter(s=>known.has(s.part)&&s.text);
+    return {kind:kind||(shown.some(s=>s.part==='row')?'compare':shown.some(s=>s.part==='what')?'concept':'answer'),sections:shown};
+}
 // For written work the AI first lists what it checked, so the verdict follows from the evidence. Learners do not see this list.
 export const mistakeSchema=type=>({name:'tutor_mistake',strict:true,schema:object({...(type==='work'?{checked:{type:'array',items:object({requirement:text,result:{type:'string',enum:['met','style_only','wrong','missing']}})}}:{}),verdict:{type:'string',enum:VERDICTS[type]},sections:sections(MISTAKE)})});
 const VERDICTS={check:['mistake'],work:['mistake','looks_right','no_real_attempt']};
@@ -57,15 +78,42 @@ const HEAD={
 // Words the live model kept using that no teacher says aloud. Only outside code; the meaning stays the same.
 const SPOKEN=[[/এবং/g,'আর'],[/([\u0980-\u09FF)]) ও (?=[\u0980-\u09FFA-Za-z*`])/g,'$1 আর '],
     // Words the live tutor used for data on 28 Dec 2026 that no teacher says.
-    [/ডেটা(?:র)? (?:সমমিততা|প্রতিসাম্য)/g,'ডেটা কেমন ছড়ানো'],[/ডেটা (?:সমমিত|প্রতিসম) হলে/g,'ডেটা সমানভাবে ছড়ানো হলে'],[/(?:সমমিত|প্রতিসম) ডেটা/g,'সমানভাবে ছড়ানো ডেটা'],[/ডেটা (?:বিকৃত|বাঁকানো) হলে/g,'ডেটা একদিকে হেলে থাকলে'],[/(?:বিকৃত|বাঁকানো) ডেটা/g,'একদিকে হেলে থাকা ডেটা'],[/ডেটা সমতল/g,'মানগুলো কাছাকাছি'],[/(গড়|গড়)কে বিকৃত করে/g,'$1কে একদিকে টেনে নেয়'],[/ব্যবহারের typical ডেটা/g,'কোন ডেটায় মানায়'],[/সব মানের যোগ ভাগ সংখ্যা/g,'সব মানের যোগফলকে কয়টি মান আছে তা দিয়ে ভাগ'],[/সঠিক/g,'ঠিক'],[/কেবলমাত্র|কেবল(?!\s*tv)/g,'শুধু'],[/সেক্ষেত্রে|সে ক্ষেত্রে/g,'তখন'],[/পুনঃগণনা/g,'আবার হিসাব'],[/গণনা কর/g,'হিসাব কর'],[/অনির্দিষ্ট লুপে/g,'কখনো না থামা loop-এ'],[/রিকর্শন|রিকার্শন|রিকারশন/g,'recursion'],[/ট্র্যাভার্সাল|ট্রাভার্সাল/g,'traversal'],[/ইটারেটিভ/g,'iterative'],[/রিকর্শিভ|রিকার্সিভ|রিকর্সিভ|রিকার্শিভ/g,'recursive'],[/মেমোইজেশন/g,'memoization'],[/আউটলাইয়ার|আউটলাইয়ার|আউটলায়ার|আউটলায়ার/g,'outlier'],[/মিডিয়ান|মিডিয়ান/g,'median'],[/ট্র্যাভার্স করা|ট্রাভার্স করা/g,'ঘুরে দেখা'],[/ঐ ক্ষেত্রে|ওই ক্ষেত্রে|এ ক্ষেত্রে|এক্ষেত্রে/g,'তখন'],[/উত্তম/g,'ভালো'],[/সঞ্চিত/g,'জমা'],[/অনির্দিষ্টভাবে চলতে/g,'চলতেই'],[/(^|[\s*‑-])হল(?= (?:একটি|এক|এমন|সব|যা|সেই|মাঝের))/g,'$1হলো'],[/নিজেই নিজেরকে|নিজেরকে/g,'নিজেকে'],[/(?:সাব|উপ)[-‑ ]?(?:প্রোব্লেম|প্রব্লেম|সমস্যা)(?:ে|য়|য়)/g,'সমস্যায়'],[/(?:সাব|উপ)[-‑ ]?(?:প্রোব্লেম|প্রব্লেম)/g,'সমস্যা'],[/(ছোট থেকে বড়|ছোট থেকে বড়|বড় থেকে ছোট|বড় থেকে ছোট) ক্রমানুসারে/g,'$1'],[/ক্রমানুসারে/g,'পরপর'],[/বিক্রয়|বিক্রয়/g,'বিক্রি'],[/গণনা/g,'হিসাব'],[/(হিসাব|বিক্রি)য়|(হিসাব|বিক্রি)য়/g,(_,a,b)=>(a||b)+(( a||b)==='হিসাব'?'ে':'তে')],[/([A-Za-z])(এর|ের|কে|তে)(?=[\s,।;?]|$)/g,(_,c,end)=>c+'-'+(end==='ের'?'এর':end)],[/([\u0980-\u09FF]) (গুলো(?:কে|র|তে)?)(?=[\s,।;]|$)/g,'$1$2']];
+    [/ডেটা(?:র)? (?:সমমিততা|প্রতিসাম্য)/g,'ডেটা কেমন ছড়ানো'],[/ডেটা (?:সমমিত|প্রতিসম) হলে/g,'ডেটা সমানভাবে ছড়ানো হলে'],[/(?:সমমিত|প্রতিসম) ডেটা/g,'সমানভাবে ছড়ানো ডেটা'],[/ডেটা (?:বিকৃত|বাঁকানো) হলে/g,'ডেটা একদিকে হেলে থাকলে'],[/(?:বিকৃত|বাঁকানো) ডেটা/g,'একদিকে হেলে থাকা ডেটা'],[/ডেটা সমতল/g,'মানগুলো কাছাকাছি'],[/(গড়|গড়)কে বিকৃত করে/g,'$1কে একদিকে টেনে নেয়'],[/ব্যবহারের typical ডেটা/g,'কোন ডেটায় মানায়'],[/সব মানের যোগ ভাগ সংখ্যা/g,'সব মানের যোগফলকে কয়টি মান আছে তা দিয়ে ভাগ'],[/সঠিক/g,'ঠিক'],[/কেবলমাত্র|কেবল(?!\s*tv)/g,'শুধু'],[/সেক্ষেত্রে|সে ক্ষেত্রে/g,'তখন'],[/পুনঃগণনা/g,'আবার হিসাব'],[/গণনার/g,'হিসাবের'],[/গণনায়|গণনায়/g,'হিসাবে'],[/গণনাকে/g,'হিসাবকে'],[/গণনা কর/g,'হিসাব কর'],[/অনির্দিষ্ট লুপে/g,'কখনো না থামা loop-এ'],[/রিকর্শন|রিকার্শন|রিকারশন/g,'recursion'],[/ট্র্যাভার্সাল|ট্রাভার্সাল/g,'traversal'],[/ইটারেটিভ/g,'iterative'],[/রিকর্শিভ|রিকার্সিভ|রিকর্সিভ|রিকার্শিভ/g,'recursive'],[/মেমোইজেশন/g,'memoization'],[/আউটলাইয়ার|আউটলাইয়ার|আউটলায়ার|আউটলায়ার/g,'outlier'],[/মিডিয়ান|মিডিয়ান/g,'median'],[/ট্র্যাভার্স করা|ট্রাভার্স করা/g,'ঘুরে দেখা'],[/ঐ ক্ষেত্রে|ওই ক্ষেত্রে|এ ক্ষেত্রে|এক্ষেত্রে/g,'তখন'],[/উত্তম/g,'ভালো'],[/সঞ্চিত/g,'জমা'],[/অনির্দিষ্টভাবে চলতে/g,'চলতেই'],[/(^|[\s*‑-])হল(?= (?:একটি|এক|এমন|সব|যা|সেই|মাঝের))/g,'$1হলো'],[/নিজেই নিজেরকে|নিজেরকে/g,'নিজেকে'],[/(?:সাব|উপ)[-‑ ]?(?:প্রোব্লেম|প্রব্লেম|সমস্যা)(?:ে|য়|য়)/g,'সমস্যায়'],[/(?:সাব|উপ)[-‑ ]?(?:প্রোব্লেম|প্রব্লেম)/g,'সমস্যা'],[/(ছোট থেকে বড়|ছোট থেকে বড়|বড় থেকে ছোট|বড় থেকে ছোট) ক্রমানুসারে/g,'$1'],[/ক্রমানুসারে/g,'পরপর'],[/বিক্রয়|বিক্রয়/g,'বিক্রি'],[/গণনা/g,'হিসাব'],[/(হিসাব|বিক্রি)য়|(হিসাব|বিক্রি)য়/g,(_,a,b)=>(a||b)+(( a||b)==='হিসাব'?'ে':'তে')],[/([A-Za-z])(এর|ের|কে|তে)(?=[\s,।;?]|$)/g,(_,c,end)=>c+'-'+(end==='ের'?'এর':end)],[/([\u0980-\u09FF]) (গুলো(?:কে|র|তে)?)(?=[\s,।;]|$)/g,'$1$2'],
+    // From the live answers of version 5.4.
+    [/বেশি নতুনরা/g,'নতুনরা প্রায়ই'],[/গ্লাইডার/g,'debugger'],[/রিট্রিভ (?:হয়|হয়)/g,'পাওয়া যায়'],[/রিট্রিভ কর/g,'বের কর'],[/রেন্ডার করা/g,'দেখানো'],[/পার্স করতে/g,'পড়তে'],[/(?:হায়ারারকি|হায়ারারকি)/g,'hierarchy'],[/আপডেটেড/g,'বদলানো'],[/রেটার্ন/g,'return'],[/ইম্প্লিমেন্ট কর/g,'তৈরি কর']];
 export const spokenBangla=s=>s.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((piece,i)=>i%2?piece:SPOKEN.reduce((t,[from,to])=>t.replace(from,to),piece)).join('');
 // Works on the AI's raw parts: puts the calculated numbers in, corrects sums it worked out itself and simplifies
 // the Bangla. `spread` means a wrong number was used more than once, so the sentences around it need a new try.
+// Program lines that came without ``` around them ran together as one paragraph (28 Dec 2026), so they get their block.
+const CODE_LINE=/(?:[;{}]|\*\/)\s*(?:\/\/.*)?$|^\s*(?:\/\/|#include\b|\/\*)/,CODE_END=/[;{}]\s*(?:\/\/.*)?$|^\s*#include\b/;
+export function fenceCode(text){
+    const out=[];let run=[],inside=false;
+    const flush=()=>{
+        while(run.length&&!run.at(-1).trim()){run.pop();run.blank=(run.blank||0)+1;}
+        if(run.filter(l=>CODE_END.test(l)).length>1){const code=run.join('\n');out.push('','```'+(/std::|#include|\bint[*&]|nullptr|\bcout\b/.test(code)?'cpp':''),...run,'```','');}
+        else out.push(...run);
+        if(run.blank)out.push('');
+        run=[];
+    };
+    for(const line of text.split('\n')){
+        if(/^\s*```/.test(line)){if(!inside)flush();inside=!inside;out.push(line);continue;}
+        if(!inside&&(CODE_LINE.test(line)&&!/^\s*(?:[-*>] |\d+[.)] |\*\*)/.test(line)&&!/^[^/]*[\u0980-\u09FF]/.test(line)||run.length&&!line.trim()))run.push(line);
+        else if(inside)out.push(line);
+        else{flush();out.push(line);}
+    }
+    flush();
+    return inside?out.join('\n')+'\n```':out.join('\n');
+}
+// "**A**: ...; **B**: ...; **C**: ..." in one long line becomes a list.
+export const splitPoints=text=>text.split(/(```[\s\S]*?```)/).map((piece,i)=>i%2?piece:piece.split('\n').map(line=>{
+    const bare=line.replace(/^\s*[-*] /,''),items=bare.split(/\s*[;।.]\s+(?=\*\*[^*\n]{1,60}\*\*\s*[:–—-])/);
+    return /^\*\*[^*\n]{1,60}\*\*\s*[:–—-]/.test(bare)&&items.length>1?items.map(x=>'- '+x.trim().replace(/;$/,'')).join('\n'):line;
+}).join('\n')).join('');
 export function polish(value,{known='',sums=true}={}){
     let spread=false,wrong=[];
     if(Array.isArray(value?.sections))value={...value,sections:value.sections.map(s=>{
         if(typeof s?.text!=='string')return s;
-        const filled=fillSums(s.text),checked=sums?checkSums(filled.text,known):{text:filled.text,wrong:[],spread:false};
+        const filled=fillSums(s.part==='row'||s.part==='names'?s.text:splitPoints(fenceCode(s.text))),checked=sums?checkSums(filled.text,known):{text:filled.text,wrong:[],spread:false};
         spread||=checked.spread;wrong.push(...checked.wrong);
         return {...s,text:spokenBangla(onceEach(checked.text))};
     })};
@@ -132,7 +180,6 @@ function readComparison(value,part,list){
         reply:l=>[part.answer,grid,...(example?[block(HEAD[l].shown,example)]:[]),...rest.map(([k,h])=>block(HEAD[l][h],part[k]))].filter(Boolean).join('\n\n')};
 }
 export function readQuestionAnswer(value,mayAsk=true,compare=false){
-    if(value&&typeof value==='object'&&!Array.isArray(value)&&'facts_in_english' in value){const {facts_in_english,...rest}=value;value=rest;}
     if(!exact(value,['kind','sections']))return null;
     // Options are separate lines of the same part, so take them out before the parts are joined.
     const list=Array.isArray(value.sections)?value.sections:null;
@@ -190,7 +237,9 @@ const MISTAKE_EXAMPLE={
     en:[['use','`%` gives the remainder of a division, for example to check whether an order number is even.'],['where','`3` is how many times 5 fits into 17. The question asks for `17 % 5`, which is what is left over.'],['mistake','It looks like you read `%` as `/`. The two give different numbers, so an even/odd check would fail.'],['right','`17 % 5` is `2`, and `17 / 5` is `3`.'],['why','5 × 3 = 15, and 17 − 15 = 2. So 2 is left over.'],['avoid','Multiply back: quotient × 5 + remainder must give 17. Here 3 × 5 + 2 = 17.']],
     bn:[['use','ভাগ করার পর কত বাকি থাকে, `%` সেটি দেয়। যেমন অর্ডার নম্বর জোড় কি না দেখতে এটি লাগে।'],['where','১৭-এর মধ্যে ৫ মোট `3` বার যায়। কিন্তু প্রশ্নে `17 % 5` চাওয়া হয়েছে, মানে কত বাকি থাকে।'],['mistake','মনে হচ্ছে আপনি `%`-কে `/` ভেবেছেন। দুটির ফল আলাদা, তাই জোড়-বিজোড় পরীক্ষাও ভুল হবে।'],['right','`17 % 5` হলো `2`, আর `17 / 5` হলো `3`।'],['why','5 × 3 = 15, আর 17 − 15 = 2। তাই বাকি থাকে 2।'],['avoid','উল্টো করে মিলিয়ে দেখুন: ভাগফল × 5 + বাকি = 17 হতে হবে। এখানে 3 × 5 + 2 = 17।']]
 };
-const example=(head,list,language)=>JSON.stringify({...head,sections:list[language].map(([part,text])=>({part,text}))});
+const example=(head,list,language)=>head.kind?`
+@@kind ${head.kind}
+${language==='bn'?'@@facts\n(3 to 6 English lines)\n':''}${list[language].map(([part,text])=>`@@${part}\n${text}`).join('\n')}`:JSON.stringify({...head,sections:list[language].map(([part,text])=>({part,text}))});
 const BANGLA='Bangla style: short everyday sentences, the way a friendly teacher in Bangladesh speaks. Address the learner as আপনি. Keep common technical words in English or in their usual Bangla spelling (loop, function, array, লুপ, ফাংশন); never invent literal translations of them. "যতক্ষণ না" means until: for something that continues while a condition holds, write "যতক্ষণ শর্তটি সত্য থাকে, ততক্ষণ". One idea in each sentence, joined with আর, তাই, কিন্তু or কারণ, never a word-by-word translation from English: if a sentence would sound odd aloud, say the idea in other words. Use the everyday word (গড়, মোট, বদলানো, জিজ্ঞেস, দরকার), not the bookish one. Technical terms without a common Bangla word stay in English letters: recursion, base case, traversal, stack overflow, iterative; not রিকর্শন, ট্র্যাভার্সাল, ইটারেটিভ. For a loop or call that never ends, write "কখনো থামে না", not অনির্দিষ্ট. Use one name for one thing in the whole reply, also in a table. For a mean write "সব মান যোগ করে, কয়টি মান আছে তা দিয়ে ভাগ". Write all numbers with English digits.';
 // The expected comparison: short cells, one example in which the two really behave differently, a clear choice.
 const COMPARE_EXAMPLE={
@@ -206,7 +255,7 @@ export const lacksNote=list=>`Your last reply left out: ${list.join('; ')}. Send
 const style=language=>PRECISE+(language==='bn'?'\n'+BANGLA:'');
 const HONEST='Be honest, not flattering. Never write praise such as "great question", "good job" or "well done". When the learner shows an answer of their own, say first exactly what is wrong, weak or missing in it, then how to fix it. If it is right, say so in a few words and give the next harder thing.';
 const ASKED=`- "ask_first": only when you cannot tell what is to be compared. Send ask (one short question) and two to four option parts.
-`,OFF=`- "off_topic": the message is not about learning, or about a computing, data, AI, security, networking, hardware, design, video, marketing or product topic or career. Send an empty sections list.
+`,OFF=`- "off_topic": the message is not about learning, or about a computing, data, AI, security, networking, hardware, design, video, marketing or product topic or career. Send only the kind line.
 `;
 function compareRules(language,mayAsk){
     return `Choose kind, then send only the parts that kind needs. Never send an empty part.
@@ -221,10 +270,11 @@ Example of the expected form, for "What is the difference between an array and a
 const oneIdea=question=>question.length<=80&&/^(?:what(?:'s| is| are)|explain|define)\b|(?:কী|কি|কাকে বলে|মানে কী)\s*[?।]?$/i.test(question.trim())&&!/\b(?:lesson|module|topic|plan|start|course)\b|পাঠ|মডিউল|পরিকল্পনা|প্ল্যান/i.test(question);
 export function questionRules(language,mayAsk=true,compare=false,question='',talking=false){
     // Later in a conversation the earlier answers show the form, so the long example makes room for them.
-    const short=text=>talking?text.replace(/\nExample of the expected (?:form|precision), for .*/,''):text;
-    if(compare)return short(compareRules(language,mayAsk));
+    const short=text=>talking?text.replace(/\nExample of the expected (?:form|precision), for [\s\S]*/,''):text;
+    const form='\n'+formatRules(mayAsk,compare,language);
+    if(compare)return short(compareRules(language,mayAsk))+form;
     const all=allRules(language,mayAsk);
-    return short(oneIdea(question)?all.replace(/^- "(?:lesson|feedback)": .*\n/gm,''):all);
+    return short(oneIdea(question)?all.replace(/^- "(?:lesson|feedback)": .*\n/gm,''):all)+form;
 }
 function allRules(language,mayAsk){
     return `Choose kind, then send only the parts that kind needs. Never send an empty part.
@@ -234,7 +284,7 @@ function allRules(language,mayAsk){
 - "answer": any other study question, including a follow-up and questions that ask when, which, how to, the difference, or why something happens. Send answer: the direct reply in the first sentence, then the reason, then a tiny example with its result worked out, always when they ask for one. When they ask for one example, give exactly one and no other set of numbers in any part. Then send these parts too, unless the message only asks for a quiz question, replies to one, or is about one small slip in code: reason (why it is so, or why people use it), cases (a list of 2 or 3 different situations and what to use or do in each), exceptions (a list of 1 or 2 cases where this answer does not hold), work (one real product or job where it matters, with what happens there). Keep answer itself short and put nothing in two parts. When there are three or more points, write them as a short list, each with a bold name of two to four words; never one long block of text. Compare things with a short list, one line for each difference. For broken code, name the exact faulty expression, say when it fails and show the corrected line as code. When they ask to be tested or quizzed, answer holds one new question about the supplied material and nothing else; when they then reply to it, say first whether the reply is right, wrong or incomplete, and why.
 ${mayAsk?`- "ask_first": only when you cannot give a useful answer without ONE missing fact, for example "fix my code" with no code, "is this right?" with nothing shown, or "what should I learn", "where do I start" or "make me a plan" when neither the message nor the history says what they already know or how much time they have. Send ask (one short question, and in a few words why you need it) and two to four option parts (short answers the learner can press, each a real fact about them or their problem, written as the learner would say it: "It does not compile", "It prints a wrong value", "I am a complete beginner"; never "Here is my code"). When code is missing, ask them to paste it and say what goes wrong. If the supplied lesson, module or lab already tells you what they mean, or a normal answer would help most learners, do not ask: teach.
 `:`- Your previous message was a question to the learner and this message is their reply to it. Now answer their ORIGINAL question fully, using that reply. Do not ask for anything else.
-`}- "off_topic": the message is not about learning, this lesson, or a computing, data, AI, security, networking, hardware, design, video, marketing or product topic or career. A question about one of those fields is a study question, even if it is not part of this lesson. Send an empty sections list.
+`}- "off_topic": the message is not about learning, this lesson, or a computing, data, AI, security, networking, hardware, design, video, marketing or product topic or career. A question about one of those fields is a study question, even if it is not part of this lesson. Send only the kind line.
 Length: precise, not long and not thin. One to three short sentences per part, code extra. About 130 to 200 words in total for "answer", about 260 to 360 words in total for "concept", about 170 to 240 words in total for "feedback" and about 280 to 420 words in total for "lesson". No greeting, no repeated question, no closing offer. Do not write headings; SkillBridge adds them.
 ${language==='bn'?factRules(false)+'\n':''}${HONEST}
 ${style(language)}
@@ -255,10 +305,8 @@ export const FINAL_CHECK=`Before you send, check your reply:
 - Delete every percentage, score, threshold or "at least N" that is a rule of thumb. SEO, design, marketing and hiring have no such official numbers. Mark an example figure as made up.
 - Correct every "always" and "never" that has an exception. In C++, if (x = 5) is true but if (x = 0) is false, so "= is always true" is wrong.
 - Say until when something stays or lasts: a call keeps its values on the stack until that same call returns.
-- With exactly two values the mean and the median are always the same number, not "sometimes".
 - When recursion can get too deep, the advice is a loop or an explicit stack. Tail recursion does not save the stack in JavaScript (Node.js), Python or Java. Everything recursion does can also be done with a loop and a stack, so never call it impossible without recursion.
 - In a table that compares two things, each row name fits both columns: "How it is worked out", not a name that belongs to one side.
-- For skewed data such as incomes, house prices and waiting times the typical value is the median, not the mean.
 - Trace each code example once more, show its result, and include every header it uses. At most 10 lines of code.
 - Put every step, gap or mistake on its own line.
 - Do not recommend retired tools: Create React App (use Vite), Google Optimize, Universal Analytics, InVision, Atom, Protractor. Name a menu, setting or web address only when the supplied material names it or you are sure it exists.
