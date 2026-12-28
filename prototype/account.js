@@ -60,7 +60,7 @@ if (typeof module !== 'undefined') module.exports = SkillAccountData;
 
 const SkillAccount = (() => {
     if (typeof document === 'undefined' || !document.documentElement.dataset.account) return null;
-    const D = SkillAccountData, WHO = 'skillbridge.account.v1', META = 'skillbridge.account.sync.v1', UNSENT = 'skillbridge.account.unsent.', NOTE = 'skillbridge.account.note', TYPED = 'skillbridge.account.typed';
+    const D = SkillAccountData, WHO = 'skillbridge.account.v1', META = 'skillbridge.account.sync.v1', UNSENT = 'skillbridge.account.unsent.', NOTE = 'skillbridge.account.note', OWNER = 'skillbridge.account.owner', TYPED = 'skillbridge.account.typed';
     const load = (store, key) => { try { return JSON.parse(store.getItem(key)); } catch { return null; } };
     const save = (store, key, value) => { try { if (value === null) store.removeItem(key); else store.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
     const bangla = () => { try { return localStorage.getItem('skillbridge.cpp.lessonLanguage.v1') === 'bn'; } catch { return false; } };
@@ -165,7 +165,7 @@ const SkillAccount = (() => {
                 // The session is over. On a device that should not remember the learner, the work leaves the browser too; what was not online yet waits for the owner.
                 if (user) { if (!keep && valid(meta) && meta.user === user.id) { const left = dirty(); if (left.length) save(localStorage, UNSENT + user.id, left); clearLocal(); localStorage.removeItem(META); meta = null; remember(null); if (!touched) location.reload(); } else remember(null); } return;
             }
-            const guest = own(answer.user.id); remember(answer.user); news(await sync(guest));
+            const guest = own(answer.user.id); remember(answer.user); askOwner(); news(await sync(guest));
         } catch { down = true; known = known || !user; }
     }
     addEventListener('storage', e => { if (e.key === WHO && (load(localStorage, WHO)?.id || null) !== (user?.id || null)) location.reload(); });
@@ -384,8 +384,6 @@ const SkillAccount = (() => {
         const { f, end } = form(body, t('Save my name', 'নাম সেভ করুন'), async () => { if (!name.input.value.trim()) at(name, 'bad_name'); const answer = await api('name', { name: name.input.value }); remember(answer.user); profile(ctx); toast(t('Saved.', 'সেভ হয়েছে।')); });
         const name = field(f, { label: t('Your name', 'আপনার নাম'), type: 'text', name: 'name', auto: 'name', value: user.name }); end(); const button = f.querySelector('.account-send'); button.classList.replace('button-primary', 'button-secondary'); button.hidden = true; f.addEventListener('input', () => { button.hidden = name.input.value.trim() === user.name; });
         const list = el('div', '', body, 'account-list');
-        // Only the owner gets this line. The page and the server check it again.
-        fetch('/api/admin/me', { cache: 'no-store' }).then(r => r.json()).then(a => { if (a.admin === true && list.isConnected) { const link = el('a', t('Open the admin page', 'অ্যাডমিন পেজ খুলুন'), null, 'account-admin'); link.href = 'admin.html'; list.prepend(link); } }).catch(() => {});
         press(t('Change my password', 'পাসওয়ার্ড বদলান'), list, '', () => newPassword({ ...ctx, link: null }));
         press(t('Download my progress', 'আমার অগ্রগতি ডাউনলোড করুন'), list, '', () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ name: user.name, email: user.email, savedOn: new Date().toISOString(), progress: Object.fromEntries([...records()].map(([k, v]) => { try { return [k, JSON.parse(v)]; } catch { return [k, v]; } })) }, null, 2)], { type: 'application/json' })); a.download = 'skillbridge-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
         press(t('Delete my account', 'আমার অ্যাকাউন্ট মুছে ফেলুন'), list, 'is-danger', () => remove(ctx));
@@ -409,7 +407,19 @@ const SkillAccount = (() => {
 
     // ---------- the button in the menu, and short messages ----------
     let button = null;
+    // The owner finds the admin page in the menu; nobody else has this line. The answer is kept in the browser so that the menu does
+    // not jump on every page. It only decides about the line: the server and the database check the owner again for everything behind it.
+    function paintOwner() {
+        const items = document.querySelector('.platform-nav .nav-group'), who = load(localStorage, OWNER), mine = !!user && who?.id === user.id && who.admin === true; let a = items?.querySelector('[data-nav="admin"]');
+        if (!items || !mine) { a?.remove(); return; } if (!a) { a = el('a', '', items); a.href = 'admin.html'; a.dataset.nav = 'admin'; if (/\/admin\.html$/.test(location.pathname)) a.setAttribute('aria-current', 'page'); }
+        const word = t('Admin', 'অ্যাডমিন'); if (a.textContent !== word) a.textContent = word; a.lang = bangla() ? 'bn' : 'en';
+    }
+    async function askOwner() {
+        const id = user.id, who = load(localStorage, OWNER); if (who?.id === id && who.admin === false && Date.now() - who.at < 36e5) return;   // a learner is asked about once an hour
+        try { const r = await fetch('/api/admin/me', { cache: 'no-store' }); if (!r.ok) return; const { admin } = await r.json(); if (user?.id !== id) return; save(localStorage, OWNER, { id, admin: admin === true, at: Date.now() }); paintOwner(); } catch { /* asked again on the next page */ }
+    }
     function paintButton() {
+        paintOwner();
         if (!button) return; const name = user ? user.name || user.email : ''; button.replaceChildren(); button.toggleAttribute('data-in', !!user); button.lang = bangla() ? 'bn' : 'en';
         el('span', user ? [...name.trim()][0]?.toUpperCase() : '', button, 'account-face').setAttribute('aria-hidden', 'true'); el('span', user ? name : t('Sign in', 'সাইন ইন'), button, 'account-label'); button.setAttribute('aria-label', user ? t('Your account: ', 'আপনার অ্যাকাউন্ট: ') + name : t('Sign in', 'সাইন ইন'));
     }
