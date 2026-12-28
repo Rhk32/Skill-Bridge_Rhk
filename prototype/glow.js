@@ -51,21 +51,31 @@ const SkillGlow = (() => {
         for (let i = 0; i < 46; i++) { const way = i % 2 ? 1 : -1, lane = -way * (i % 4 < 2 ? 1.9 : 5.5), car = [lane, way, dice(i + 1), (i % 4 < 2 ? 27 : 20) + dice(i + 60) * 6]; for (const [u, v] of [[0, -1], [0, 1], [1, -1], [1, -1], [0, 1], [1, 1]]) out.push(...car, u, v); }
         return new Float32Array(out);
     }
-    const CAR_VERT = `precision highp float;attribute vec4 car;attribute vec2 is;uniform vec3 cam;uniform mat3 rot;uniform vec2 fov,look,page;uniform vec4 fit;uniform float time;varying vec2 q;varying float z,wide,side,back,way,Y;
+    const CAR_VERT = `precision highp float;attribute vec4 car;attribute vec2 is;uniform vec3 cam;uniform mat3 rot;uniform vec2 fov,look,page;uniform vec4 fit;uniform float time;varying vec2 q;varying float z,wide,side,back,way,Y,nose;
     vec3 seen(vec3 p){vec3 c=(p-cam)*rot;return vec3(c.xy/max(-c.z,.1)/fov+.5,-c.z);}
     vec2 onPage(vec3 s){return (s.xy-look*(clamp(150./s.z,0.,1.6)-.5)-fit.xy)/fit.zw;}
     void main(){way=car.y;float y=mod(car.z*${ROAD}.+way*time*car.w,${ROAD}.)+${START}.,len=way>0.?17.:11.;Y=y;
       vec3 a=seen(vec3(car.x,y,${DECK}.9)),b=seen(vec3(car.x,y-way*len,${DECK}.9));vec2 m=onPage(a),n=onPage(b),d=(n-m)*page,e=length(d)<.01?vec2(0.,1.):normalize(d);
-      z=mix(a.z,b.z,is.x);wide=clamp(2100./z,4.6,26.)*page.y/620.;side=is.y;back=is.x;vec2 at=mix(m,n,is.x)+(vec2(-e.y,e.x)*side-e*(1.-is.x)*.8+e*is.x*.4)*wide/page;q=at*fit.zw+fit.xy;
+      z=mix(a.z,b.z,is.x);wide=clamp(2100./z,4.6,26.)*page.y/620.;side=is.y;back=is.x;vec2 at=mix(m,n,is.x)+(vec2(-e.y,e.x)*side-e*(1.-is.x)*1.1+e*is.x*.4)*wide/page;nose=is.x*(length(d)/wide+1.5);q=at*fit.zw+fit.xy;
       gl_Position=min(a.z,b.z)<9.?vec4(3.,3.,0.,1.):vec4(at*2.-1.,0.,1.);}`;
-    const CAR_FRAG = `precision highp float;varying vec2 q;varying float z,wide,side,back,way,Y;uniform sampler2D nd;uniform vec2 range;uniform float here,power;uniform vec3 pick;
-    void main(){float far=range.x*pow(range.y/range.x,dot(texture2D(nd,q).rgb,pick));if(z>far*1.07+2.5)discard;
+    const CAR_FRAG = `precision highp float;varying vec2 q;varying float z,wide,side,back,way,Y,nose;uniform sampler2D nd;uniform vec2 range;uniform float here,power;uniform vec3 pick;
+    void main(){float far=range.x*pow(range.y/range.x,dot(texture2D(nd,q).rgb,pick));float free=smoothstep(far*1.30+9.,far*1.10+3.,z);if(free<=0.)discard;   // soft, because a wide halo also lies on road that is a little nearer than its car
+     
       float on=smoothstep(2.,26.,here-Y)*smoothstep(${START + ROAD}.,${START + ROAD - 160}.,Y)*smoothstep(${START}.,${START + 26}.,Y),x=side*wide,h=back*(1.+7.*back);
-      float core=exp(-x*x/2.6)*exp(-back*3.2),halo=exp(-side*side*4.6)*(1.-side*side)*exp(-h);
-      vec3 tint=way>0.?vec3(1.,.13,.05):vec3(1.,.90,.70);gl_FragColor=vec4(min((mix(tint,vec3(1.),way>0.?.12:.5)*core+tint*halo*.95)*on*power,1.),1.);}`;
+      float core=exp(-x*x/2.6)*exp(-back*3.2),halo=exp(-side*side*4.6)*(1.-side*side)*exp(-h)*smoothstep(0.,1.5,nose);core*=smoothstep(.5,1.2,nose);   // the front of the light is round, not cut
+     
+      vec3 tint=way>0.?vec3(1.,.13,.05):vec3(1.,.90,.70);gl_FragColor=vec4(min((mix(tint,vec3(1.),way>0.?.12:.5)*core+tint*halo*.95)*on*power*free,1.),1.);}`;
 
     const make = (gl, type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return s; };
-    const program = (gl, vert, frag, names) => { const p = gl.createProgram(); gl.attachShader(p, make(gl, gl.VERTEX_SHADER, vert)); gl.attachShader(p, make(gl, gl.FRAGMENT_SHADER, frag)); names.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null; };
+    /* Drawing programs take a graphics card up to a few hundred milliseconds to build. prepare() lets it build them beside the page, so
+       nothing that moves has to stop; program() then finds them finished. Browsers that cannot do this build them at once, as before. */
+    const built = new WeakMap(), link = (gl, vert, frag, names) => { const p = gl.createProgram(); gl.attachShader(p, make(gl, gl.VERTEX_SHADER, vert)); gl.attachShader(p, make(gl, gl.FRAGMENT_SHADER, frag)); names.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); return p; };
+    async function prepare(gl, own) {
+        const ask = gl?.getExtension('KHR_parallel_shader_compile'); if (!ask) return; const all = new Map(built.get(gl)); built.set(gl, all);
+        for (const [vert, frag, names] of [...own, [ROPE_VERT, ROPE_FRAG, ['at', 'way', 'is']], [CAR_VERT, CAR_FRAG, ['car', 'is']]]) all.set(vert + frag, link(gl, vert, frag, names));
+        for (const until = performance.now() + 6000; performance.now() < until && !gl.isContextLost() && [...all.values()].some(p => !gl.getProgramParameter(p, ask.COMPLETION_STATUS_KHR));) await new Promise(done => setTimeout(done, 16));
+    }
+    const program = (gl, vert, frag, names) => { const p = built.get(gl)?.get(vert + frag) || link(gl, vert, frag, names); return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null; };
     const buffer = (gl, data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
     /* Gives back a function that lays ropes and cars over the picture; light only adds to what is there.
        m: camera (at, turn, fov, range). see: look, fit, here (the light has come this far), rush, beat (place of the pulse), time, port, cars (0 to 1),
@@ -84,5 +94,5 @@ const SkillGlow = (() => {
             gl.disable(gl.BLEND);
         };
     }
-    return { AURORA, DECK, program, buffer, lights };
+    return { AURORA, DECK, prepare, program, buffer, lights };
 })();

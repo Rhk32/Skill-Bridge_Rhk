@@ -96,6 +96,9 @@
         return wrap;
     }
 
+    // A page made by the learner or by a pretend server. It runs in a frame without our cookies, storage or address.
+    const fill = (frame, page) => { frame.addEventListener('load', () => frame.contentWindow.postMessage({ page }, '*'), { once: true }); frame.src = 'lab-frame.html'; };
+
     const WORK = {
         code({ lab, draft, work, mark, tried, items }) {
             const box = editor(draft.text ?? lab.starter, t('Your code (JavaScript)', 'আপনার কোড (JavaScript)'), work, Math.min(24, Math.max(10, lab.starter.split('\n').length + 3)), v => { draft.text = v; });
@@ -103,8 +106,7 @@
             let worker = null, timer = 0; const stop = () => { clearTimeout(timer); worker?.terminate(); worker = null; run.disabled = false; };
             const run = button(t('Run and check', 'চালিয়ে দেখুন'), () => {
                 run.disabled = true; out.replaceChildren(); tried();
-                const src = `const runTests=${C.runTests.toString()};onmessage=async e=>postMessage(await runTests(e.data.source,e.data.fn,e.data.tests));`, url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-                worker = new Worker(url); URL.revokeObjectURL(url);
+                worker = new Worker('lab-worker.js');
                 timer = setTimeout(() => { stop(); add('p', t('Your code ran for more than 3 seconds, so it was stopped. Look for a loop that never ends.', 'আপনার কোড ৩ সেকেন্ডের বেশি চলছিল, তাই থামিয়ে দেওয়া হয়েছে। কোনো loop কখনো শেষ হচ্ছে না কি না, দেখুন।'), out, 'lab-error'); }, 3000);
                 worker.onerror = e => { e.preventDefault?.(); stop(); add('p', e.message || 'Error', out, 'lab-error'); };
                 worker.onmessage = ({ data }) => {
@@ -158,7 +160,7 @@
             const box = editor(draft.text ?? lab.starter, t('Your HTML and CSS', 'আপনার HTML ও CSS'), work, Math.min(26, lab.starter.split('\n').length + 3), v => { draft.text = v; });
             const row = add('div', '', work, 'lab-actions'); add('h3', t('Your page', 'আপনার পেজ'), work); const holder = add('div', '', work); let frame = null, token = '';
             const checks = () => `<script>addEventListener('load',()=>setTimeout(()=>{const checks=[${lab.tasks.map(x => '(' + x.check.toString() + ')').join(',')}];Promise.all(checks.map(async c=>{try{return Boolean(await c(document,window));}catch{return false;}})).then(ok=>parent.postMessage({lab:'web',token:${JSON.stringify(token)},ok},'*'));},60));<\/script>`;
-            const show = check => { frame?.remove(); frame = add('iframe', '', holder, 'lab-frame'); frame.title = t('Preview of your page', 'আপনার পেজ দেখতে যেমন হবে'); if (lab.width) frame.style.maxWidth = lab.width + 'px'; frame.setAttribute('sandbox', 'allow-scripts allow-forms'); token = Math.random().toString(36).slice(2); frame.srcdoc = box.value + (check ? checks() : ''); };
+            const show = check => { frame?.remove(); frame = add('iframe', '', holder, 'lab-frame'); frame.title = t('Preview of your page', 'আপনার পেজ দেখতে যেমন হবে'); if (lab.width) frame.style.maxWidth = lab.width + 'px'; frame.setAttribute('sandbox', 'allow-scripts allow-forms'); token = Math.random().toString(36).slice(2); fill(frame, box.value + (check ? checks() : '')); };
             const listen = e => { if (frame && e.source === frame.contentWindow && e.data?.lab === 'web' && e.data.token === token && Array.isArray(e.data.ok)) mark(lab.tasks.map((_, i) => e.data.ok[i] === true), true); };
             addEventListener('message', listen); cleanup = () => removeEventListener('message', listen);
             button(t('Show and check', 'দেখুন ও মিলিয়ে নিন'), () => { tried(); show(true); }, row, true); button(t('Start over', 'আবার শুরু করুন'), () => { box.value = draft.text = lab.starter; show(false); }, row); show(false);
@@ -178,7 +180,7 @@
                     try { last = http.send(box.value); } catch (error) { add('p', error.message, out, 'lab-error'); return; }
                     const r = last.res; add('h3', t('Response', 'উত্তর'), out);
                     add('pre', `HTTP/1.1 ${r.line}\n${Object.entries(r.headers).map(([k, v]) => k + ': ' + v).join('\n')}${Object.keys(r.headers).length ? '\n' : ''}\n${r.text}`, out, 'lab-output').tabIndex = 0;
-                    if (r.page) { add('h3', t('What the browser shows', 'ব্রাউজারে যা দেখা যায়'), out); note = add('p', '', out, 'lab-ok'); frame = add('iframe', '', out, 'lab-frame'); frame.title = t('The pretend page', 'বানানো পেজ'); frame.setAttribute('sandbox', 'allow-scripts'); frame.srcdoc = `<script>for(const n of ['alert','confirm','prompt','print'])window[n]=x=>{parent.postMessage({lab:'alert',text:String(x)},'*');};<\/script>` + r.text; }
+                    if (r.page) { add('h3', t('What the browser shows', 'ব্রাউজারে যা দেখা যায়'), out); note = add('p', '', out, 'lab-ok'); frame = add('iframe', '', out, 'lab-frame'); frame.title = t('The pretend page', 'বানানো পেজ'); frame.setAttribute('sandbox', 'allow-scripts'); fill(frame, `<script>for(const n of ['alert','confirm','prompt','print'])window[n]=x=>{parent.postMessage({lab:'alert',text:String(x)},'*');};<\/script>` + r.text); }
                     judge();
                 }, row, true);
             };

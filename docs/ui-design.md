@@ -10,6 +10,7 @@ These files hold the design. They change how pages look and move, never what the
 | `prototype/art.js` | Loads the realistic object of each career. It revolves while the pointer or finger is on it and rolls back softly to its start. |
 | `prototype/scenes.js` | The live view of the bridge above each page and the way from one menu page to the next, or back, by scrolling on. |
 | `prototype/glow.js` | The light both bridges share: glowing ropes, a pulse of light along the main cables, cars and northern lights. |
+| `prototype/account.js`, `account.css` | The sign in window, the account button in the menu, and progress that follows the learner. |
 | `prototype/art/` | The pictures. |
 
 Base colours for light and dark are the variables at the top of `prototype/cpp-platform.css`.
@@ -60,3 +61,13 @@ A `.bin` file starts with a small index, then the pictures from coarse to fine, 
 - Light mode has its own block in `ui.css` ("light mode: stronger letters"). Change colours there only; nothing in it may touch dark mode.
 - Every bar (search, select, text box, five steps, progress, language switch, active menu item, answer rows) uses the same glass: `--g-body`, `--g-fill`, `--g-shade`; progress bars use `--tube` and `--liquid`. A new bar must use these.
 - The glass is background and inner shadow only, so letters are never blurred. Body text in light mode has a contrast of at least 5 to 1.
+
+## Signing in
+
+- **Looking around is free.** Links, reading, searching, filters, languages and themes never ask. Everything else inside `main` asks (`FREE` in `account.js` lists what is free, so a new button asks by default; add `data-free` to one that should not).
+- **The click is kept.** The window says what the account is for, and after signing in the learner gets exactly what they clicked. Closing it changes nothing.
+- **The light shows the way.** For every part of the form that is ready, the light on the road moves one lamp on. When the learner is in, it reaches the other side.
+- **The bridge is real.** The picture is the live 3D bridge of the first page (`SkillBridgeScene.small` in `bridge.js`): it looks around with the mouse, the road joins as the form fills, and after signing in it fills the window and the city wakes up. Changing between sign up and sign in turns the form like a page. Transforms run only while something moves, so letters are never blurred.
+- **Remember me for 30 days** is on at first and is counted from the sign in. Off means: signed out when the browser is closed, and the saved work leaves that browser.
+- **Words before colours.** Every mistake is said in one plain sentence next to its field, in English and in Bangla.
+- The window uses the shared glass, works from the keyboard, is a sheet from below on phones, and stands still with "reduce motion".

@@ -40,7 +40,7 @@ async function start() {
                 assert.equal(response.status, 200, route);
                 assert.match(response.headers.get('content-type'), /^text\/html/, route);
                 assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-                assert.equal(await response.text(), html, route);
+                assert.equal((await response.text()).replace(/\?v=[0-9a-f]{16}/g, ''), html, route);
             }
             // The live panel reads these two routes; they must exist and stay AI-free.
             const status = await (await s.get('/api/status')).json();

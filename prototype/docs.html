@@ -107,12 +107,14 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 │   roadmap / learning tree · lesson checks · progress evidence              │
 │                                                                            │
 │  Storage: localStorage (progress, evidence) · sessionStorage (chats)       │
+│  With an account: the same records in Supabase, joined on every device     │
 └───────────────┬────────────────────────────────────────────────────────────┘
                 │ HTTPS: static files, and JSON POSTs only for optional AI help
 ┌───────────────▼──────────── server.mjs (Node.js 22, built-ins only) ───────┐
 │  Static file server: prototype/ only, plus 5 allowlisted files in /data/   │
 │  JSON API: /api/status · /api/cpp/tutor · /api/cpp/review · /api/cpp/plan  │
 │            /api/career/guide · /api/cpp/tutor/config · /api/jobs/live      │
+│            /api/account (sign in and progress, only with a database)       │
 │  Per request: body size cap → schema validation → deterministic guard      │
 │               → cache lookup → shared AI budget → provider call            │
 │               → strict JSON-schema output → output validation              │
@@ -131,7 +133,7 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <li><strong>Anything that judges a learner is deterministic.</strong> Scores, difficulty tiers, skill gaps, roadmap order and lesson completion are computed by plain JavaScript (<code>cpp-adaptive.js</code>, <code>cpp-assessment.js</code>, <code>career-journey-model.js</code>, <code>skill-registry.js</code>). The AI never scores a learner.</li>
 <li><strong>AI is optional.</strong> Lessons, the diagnostic, the roadmap and saved exercises all work with no AI key. AI is used only for explanation, hints, practice ideas and career exploration, where a weak answer is recoverable.</li>
 <li><strong>Content is data.</strong> Careers, skills, curriculum topics, lessons (English and Bangla), question banks and challenges are versioned data files under <code>prototype/careers/</code>. The same files are loaded by the browser and by the server, so the server builds AI context from trusted content instead of trusting what the browser sends.</li>
-<li><strong>No accounts.</strong> Learner progress lives in the learner's own browser. The server keeps no learner records.</li>
+<li><strong>Free to look around, an account to use it.</strong> Reading, searching and scrolling need no account. Saving a goal, a check, a lab or asking the AI tutor opens a sign up window, and then the click is carried out. Progress is kept in the browser and in the learner's account (<code>services/accounts.mjs</code>, <code>prototype/account.js</code>). When two devices changed the same record, finished work from both is kept. A server without a database runs without accounts.</li>
 </ul>
 </section>
 
@@ -228,6 +230,7 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <tr><td><code>POST /api/career/guide</code></td><td>Career exploration answer</td><td>Yes, unless cached</td></tr>
 <tr><td><code>POST /api/plan</code></td><td>Legacy data-analyst plan</td><td>Only with an OpenAI key</td></tr>
 <tr><td><code>GET /api/jobs/live?sector=…&amp;market=…</code></td><td>Live remote jobs for one field and market (BD, US or global)</td><td>No</td></tr>
+<tr><td><code>/api/account</code></td><td>Who is signed in; below it sign up, sign in, sign out, password, progress sync and account deletion. Off without a database</td><td>No</td></tr>
 <tr><td><code>GET /docs</code></td><td>This page</td><td>No</td></tr>
 </tbody></table></div>
 <p>Error responses are <code>400</code> (invalid request), <code>413</code> (too large), <code>429</code> (rate or concurrency limit, with <code>Retry-After</code>), <code>503</code> (budget reached, AI not configured or provider rate limit) and <code>502</code> (provider failure). Provider error text is never passed to the browser.</p>
@@ -291,7 +294,7 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <section id="evals">
 <h2>9. Evaluations and tests</h2>
 <h3>Automated test suites</h3>
-<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">27</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
+<p><code>npm test</code> runs every <code>scripts/test-*.cjs</code> suite (<span id="suite-count">28</span> suites). They use a mocked AI provider and never make a live or paid call. What they cover:</p>
 <ul>
 <li>Server: AI budget, rate and concurrency limits; host and port binding; static-file allowlist and 404s for secrets; error messages that never leak provider details; this <code>/docs</code> page.</li>
 <li>Tutor: request validation, caching and coalescing, language checks, safe Markdown rendering, and the answer-leak classifier and output checks on English, Bangla and mixed prompts; the concept and mistake answer shapes for every quiz question; the study-only filter; and the order and limits of the backup AI.</li>
@@ -333,7 +336,8 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <li><strong>AI teaches, it never grades or decides.</strong> All scores, tiers, gaps and plans come from deterministic code that a learner or teacher can inspect. The Career Guide suggests and explains; it never picks a career for the learner.</li>
 <li><strong>Honest results.</strong> Results are presented as preliminary learning evidence, not mastery or job readiness. Four questions per competency cannot establish mastery, and the UI says so.</li>
 <li><strong>Transparency.</strong> Tutor replies are labelled by source: AI, reviewed fallback, or guided (no AI call). Planned curriculum topics are marked as planned, not shown as finished.</li>
-<li><strong>Privacy by design.</strong> No accounts, no database and no analytics. Progress stays in the learner's browser and can be exported as JSON or deleted by clearing browser data. Only the current question, a short history, IDs and (for review or “Explain my mistake”) the pasted work reach the server and the AI provider: GroqCloud, or Google Gemini when it is the backup. The interface warns learners not to type personal information into the tutor.</li>
+<li><strong>Web attacks.</strong> No SQL is ever built from what somebody types: the server sends values to fixed database functions, and row rules let each learner reach only their own rows. Every answer carries a content security policy that refuses inline and foreign scripts, so typed HTML cannot run. Sessions are in cookies no script can read, other websites cannot send requests for a learner, password guesses are limited, and learner code in the labs runs in a sandbox without cookies or connections. No outside security test has been done yet.</li>
+<li><strong>Privacy by design.</strong> No analytics. An account holds a name, an email and the learning progress, nothing else. Passwords are kept hashed by Supabase and never by SkillBridge, the session is in cookies that scripts cannot read, and database rules (<code>tools/db/accounts.sql</code>) let each learner reach only their own rows. Progress can be downloaded as JSON, and a learner can delete the account with everything in it. Email addresses are not confirmed yet. Only the current question, a short history, IDs and (for review or “Explain my mistake”) the pasted work reach the server and the AI provider: GroqCloud, or Google Gemini when it is the backup. The interface warns learners not to type personal information into the tutor.</li>
 <li><strong>Inclusion.</strong> English and Bangla throughout the learning path, with the language preference remembered. Core learning works without AI, and the pages are tested at phone width.</li>
 <li><strong>Human oversight.</strong> AI-drafted assessment items and extracted skills are never activated automatically. They require a reviewed code change.</li>
 <li><strong>No invented facts.</strong> The Career Guide is blocked from stating numbers, salaries or links. Industry evidence is shown only when it is source-checked and fresh.</li>
@@ -346,7 +350,7 @@ footer{color:var(--muted);font-size:15px;padding-block:28px 48px;margin-top:64px
 <ul>
 <li>Leak detection and language checks are heuristics. Unusual paraphrases can slip through, and a legitimate reply can occasionally be rejected.</li>
 <li>Answer keys and progress live in the browser, so the diagnostic is a learning tool, not a proctored exam. Stored records can be edited by the learner.</li>
-<li>Budgets, rate limits and caches are in memory, global to one server process and reset on restart. Per-user quotas need accounts, which are not built yet.</li>
+<li>Budgets, rate limits and caches are in memory, global to one server process and reset on restart. With accounts on, only signed-in learners can use the AI; a quota for each learner is not built yet.</li>
 <li>The tutor's answer format, study-only filter and backup AI were added on 23 Dec 2026, after the user evaluation and the red-team run in section 9. They have automated tests with mocked providers. On the same day the team's AI assistant sent a small fixed set of questions to the live model in six rounds (56 questions, <code>scripts/check-tutor-live.mjs</code>), read every reply and fixed the problems found: the first round showed that every concept answer failed, and later rounds showed a solution given away, correct work called wrong and invented experience. This was a check by the builders, not an independent evaluation. The last fixes were tested only with mocked replies, and the user test and the red-team run have not been repeated.</li>
 <li>AI-drafted content and the Bangla translations have not yet had a recorded human review. No bias audit of the career profiles has been done yet.</li>
 <li>Text sent to the AI is processed by GroqCloud in the United States under Groq's data policy. When the Gemini backup answers on its free tier, Google may use the text to improve its products and human reviewers may read it, so the interface asks learners not to share personal information. Google's terms limit this API to apps for adults (18+), which fits the university students SkillBridge is made for.</li>
@@ -372,23 +376,6 @@ node scripts/run-tests.cjs --no-browser   # skip the headless Chrome suite</code
 <footer>
 <p>SkillBridge · AI Builders Congress 2026, Reskilling pathways challenge. This page is a static file served by <code>server.mjs</code> at <code>/docs</code>; its claims are checked by <code>scripts/test-docs.cjs</code>.</p>
 </footer>
-<script>
-(function(){
-  function set(id,text,cls){var el=document.getElementById(id);if(!el)return;el.textContent=text;if(cls)el.className=cls;}
-  function fail(ids){ids.forEach(function(id){set(id,'Unavailable','warn');});}
-  fetch('/api/status',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(s){
-    var g=s&&s.groq;if(!g||typeof g.model!=='string')throw Error();
-    set('live-groq',g.configured?'Yes':'No (AI features show a “not configured” notice)',g.configured?'ok':'warn');
-    set('live-model',g.model);
-    var b=Array.isArray(s.backups)?s.backups.map(function(x){return x.model;}):[];set('live-backup',b.length?b.join(', then '):'None configured');
-  }).catch(function(){fail(['live-groq','live-model','live-backup']);});
-  fetch('/api/cpp/tutor/config',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json();}).then(function(c){
-    if(!c||!Number.isInteger(c.inputChars))throw Error();
-    set('live-input',c.inputChars.toLocaleString('en')+' characters');
-    set('live-history','Up to '+c.historyMessages+' messages, '+c.historyChars.toLocaleString('en')+' characters');
-    set('live-timeout',(c.timeoutMs/1000)+' seconds');
-  }).catch(function(){fail(['live-input','live-history','live-timeout']);});
-})();
-</script>
+<script src="/docs.js"></script>
 </body>
 </html>

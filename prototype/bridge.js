@@ -56,11 +56,12 @@ const SkillBridgeScene = (() => {
       }
       c+=glow*vec3(.55,.65,.8);gl_FragColor=vec4(c,1.);}`;
 
+    const GL = { alpha: false, antialias: false, powerPreference: 'low-power' }, prepare = canvas => SkillGlow.prepare(canvas.getContext('webgl', GL), [[VERT, FRAG, ['p']]]);
     function stage(canvas, poster) {
-        const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
+        const gl = canvas.getContext('webgl', GL); if (!gl) return null;
         const prog = SkillGlow.program(gl, VERT, FRAG, ['p']), sheet = SkillGlow.buffer(gl, new Float32Array([-1, -1, 3, -1, -1, 3])); if (!prog) return null;
         const whole = () => { gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
-        const lights = SkillGlow.lights(gl), ropes = (m, see) => { lights(m, { ...see, unit: 2, page: [canvas.width, canvas.height] }); whole(); };
+        const lights = SkillGlow.lights(gl), ropes = (m, see) => { lights(m, { ...see, unit: 2, page: see.page || [canvas.width, canvas.height] }); whole(); };
         whole(); const at = name => gl.getUniformLocation(prog, name);
         const U = Object.fromEntries('a b nd al win air k time lit ready night city port fit look range cam lp rot fov'.split(' ').map(n => [n, at(n)])); U.ring = at('ring[0]');
         const tex = image => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v); return x; };
@@ -298,9 +299,11 @@ const SkillBridgeScene = (() => {
         on(box, 'focusin', e => { if (e.target.matches(':focus-visible')) holdFor('keys'); }); on(box, 'focusout', () => free('keys'));
 
         /* ---- pictures for this width ---- */
+        let programs = null, prepared = false;
         function load() {
+            if (!prepared) { const name = 'bridge-' + (view.clientWidth < view.clientHeight * 1.15 ? 'tall' : 'wide'); if (!poster.src) poster.src = artFile(name + '.webp'); programs ||= prepare(canvas).catch(() => {}).then(() => { prepared = true; if (!life.signal.aborted) load(); }); return; }
             const want = view.clientWidth < view.clientHeight * 1.15; if (tall === want) return place(); tall = want; loader?.abort(); loader = new AbortController(); index = null; ready = null; pics = []; cache.clear(); delete canvas.dataset.ready; box.classList.toggle('is-tall', tall);
-            const name = 'bridge-' + (tall ? 'tall' : 'wide'); poster.src = artFile(name + '.webp'); if (!S) S = stage(canvas); if (!S) { box.classList.add('is-still'); }
+            const name = 'bridge-' + (tall ? 'tall' : 'wide'); if (!poster.src.endsWith(artFile(name + '.webp'))) poster.src = artFile(name + '.webp'); if (!S) S = stage(canvas); if (!S) { box.classList.add('is-still'); }
             const mark = loader.signal, extra = {};
             poster.decode().catch(() => {}).then(() => readPack(artFile(name + '.bin'), (i, f, blob) => {
                 if (mark.aborted) return; if (!index) { index = i; box.classList.add('has-path'); place(); start(); } if (!f || !S) { if (f && !S) loader.abort(); return; }
@@ -320,5 +323,39 @@ const SkillBridgeScene = (() => {
         on(canvas, 'webglcontextlost', () => { delete canvas.dataset.ready; });
         open(mine, true); sized.observe(view); seen.observe(box); return { box, end, open: () => open(step) };
     }
-    return { mount };
+
+    /* ---- the small bridge of the sign in window (account.js) ----
+       The same 3D scene and light. Every part of the form that is ready moves the light one step on and joins the road in front of it;
+       after the sign in it reaches the other side, and the city wakes up. */
+    async function small(view, { fx = .2, fy = .5 } = {}) {
+        if (calm.matches || saver) return null; const canvas = el('canvas'); canvas.setAttribute('aria-hidden', 'true'); view.append(canvas); await prepare(canvas); const S = canvas.isConnected && stage(canvas); if (!S) { canvas.remove(); return null; }
+        const life = new AbortController(), pics = [], extra = {};
+        let index = null, ready = null, s = STOP[0], goal = s, pace = .34, look = [0, 0], want = [0, 0], spot = null, lit = 0, litGoal = 0, rush = 0, city = 0, clock = 0, last = 0, raf = 0, rings = [], w = 1, h = 1, r = 1, resized = true; const uploads = [], wide = view.parentNode;
+        // The picture follows the mouse in one piece. Moved by depth, the ropes near the camera would tear at their edges.
+        const fit = () => { const q = w / h, r = index.ratio, a = .95 * (q > r ? 1 : q / r), b = .95 * (q > r ? r / q : 1); return [clamp((1 - a) * fx + look[0], 0, 1 - a), clamp((1 - b) * fy + look[1], 0, 1 - b), a, b]; };
+        const metres = () => { const p = index.path, m = index.cam, T = m.turn, i = Math.min(p.length - 2, Math.max(0, p.findIndex(q => q[0] >= s) - 1)), k = clamp((s - p[i][0]) / (p[i + 1][0] - p[i][0])), x = p[i][1] + (p[i + 1][1] - p[i][1]) * k; let y = -80; for (; y < 380; y += 3) { const d = [-m.at[0], y - m.at[1], DECK + 6.6 - m.at[2]], c = [0, 3, 6].map(j => T[j] * d[0] + T[j + 1] * d[1] + T[j + 2] * d[2]); if (c[0] / -c[2] / m.fov[0] + .5 >= x) break; } return y; };
+        // The canvas has its largest size from the start and only the visible corner is drawn, so the window can grow without a single empty frame.
+        const size = () => { resized = false; const W = wide.clientWidth || 1, H = Math.max(view.clientHeight || 1, view.clientWidth >= W - 2 ? Math.min(420, innerHeight * .56) : 0); r = Math.min(devicePixelRatio || 1, 1.75, 1700 / W); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; canvas.width = Math.round(W * r); canvas.height = Math.round(H * r); };
+        function frame(now) {
+            if (!canvas.isConnected) { end(); return; } raf = requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt; uploads.shift()?.(); if (!index) return;   // one picture a frame goes to the graphics card
+            const ease = k => 1 - Math.exp(-dt * k), move = clamp((goal - s) * ease(3.2), -dt * pace, dt * pace), fast = dt ? clamp(Math.abs(move) / dt / .16) : 0; s += move; rush += (fast - rush) * ease(fast > rush ? 9 : 1.5); lit += (litGoal - lit) * ease(6); look = look.map((v, i) => v + (want[i] - v) * ease(3.5));
+            if (ready) city = clamp(city + (s >= STOP[4] - .1 ? dt / 1.5 : -dt / .7));
+            const have = pics.filter(p => p?.x); if (!have.length) return; let a = have[0], b = have.at(-1); for (const p of have) { if (p.s <= s && p.s >= a.s) a = p; if (p.s >= s && p.s <= b.s) b = p; } if (a.s > s) a = b; if (b.s < s) b = a;
+            if (resized) size(); w = view.clientWidth || 1; h = view.clientHeight || 1; const page = [Math.round(w * r), Math.round(h * r)];
+            const { gl, U, bind } = S, m = index.cam, here = metres(); gl.viewport(0, canvas.height - page[1], ...page); bind(0, a.x); bind(1, b.x); if (ready) ['nd', 'al', 'win', 'air'].forEach((kind, i) => bind(i + 2, ready[kind]));
+            gl.uniform1f(U.k, b.s > a.s ? (s - a.s) / (b.s - a.s) : 0); gl.uniform1f(U.time, clock); gl.uniform1f(U.lit, lit); gl.uniform1f(U.ready, ready ? 1 : 0); gl.uniform1f(U.night, ready ? 1 : 0); gl.uniform1f(U.city, city); gl.uniform1f(U.port, 1); gl.uniform4fv(U.fit, fit()); gl.uniform2f(U.look, 0, 0);
+            gl.uniform3fv(U.cam, m.at); gl.uniformMatrix3fv(U.rot, false, m.turn); gl.uniform2fv(U.fov, m.fov); gl.uniform2fv(U.range, m.range); gl.uniform3fv(U.lp, spot || [0, 0, 0]); const run = new Float32Array(20); for (let i = 0; i < 5; i++) run.set(rings[i] ? [rings[i][0], rings[i][1], clock - rings[i][2], rings[i][3]] : [0, 0, -1, 0], i * 4); gl.uniform4fv(U.ring, run);
+            gl.drawArrays(gl.TRIANGLES, 0, 3); if (ready) S.ropes(m, { look: [0, 0], fit: fit(), here, rush, beat: -110 + (clock * 95) % (here + 330), cars: .8, time: clock, port: 1, page }); canvas.dataset.ready = '';
+        }
+        const sized = new ResizeObserver(() => { resized = true; }); sized.observe(wide);
+        readPack(artFile('bridge-tall.bin'), async (i, f, blob) => {
+            index = i; if (!f) return; const image = await createImageBitmap(blob, UP).catch(() => null); if (!image || life.signal.aborted) return;
+            uploads.push(() => { const x = S.tex(image); image.close(); if (!f.kind) { pics[f.frame] = { s: f.s, x }; return; } extra[f.kind] = x; if (extra.nd && extra.al && extra.win && extra.air) ready = extra; });
+        }, life.signal).catch(() => {});
+        function end() { life.abort(); sized.disconnect(); cancelAnimationFrame(raf); S.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+        last = performance.now(); raf = requestAnimationFrame(frame);
+        return { end, to: (n, all) => { const before = goal; goal = all ? 1 : STOP[clamp(n, 0, 4)]; pace = all ? .62 : .34; if (goal > before && index) { rings.unshift([0, metres(), clock, 1]); rings.length = Math.min(5, rings.length); } },
+            see: (x, y) => { want = [(x - .5) * -.05, (y - .5) * .03]; }, rest: () => { want = [0, 0]; } };
+    }
+    return { mount, small };
 })();

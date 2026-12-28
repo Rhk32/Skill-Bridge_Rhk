@@ -27,6 +27,8 @@ const CppAiTutorUI={
             }
             const transcript=el('div',undefined,panel,'tutor-transcript');transcript.setAttribute('role','log');transcript.setAttribute('aria-label',t.title);
             for(const m of session.messages){const row=el('article',undefined,transcript);el('strong',m.role==='user'?t.student:t.tutor,row);const message=el('div',undefined,row,'tutor-message');if(m.role==='assistant')CppTutorMarkdown.render(m.content,message);else message.textContent=m.content;}
+            const newest=session.messages.at(-1);
+            if(newest?.role==='assistant'&&!session.busy&&!newest.content.startsWith('**'+t.guided)&&typeof TutorPanel!=='undefined')TutorPanel.deeper(panel,language,question=>{session.draft=question;submit(false);});
             const status=el('p',session.busy?t.loading:session.error?t[session.error]:'',panel);status.dataset.tutorStatus='true';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.tabIndex=-1;
             if(session.error&&session.fallback){
                 const hint=catalog.hints[activity.type==='challenge'&&activity.id==='challenge-2'?'order':activity.id==='challenge-3'?'parameter':'alias'][language];

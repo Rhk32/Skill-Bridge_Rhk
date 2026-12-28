@@ -13,6 +13,8 @@ import { createAiConnectivityProbe } from './services/ai-connectivity-probe.mjs'
 import {careerGuide} from './services/career-guide.mjs';
 import { aiProviders } from './services/ai-provider.mjs';
 import { createLiveJobs } from './services/live-jobs.mjs';
+import { createAccounts } from './services/accounts.mjs';
+import { protect, foreign } from './services/page-security.mjs';
 
 const PROJECT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const STATIC_DIR = path.join(PROJECT_DIR, 'prototype');
@@ -22,6 +24,9 @@ const HOST = process.env.HOST || (process.env.RENDER === 'true' || process.env.N
 if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error('PORT must be a valid TCP port.');
 const aiLimits = createAiLimits();
 const liveJobs = createLiveJobs();
+const accounts = createAccounts();
+// These cost AI requests, so with accounts on only signed-in learners can use them.
+const AI_ROUTES = new Set(['/api/career/guide', '/api/cpp/review', '/api/cpp/tutor', '/api/cpp/plan', '/api/plan']);
 const runAiConnectivityProbe = createAiConnectivityProbe();
 const DEFAULT_MODEL = 'gpt-6-luna';
 const GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b';
@@ -297,7 +302,7 @@ async function versionedHtml(content) {
   return Buffer.from(html.replace(/((?:src|href)=")([\w./-]+\.(?:js|css))"/g, (match, start, name) =>
     versions.has(name) ? `${start}${name}?v=${versions.get(name)}"` : match)
     .replace(/((?:src|href)=")(art\/[\w.-]+)"/g, (match, start, name) => pictures ? `${start}${name}?v=${pictures}"` : match)
-    .replace('<html ', () => pictures ? `<html data-art="${pictures}" ` : '<html '));
+    .replace('<html ', () => pictures ? `<html data-art="${pictures}" ${accounts.enabled ? 'data-account="on" ' : ''}` : '<html '));
 }
 
 async function serveStatic(pathname, response, { version = null, ifNoneMatch = '' } = {}) {
@@ -358,6 +363,8 @@ const server = createServer(async (request, response) => {
     sendJson(response, 400, { error: 'Invalid request path.' });
     return;
   }
+  protect(request, response, pathname);
+  if (request.method === 'POST' && foreign(request)) { sendJson(response, 403, { error: 'This request came from another website.' }); return; }
 
   if (request.method === 'GET' && pathname === '/api/status') {
     sendJson(response, 200, {
@@ -381,6 +388,11 @@ const server = createServer(async (request, response) => {
     catch (error) { sendJson(response, error.statusCode === 400 ? 400 : 503, { error: error.statusCode ? error.message : 'The live job feed is not available.' }); }
     return;
   }
+  if (pathname === '/api/account' || pathname.startsWith('/api/account/')) {
+    await accounts.handle(request, response, pathname, { readJson: readRequestJson, sendJson });
+    return;
+  }
+  if (request.method === 'POST' && AI_ROUTES.has(pathname) && !await accounts.allow(request, response, sendJson)) return;
   if(request.method==='POST'&&pathname==='/api/career/guide'){
     let release;
     try{const data=await readRequestJson(request);const guide=await careerGuide.help(data,()=>{release=aiLimits.reserve();});sendJson(response,200,{guide});}
@@ -499,5 +511,6 @@ server.listen(PORT, HOST, () => {
   console.log(`SkillBridge is running at http://${HOST}:${server.address().port}`);
   console.log(`C++ and career AI (Groq): ${process.env.GROQ_API_KEY?.trim() ? 'configured' : 'not configured (set GROQ_API_KEY)'}`);
   console.log(`Backup AI: ${aiProviders().filter(p => p.id !== 'groq').map(p => p.model).join(', then ') || 'none'}${process.env.GEMINI_API_KEY?.trim() ? '' : ' (set GEMINI_API_KEY for a free Gemini backup)'}`);
+  console.log(`Accounts (Supabase): ${accounts.enabled ? 'on, progress is saved to the learner\'s account' : 'off (set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY)'}`);
   console.log(`Legacy Data Analyst AI (OpenAI): ${process.env.OPENAI_API_KEY?.trim() ? 'enabled' : 'disabled (no API key configured)'}`);
 });

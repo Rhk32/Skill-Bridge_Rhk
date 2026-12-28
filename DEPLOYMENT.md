@@ -28,6 +28,8 @@ Set credentials in Render's environment settings, never in frontend files, Git, 
 | `GEMINI_API_KEY` | Optional secret. Free backup AI (Google Gemini), used when Groq is out of its limit, down or slow. Create it at https://aistudio.google.com/apikey without adding billing. |
 | `GEMINI_MODEL` | Optional; defaults to `gemini-3.5-flash-lite`. |
 | `GROQ_BACKUP_MODEL` | Optional last backup on the same Groq key; defaults to `openai/gpt-oss-20b`. Set `none` to turn it off. |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Optional, both may be public. They turn on accounts and progress on every device. Run `tools/db/accounts.sql` once in the Supabase project. Without them there is no sign in and everything works in the browser only. |
+| `ACCOUNT_EMAIL` | Write `on` only after Supabase can send emails to everyone (its own SMTP settings). It opens "Forgot your password?". |
 | `NODE_ENV` | `production` |
 | `NODE_VERSION` | `22` |
 | `SKIP_INSTALL_DEPS` | `true` |
@@ -58,7 +60,7 @@ Rate/concurrency rejections return HTTP `429`, a readable `{error}` and `Retry-A
 - `/cpp.html#practice` opens generated exercises; `/cpp.html#progress` opens progress.
 - Existing lesson/workspace links and API requests are relative to the hosted origin.
 
-Learner data remains in localStorage with its existing keys and formats. Localhost data does **not** transfer to the Render domain, another browser or another device. Clearing site storage loses that browser's saved data. No migration or deletion is performed. AI review does not compile or execute learner code.
+Learner data remains in localStorage with its existing keys and formats. With accounts on, a signed-in learner's records are also kept in Supabase and come to every browser and device where they sign in; work done before the first sign in is added to the account. Without an account, data does **not** transfer to another browser or device, and clearing site storage loses it. In Supabase, under Authentication: turn "Confirm email" off until SMTP is set up, and add the site's address with `/**` to the redirect URLs for password links and Google sign in. A free Supabase project pauses after about a week without use; the pages and the AI keep working then, and sign in returns when the project is resumed. AI review does not compile or execute learner code.
 
 ## Local verification
 

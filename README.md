@@ -57,7 +57,7 @@ More detail is in [section 9 of the documentation](https://skill-bridge-sk8t.onr
 - **Red-team test, 11 December 2026:** 36 test cases in English and Bangla. 12 were stopped before the AI, 23 AI replies passed the automatic leak checks, and 1 leaking reply was blocked. A person has not yet reviewed the 23 replies.
 - **Prompts and tests:** see the [prompt library](docs/prompt-library.md) and the [evaluation page](docs/evaluation.md).
 - **Limits on use:** caps on total AI calls, calls per minute and calls at the same time.
-- **Privacy:** no accounts and no database. Progress stays in the learner's browser. Questions and code sent to the AI are processed by GroqCloud.
+- **Privacy:** looking around needs no account. An account (Supabase) keeps a name, an email and the progress, so it follows the learner to every device; the learner can download or delete it. Without a database the platform runs without accounts and progress stays in the browser. Questions and code sent to the AI are processed by GroqCloud.
 
 **AI used to build this project:** OpenAI Codex, and later Claude (Anthropic), helped write code, content and documentation. Earlier details are in the [AI usage record of 19 November](SkillBridge_AI_Usage_and_Provenance_2026-11-19.md).
 
@@ -80,7 +80,7 @@ GROQ_API_KEY=your_key node server.mjs    # turns on the AI features (Mac or Linu
 node scripts/run-tests.cjs --no-browser  # automated tests with a mocked AI
 ```
 
-There are 21 automated test suites. Without `--no-browser`, the run also includes the Chrome browser suite.
+There are 28 automated test suites. Without `--no-browser`, the run also includes the Chrome browser suite.
 
 ## What is in this repository
 

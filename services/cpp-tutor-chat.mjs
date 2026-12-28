@@ -3,7 +3,7 @@ import {diagnosticResponseJson,logCppAiFailure,tagAiFailure} from './ai-diagnost
 import {aiConfigured,chatCompletion,limitWait} from './ai-provider.mjs';
 import {fitRequest} from './tutor-budget.mjs';
 import {scopeCheck,scopeReply} from './tutor-scope.mjs';
-import {questionSchema,questionRules,askedLast,FINAL_CHECK,mistakeSchema,mistakeRules,readQuestionAnswer,readMistakeAnswer,reviewedMistake,teachesRetired,mixesBangla} from './tutor-format.mjs';
+import {questionSchema,questionRules,askedLast,FINAL_CHECK,mistakeSchema,mistakeRules,readQuestionAnswer,readMistakeAnswer,reviewedMistake,teachesRetired,mixesBangla,lacks,lacksNote,compares} from './tutor-format.mjs';
 import {tutorPolicy,resolveTutor,leaksTutorAnswer,matchesTutorLanguage,replyLanguage} from './cpp-tutor-context.mjs';
 import {solutionRequest,guidedReply} from './cpp-tutor-protection.mjs';
 import {pageProtection,pageGuidedReply} from './cpp-tutor-pages.mjs';
@@ -55,14 +55,16 @@ export function createConversationalTutor({env=process.env,now=Date.now}={}){
             ],history:resolved.history,after:[{role:'user',content:resolved.question},
                 ...(explainMistake?[]:[{role:'system',content:FINAL_CHECK}])
             ]});
-            const request={reasoning_effort:'medium',max_completion_tokens:outputTokens,response_format:{type:'json_schema',json_schema:explainMistake?mistakeSchema(attempt.type):questionSchema(mayAsk(resolved))},messages};
+            const request={reasoning_effort:'medium',max_completion_tokens:outputTokens,response_format:{type:'json_schema',json_schema:explainMistake?mistakeSchema(attempt.type):questionSchema(mayAsk(resolved),compares(resolved.question))},messages};
             const started=now();
             try{return await once(request,policy.timeoutMs);}
             catch(error){
                 // An answer that failed our checks gets one more try, if the learner's page is still waiting for it.
                 const left=RETRY_WINDOW_MS-(now()-started);
-                if(!['output_validation','invalid_json'].includes(error.aiFailureCategory)||left<4000)throw error;
-                return once(request,Math.min(policy.timeoutMs,left),true);
+                if(!['output_validation','invalid_json'].includes(error.aiFailureCategory)||left<4000){if(error.usable)return error.usable;throw error;}
+                // A correct answer that only lacks a part is kept in case the second try fails.
+                const again=error.usable?{...request,max_completion_tokens:Math.max(1700,request.max_completion_tokens-80),messages:[...request.messages,{role:'system',content:lacksNote(error.lacking)}]}:request;
+                try{return await once(again,Math.min(policy.timeoutMs,left),true);}catch(second){if(error.usable)return error.usable;throw second;}
             }
         };
         const once=async(request,timeoutMs,second=false)=>{
@@ -74,12 +76,15 @@ export function createConversationalTutor({env=process.env,now=Date.now}={}){
             if(value?.kind==='lesson'&&Array.isArray(value.sections)&&value.sections.some(s=>s?.part==='example'&&typeof s.text==='string'&&leaksTutorAnswer(s.text,resolved)))value.sections=value.sections.filter(s=>s?.part!=='example');
             const answer=explainMistake?readMistakeAnswer(value,attempt):readQuestionAnswer(value,mayAsk(resolved));
             if(!answer)throw reject();
-            if(answer.kind==='off_topic')return {reply:scopeReply('off_topic',language)};
+            if(answer.kind==='off_topic')return {reply:scopeReply('off_topic',language),source:'guided'};
             const reply=answer.reply(language);
             if(reply.length>policy.outputChars||leaksTutorAnswer(answer.prose,resolved)||!matchesTutorLanguage(answer.prose,language))throw reject();
             const asked=JSON.stringify([resolved.context,resolved.question,resolved.history]);
             if(teachesRetired(answer.prose,asked)||mixesBangla(answer.prose,language,asked))throw reject();
-            return {reply,...(answer.options?{options:answer.options}:{})};
+            const shown={reply,...(answer.options?{options:answer.options}:{})};
+            const lacking=second||explainMistake||answer.kind==='ask_first'?[]:lacks(resolved.question,answer);
+            if(lacking.length)throw Object.assign(reject(),{usable:shown,lacking});
+            return shown;
         };
         const ask=()=>{
             for(const [key,entry] of cache)if(entry.expires<now())cache.delete(key);

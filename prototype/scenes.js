@@ -36,9 +36,11 @@ const SkillScenes = (() => {
         if (view === 'sectors') { const search = document.querySelector('.sector-search'); if (search) host.append(search); }
         host.classList.add('scene-hero'); const box = el('div', 'page-scene'); box.dataset.name = name; box.setAttribute('aria-hidden', 'true'); host.prepend(box); pair(name, box); alive(host, box, name);
     }
-    function alive(host, box, name) {
+    async function alive(host, box, name) {
         const still = () => box.classList.add('is-plain'); if (calm.matches || saver) return still(); if (html.classList.contains('is-travelling')) still();
-        const scene = box.scene = stage(box, name, { from: html.classList.contains('is-travelling') ? FULL : -150, to: FULL }); if (!scene) return still();
+        const from = html.classList.contains('is-travelling') ? FULL : -150, canvas = el('canvas', 'scene-live', box); let gone = false; box.scene = { end: () => { gone = true; } };
+        if (typeof SkillGlow !== 'undefined' && SkillGlow) await SkillGlow.prepare(canvas.getContext('webgl', GL), [[VERT, FRAG(), ['p']]]); if (gone || !box.isConnected) return;
+        const scene = box.scene = stage(box, name, { from, to: FULL }, canvas); if (!scene) return still();
         const point = e => { const r = box.getBoundingClientRect(); scene.point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
         host.addEventListener('pointermove', point, { passive: true }); host.addEventListener('pointerdown', point, { passive: true });
         host.addEventListener('pointerleave', scene.rest); for (const type of ['pointerup', 'pointercancel']) host.addEventListener(type, e => { if (e.pointerType === 'touch') scene.rest(); });
@@ -76,8 +78,9 @@ const SkillScenes = (() => {
       if(sky>.02)c+=aurora(way)*.80*sky*(1.-c);
       else if(sea>.02){vec3 up=vec3(way.xy,-way.z+swell*.012+.014*sin(way.x*210.+time*.9)*sin(way.y*160.-time*.7));c+=aurora(normalize(up))*.58*sea*(1.-c);}
       gl_FragColor=vec4(c,1.);}`;
-    function stage(box, name, { from, to }) {
-        if (typeof SkillGlow === 'undefined' || !SkillGlow) return null; const canvas = el('canvas', 'scene-live', box), gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }), prog = gl && SkillGlow.program(gl, VERT, FRAG(), ['p']); if (!prog) { canvas.remove(); return null; }
+    const GL = { alpha: false, antialias: false, powerPreference: 'low-power' };
+    function stage(box, name, { from, to }, canvas = el('canvas', 'scene-live', box)) {
+        if (typeof SkillGlow === 'undefined' || !SkillGlow) { canvas.remove(); return null; } const gl = canvas.getContext('webgl', GL), prog = gl && SkillGlow.program(gl, VERT, FRAG(), ['p']); if (!prog) { canvas.remove(); return null; }
         const sheet = SkillGlow.buffer(gl, new Float32Array([-1, -1, 3, -1, -1, 3])), lights = SkillGlow.lights(gl), cam = camera(name), at = {}, u = n => at[n] ??= gl.getUniformLocation(prog, n);
         const now = { x: .5, y: .5, r: 1.6, g: 0 }, aim = { ...now }; let run = from, goal = to, rush = 0, clock = 20 + Math.random() * 40, raf = 0, last = 0, seen = false, ready = false, over = false, odd = 0, beat = -9999, fine = 1, tick = 0, slow = 0;
         const file = (kind, unit) => { const i = kind ? new Image() : null, has = i || box.querySelector(unit ? '.is-lit' : '.is-dim'); if (i) i.src = artFile(`page-${name}-${kind}.webp`); return has.decode().then(() => { if (over) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, has); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v); }); };

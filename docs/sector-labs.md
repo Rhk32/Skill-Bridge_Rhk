@@ -47,6 +47,8 @@ downloaded only when it is opened. `sectors.html` shows it, `lab.html#<sector>/<
 | `triage` | `columns`, `labels:[{id,text}]`, `items:[{cells, answer, why}]` (5-12). No `solution`. | every row right |
 | `studio` | `controls:[{id,label,type,value,...}]` (range min/max/step/unit, select options, color, text max/long, check), `view:(values, pick)=>html or svg string`, `sticky?`, `solution:{...}` (or a list of steps when sticky) | `check:(values)=>bool`, live. Without `sticky` all tasks must hold together; with it they are done one after another. |
 
+Learner code never runs inside the page: `code` labs use `lab-worker.js`, and `web` and `request` pages are sent to `lab-frame.html`. Both have their own rules in `services/page-security.mjs`; every other page refuses inline scripts.
+
 `LabCore.esc(text)` must wrap learner text in a `view`. `LabCore.contrast('#rrggbb', '#rrggbb')` gives the WCAG ratio.
 Views sit on the page theme: use `var(--ink)`, `var(--ink-soft)`, `var(--card)`, `var(--line)`, `var(--accent)`, `var(--mint)`, `var(--surface)`; SVG with a `viewBox` and `width="100%"`.
 

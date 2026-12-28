@@ -5,8 +5,8 @@ const TutorPanel = (() => {
     const LANG_KEY = 'skillbridge.cpp.lessonLanguage.v1';
     const pageLanguage = () => { try { return localStorage.getItem(LANG_KEY) === 'bn' ? 'bn' : 'en'; } catch { return 'en'; } };
     const UI = {
-        en: { title: 'Ask AI Tutor', question: 'Your question', send: 'Ask', loading: 'Thinking…', you: 'You', tutor: 'Tutor', start: 'Quick start', choose: 'Choose an answer, or type your own', error: 'The tutor could not answer this time. Your question is still in the box: press Ask again, or ask it in a shorter way.', privacy: 'Questions are sent to an AI service (GroqCloud, or Google Gemini as a backup). Do not share personal information. Tutor replies can be wrong; check them against the lesson.' },
-        bn: { title: 'AI টিউটরকে জিজ্ঞেস করুন', question: 'আপনার প্রশ্ন', send: 'জিজ্ঞেস করুন', loading: 'ভাবছি…', you: 'আপনি', tutor: 'টিউটর', start: 'যা দিয়ে শুরু করতে পারেন', choose: 'একটি উত্তর বেছে নিন, অথবা নিজে লিখুন', error: 'টিউটর এবার উত্তর দিতে পারেনি। আপনার প্রশ্ন ঘরেই আছে। আবার পাঠান, অথবা ছোট করে লিখুন।', privacy: 'আপনার প্রশ্ন একটি AI সেবায় পাঠানো হয় (GroqCloud, সেটি না চললে Google Gemini)। ব্যক্তিগত তথ্য লিখবেন না। টিউটর ভুল করতে পারে, তাই পাঠের সঙ্গে মিলিয়ে নিন।' }
+        en: { title: 'Ask AI Tutor', question: 'Your question', send: 'Ask', loading: 'Thinking…', you: 'You', tutor: 'Tutor', start: 'Quick start', choose: 'Choose an answer, or type your own', deeper: 'Do you want this answer deeper or more exact?', more: [['Go deeper', 'Explain your last answer in more depth, step by step, with a harder example.'], ['Make it more exact', 'Make your last answer more exact: the precise terms, the limits and every important exception.'], ['Show more real uses', 'Show me two more real situations where this idea is used, and how.'], ['Test me on this', 'Ask me one question about this topic to test me.']], error: 'The tutor could not answer this time. Your question is still in the box: press Ask again, or ask it in a shorter way.', privacy: 'Questions are sent to an AI service (GroqCloud, or Google Gemini as a backup). Do not share personal information. Tutor replies can be wrong; check them against the lesson.' },
+        bn: { title: 'AI টিউটরকে জিজ্ঞেস করুন', question: 'আপনার প্রশ্ন', send: 'জিজ্ঞেস করুন', loading: 'ভাবছি…', you: 'আপনি', tutor: 'টিউটর', start: 'যা দিয়ে শুরু করতে পারেন', choose: 'একটি উত্তর বেছে নিন, অথবা নিজে লিখুন', deeper: 'উত্তরটি কি আরও গভীরভাবে, নাকি আরও নিখুঁতভাবে জানতে চান?', more: [['আরও গভীরে যান', 'আগের উত্তরটি আরও গভীরভাবে, ধাপে ধাপে বুঝিয়ে দিন। আগের চেয়ে একটু কঠিন একটি উদাহরণ দিন।'], ['আরও নিখুঁত করে বলুন', 'আগের উত্তরটি আরও নিখুঁত করে বলুন। ঠিক সংজ্ঞা, সীমা আর দরকারি সব ব্যতিক্রম বলুন।'], ['বাস্তব ব্যবহার আরও দেখান', 'এই ধারণাটি বাস্তবে আর কোথায় কীভাবে ব্যবহার হয়, এমন আরও দুটি উদাহরণ দেখান।'], ['আমাকে যাচাই করুন', 'এই বিষয়টি নিয়ে আমাকে একটি প্রশ্ন করে যাচাই করুন।']], error: 'টিউটর এবার উত্তর দিতে পারেনি। আপনার প্রশ্ন ঘরেই আছে। আবার পাঠান, অথবা ছোট করে লিখুন।', privacy: 'আপনার প্রশ্ন একটি AI সেবায় পাঠানো হয় (GroqCloud, সেটি না চললে Google Gemini)। ব্যক্তিগত তথ্য লিখবেন না। টিউটর ভুল করতে পারে, তাই পাঠের সঙ্গে মিলিয়ে নিন।' }
     };
     // Kept while the page is open, so a redraw or a language switch does not lose the conversation.
     const threads = new Map();
@@ -33,6 +33,7 @@ const TutorPanel = (() => {
             }
             const last = state.messages.at(-1);
             if (last?.options?.length && !state.busy) { const choices = el('div', undefined, host, 'tutor-quick'); choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', t.choose); el('p', t.choose, choices, 'muted'); last.options.forEach(o => press(o, choices, () => ask(o))); }
+            else if (last?.role === 'assistant' && last.more && !state.busy) deeper(host, shown, ask);
             const st = el('p', state.busy ? t.loading : t[state.status] || state.status, host); st.setAttribute('role', 'status'); st.setAttribute('aria-live', 'polite');
             const form = el('form', undefined, host), label = el('label', t.question, form), input = el('textarea', undefined, form);
             input.id = inputId; label.htmlFor = input.id; input.maxLength = 1000; input.rows = 3; input.value = state.draft; input.disabled = state.busy; input.addEventListener('input', () => { state.draft = input.value; });
@@ -52,13 +53,19 @@ const TutorPanel = (() => {
                 if (!res.ok) { state.status = res.status === 429 || res.status === 503 ? CppMistakeHelp.limitedText(res, language()) : 'error'; throw Error('unavailable'); }
                 if (typeof data?.help?.reply !== 'string' || !data.help.reply.trim()) throw Error('invalid');
                 const options = Array.isArray(data.help.options) ? data.help.options.filter(o => typeof o === 'string' && o.trim()).slice(0, 4) : [];
-                state.messages.push({ role: 'assistant', content: data.help.reply, options });
+                state.messages.push({ role: 'assistant', content: data.help.reply, options, more: !data.help.source });
             } catch { state.status ||= 'error'; state.messages.pop(); state.draft = question; }
             finally { state.busy = false; state.render(); }
         }
         render();
         return { render, sync: () => { if (language() !== shown) render(); } };
     }
-    return { mount, pageLanguage, LANG_KEY };
+    // After every real answer the tutor asks whether to go on: deeper, more exact, more uses, or a test.
+    function deeper(parent, language, run) {
+        const t = UI[language], box = document.createElement('div'), ask = document.createElement('p'); box.className = 'tutor-quick tutor-deeper'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', t.deeper); ask.className = 'muted'; ask.textContent = t.deeper; box.append(ask);
+        for (const [label, question] of t.more) { const b = document.createElement('button'); b.type = 'button'; b.className = 'button button-secondary'; b.textContent = label; b.addEventListener('click', () => run(question)); box.append(b); }
+        parent.append(box);
+    }
+    return { mount, deeper, UI, pageLanguage, LANG_KEY };
 })();
 if (typeof module !== 'undefined') module.exports = TutorPanel;
