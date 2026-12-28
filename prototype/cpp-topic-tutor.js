@@ -4,9 +4,9 @@
    tutor. The core lesson's own per-activity tutor is separate. */
 (function () {
     const TEXTS = {
-        en: { intro: 'Ask anything about this lesson, or let the tutor teach it to you step by step. If it needs to know something first, it will ask you. Try the quiz questions yourself first; if you get one wrong, press "Explain my mistake" under it. Study questions only.',
+        en: { intro: 'Ask anything about this lesson, or let the tutor teach it to you step by step. If it needs to know something first, it will ask you. Try the quiz questions yourself first; if you get one wrong, press "Explain my mistake" under it. Questions from any other subject you study are welcome too.',
             quick: ['Teach me this lesson step by step', 'Show me where this is used in a real job', 'Ask me a question to test me on this lesson'] },
-        bn: { intro: 'এই পাঠ নিয়ে যা জানতে চান জিজ্ঞেস করুন, অথবা টিউটরের কাছে ধাপে ধাপে শিখুন। দরকার হলে টিউটর আগে আপনাকে একটি প্রশ্ন করবে। কুইজের উত্তর আগে নিজে দিন। ভুল হলে তার নিচে "আমার ভুলটি বুঝিয়ে দিন" চাপুন। এখানে শুধু পড়াশোনার প্রশ্ন করা যায়।',
+        bn: { intro: 'এই পাঠ নিয়ে যা জানতে চান জিজ্ঞেস করুন, অথবা টিউটরের কাছে ধাপে ধাপে শিখুন। দরকার হলে টিউটর আগে আপনাকে একটি প্রশ্ন করবে। কুইজের উত্তর আগে নিজে দিন। ভুল হলে তার নিচে "আমার ভুলটি বুঝিয়ে দিন" চাপুন। পড়াশোনার অন্য যেকোনো বিষয়ের প্রশ্নও করতে পারেন।',
             quick: ['এই পাঠটি আমাকে ধাপে ধাপে শেখান', 'আসল কাজে এটি কোথায় লাগে, দেখান', 'এই পাঠ থেকে আমাকে একটি প্রশ্ন করুন'] }
     };
     function init() {

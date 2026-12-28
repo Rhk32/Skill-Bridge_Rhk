@@ -117,11 +117,18 @@ export const splitPoints=text=>text.split(/(```[\s\S]*?```)/).map((piece,i)=>i%2
     const bare=line.replace(/^\s*[-*] /,''),items=bare.split(/\s*[;।.]\s+(?=\*\*[^*\n]{1,60}\*\*\s*[:–—-])/);
     return /^\*\*[^*\n]{1,60}\*\*\s*[:–—-]/.test(bare)&&items.length>1?items.map(x=>'- '+x.trim().replace(/;$/,'')).join('\n'):line;
 }).join('\n')).join('');
+// The page shows no LaTeX, and models write it by habit in mathematics and physics.
+const TEX={times:'×',cdot:'·',div:'÷',pm:'±',le:'≤',leq:'≤',ge:'≥',geq:'≥',ne:'≠',neq:'≠',approx:'≈',infty:'∞',pi:'π',theta:'θ',alpha:'α',beta:'β',lambda:'λ',mu:'μ',rho:'ρ',omega:'ω',sigma:'σ',Delta:'Δ',Omega:'Ω',Sigma:'Σ',sum:'Σ',rightarrow:'→',to:'→',degree:'°'};
+const tex=s=>{
+    for(let i=0;i<3;i++)s=s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g,(_,a,b)=>[a,b].map(x=>/^[\w.²³]+$/.test(x)?x:`(${x})`).join('/')).replace(/\\sqrt\{([^{}]*)\}/g,(_,a)=>/^[\w.]+$/.test(a)?'√'+a:`√(${a})`).replace(/\\(?:text|mathrm|mathbf|vec)\{([^{}]*)\}/g,'$1');
+    return s.replace(/\\([A-Za-z]+)/g,(all,name)=>TEX[name]||all).replace(/\^\{?2\}?(?!\d)/g,'²').replace(/\^\{?3\}?(?!\d)/g,'³').replace(/([\^_])\{([^{}]*)\}/g,'$1$2').replace(/\\[,;!]/g,' ').trim();
+};
+export const plainFormulas=text=>text.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((piece,i)=>i%2?piece:piece.replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$/g,(_,a,b,c)=>tex(a??b??c)).replace(/\$([^$\n]*\\[A-Za-z]+[^$\n]*)\$/g,(_,a)=>tex(a))).join('');
 export function polish(value,{known='',sums=true}={}){
     let spread=false,wrong=[];
     if(Array.isArray(value?.sections))value={...value,sections:value.sections.map(s=>{
         if(typeof s?.text!=='string')return s;
-        const filled=fillSums(s.part==='row'||s.part==='names'?s.text:splitPoints(fenceCode(s.text))),checked=sums?checkSums(filled.text,known):{text:filled.text,wrong:[],spread:false};
+        const plain=plainFormulas(s.text),filled=fillSums(s.part==='row'||s.part==='names'?plain:splitPoints(fenceCode(plain))),checked=sums?checkSums(filled.text,known):{text:filled.text,wrong:[],spread:false};
         spread||=checked.spread;wrong.push(...checked.wrong);
         return {...s,text:spokenBangla(s.part==='facts'?checked.text:plainTerms(onceEach(checked.text)))};
     })};
@@ -263,7 +270,7 @@ export const lacksNote=list=>`Your last reply left out: ${list.join('; ')}. Send
 const style=language=>PRECISE+(language==='bn'?'\n'+BANGLA:'');
 const HONEST='Be honest, not flattering. Never write praise such as "great question", "good job" or "well done". When the learner shows an answer of their own, say first exactly what is wrong, weak or missing in it, then how to fix it. If it is right, say so in a few words and give the next harder thing.';
 const ASKED=`- "ask_first": only when you cannot tell what is to be compared. Send ask (one short question) and two to four option parts.
-`,OFF=`- "off_topic": the message is not about learning, or about a computing, data, AI, security, networking, hardware, design, video, marketing or product topic or career. Send only the kind line.
+`,OFF=`- "off_topic": the message does not ask to learn or understand anything, such as small talk, gossip, jokes, love letters, today's weather, news or match scores, betting, or an errand. Every subject of school, college, university, exams or work is a study question and gets a full answer, also when this lesson is about something else: mathematics, physics, chemistry, biology, English and Bangla grammar, literature, history, geography, economics, business, computing, design, marketing and all others. When in doubt, answer. Send only the kind line.
 `;
 function compareRules(language,mayAsk){
     return `Choose kind, then send only the parts that kind needs. Never send an empty part.
@@ -296,8 +303,7 @@ function allRules(language,mayAsk){
 - "answer": any other study question, including a follow-up and questions that ask when, which, how to, the difference, or why something happens. Send answer: the direct reply in the first sentence (for "which one", "when" or "should I" it names the choice; explain no term again that the conversation already explained), then the reason, then a tiny example with its result worked out, always when they ask for one. When they ask for one example, give exactly one and no other set of numbers in any part. Then send these parts too, unless the message only asks for a quiz question, replies to one, or is about one small slip in code: reason (why it is so, or why people use it), cases (a list of exactly 2 different situations, each in bold, and what to use or do in each), exceptions (one case where this answer does not hold, and what to do then), work (one real product or job where it matters, with what happens there). Keep answer itself short and put nothing in two parts. When there are three or more points, write them as a short list, each with a bold name of two to four words; never one long block of text. Compare things with a short list, one line for each difference. For broken code, name the exact faulty expression, say when it fails and show the corrected line as code. When they ask to be tested or quizzed, answer holds one new question about the supplied material and nothing else; when they then reply to it, say first whether the reply is right, wrong or incomplete, and why.
 ${mayAsk?`- "ask_first": only when you cannot give a useful answer without ONE missing fact, for example "fix my code" with no code, "is this right?" with nothing shown, or "what should I learn", "where do I start" or "make me a plan" when neither the message nor the history says what they already know or how much time they have. Send ask (one short question, and in a few words why you need it) and two to four option parts (short answers the learner can press, each a real fact about them or their problem, written as the learner would say it: "It does not compile", "It prints a wrong value", "I am a complete beginner"; never "Here is my code"). When code is missing, ask them to paste it and say what goes wrong. If the supplied lesson, module or lab already tells you what they mean, or a normal answer would help most learners, do not ask: teach.
 `:`- Your previous message was a question to the learner and this message is their reply to it. Now answer their ORIGINAL question fully, using that reply. Do not ask for anything else.
-`}- "off_topic": the message is not about learning, this lesson, or a computing, data, AI, security, networking, hardware, design, video, marketing or product topic or career. A question about one of those fields is a study question, even if it is not part of this lesson. Send only the kind line.
-Length: precise, not long and not thin. One to three short sentences per part, code extra. About 130 to 200 words in total for "answer", about 260 to 360 words in total for "concept", about 170 to 240 words in total for "feedback" and about 280 to 420 words in total for "lesson". No greeting, no repeated question, no closing offer. Do not write headings; SkillBridge adds them.
+`}${OFF}Length: precise, not long and not thin. One to three short sentences per part, code extra. About 130 to 200 words in total for "answer", about 260 to 360 words in total for "concept", about 170 to 240 words in total for "feedback" and about 280 to 420 words in total for "lesson". No greeting, no repeated question, no closing offer. Do not write headings; SkillBridge adds them.
 ${language==='bn'?factRules(false)+'\n':''}${HONEST}
 ${style(language)}
 Example of the expected precision, for "What is a checksum?": ${example({kind:'concept'},CONCEPT_EXAMPLE,language)}`;
