@@ -14,6 +14,7 @@ import {careerGuide} from './services/career-guide.mjs';
 import { aiProviders } from './services/ai-provider.mjs';
 import { createLiveJobs } from './services/live-jobs.mjs';
 import { createAccounts } from './services/accounts.mjs';
+import { createPartners } from './services/partners.mjs';
 import { protect, foreign } from './services/page-security.mjs';
 
 const PROJECT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -25,6 +26,7 @@ if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) throw new Error('PORT m
 const aiLimits = createAiLimits();
 const liveJobs = createLiveJobs();
 const accounts = createAccounts();
+const partners = createPartners(accounts);
 // These cost AI requests, so with accounts on only signed-in learners can use them.
 const AI_ROUTES = new Set(['/api/career/guide', '/api/cpp/review', '/api/cpp/tutor', '/api/cpp/plan', '/api/plan']);
 const runAiConnectivityProbe = createAiConnectivityProbe();
@@ -394,6 +396,11 @@ export async function handle(request, response) {
     await accounts.handle(request, response, pathname, { readJson: readRequestJson, sendJson });
     return;
   }
+  // The courses of partner platforms, and the owner's side of them.
+  if (pathname === '/api/partners' || pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+    await partners.handle(request, response, pathname, { readJson: readRequestJson, sendJson });
+    return;
+  }
   if (request.method === 'POST' && AI_ROUTES.has(pathname) && !await accounts.allow(request, response, sendJson)) return;
   if(request.method==='POST'&&pathname==='/api/career/guide'){
     let release;
@@ -493,6 +500,12 @@ export async function handle(request, response) {
   // then sends returning learners with saved C++ progress on to their roadmap.
   if (pathname === '/') {
     response.writeHead(302, { Location: '/journey.html?start=1', 'Cache-Control': 'no-store' });
+    response.end();
+    return;
+  }
+
+  if (pathname === '/admin' || pathname === '/admin/') {
+    response.writeHead(302, { Location: '/admin.html', 'Cache-Control': 'no-store' });
     response.end();
     return;
   }

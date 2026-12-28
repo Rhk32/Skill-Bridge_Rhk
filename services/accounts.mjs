@@ -39,7 +39,7 @@ export function createAccounts({ env = process.env, fetcher = fetch, now = Date.
     if (response.status >= 500) throw problem('offline', 503);
     if (/progress_full/.test(text)) throw problem('progress_full', 413);
     throw Object.assign(problem({ user_already_exists: 'email_exists', email_exists: 'email_exists', invalid_credentials: 'wrong_login', invalid_grant: 'wrong_login', email_not_confirmed: 'confirm_email',
-      weak_password: 'weak_password', same_password: 'same_password', email_address_invalid: 'bad_email', validation_failed: 'bad_email', signup_disabled: 'not_ready', email_provider_disabled: 'not_ready', email_address_not_authorized: 'not_ready' }[code] || 'failed', response.status === 401 || response.status === 403 ? 401 : 400), { upstream: response.status });
+      weak_password: 'weak_password', same_password: 'same_password', email_address_invalid: 'bad_email', validation_failed: 'bad_email', signup_disabled: 'not_ready', email_provider_disabled: 'not_ready', email_address_not_authorized: 'not_ready', 23503: 'has_joins', 23505: 'already_there' }[code] || 'failed', response.status === 401 || response.status === 403 ? 401 : 400), { upstream: response.status });
   }
   // Which ways to sign in are switched on in Supabase. Asked at most every five minutes.
   async function ways() {
@@ -183,6 +183,7 @@ export function createAccounts({ env = process.env, fetcher = fetch, now = Date.
     const [path, spot = ''] = back.split('#'); response.writeHead(302, { 'Cache-Control': 'no-store', Location: path + (path.includes('?') ? '&' : '?') + 'account=' + state + (spot ? '#' + spot : '') }); response.end();
   }
 
+  const ours = request => { const from = request.headers.origin; return /^application\/json\b/.test(request.headers['content-type'] || '') && !(from && from.replace(/^https?:\/\//, '') !== request.headers.host); };
   // Handles /api/account and everything below it.
   async function handle(request, response, pathname, { readJson, sendJson }) {
     const action = pathname.slice('/api/account'.length).replace(/^\//, '');
@@ -196,7 +197,7 @@ export function createAccounts({ env = process.env, fetcher = fetch, now = Date.
       if (request.method === 'GET' && ['google', 'callback'].includes(action)) return await (action === 'google' ? google : callback)(request, response, new URL(request.url, 'http://127.0.0.1').searchParams);
       if (request.method !== 'POST' || !Object.hasOwn(actions, action)) return sendJson(response, 404, { code: 'not_found' });
       // Only our own pages may act for a signed-in learner.
-      const from = request.headers.origin; if (!/^application\/json\b/.test(request.headers['content-type'] || '') || from && from.replace(/^https?:\/\//, '') !== request.headers.host) return sendJson(response, 403, { code: 'forbidden' });
+      if (!ours(request)) return sendJson(response, 403, { code: 'forbidden' });
       const data = await readJson(request, action === 'sync' ? SYNC_BODY : 16384); if (!isMap(data)) throw problem('bad_request');
       sendJson(response, 200, await actions[action](data, request, response));
     } catch (error) {
@@ -212,5 +213,5 @@ export function createAccounts({ env = process.env, fetcher = fetch, now = Date.
     try { if (await learner(request, response)) return true; await ways(); } catch { return true; }
     sendJson(response, 401, { error: 'Please sign in to use the AI tutor.', signIn: true }); return false;
   }
-  return { enabled, handle, allow, learner };
+  return { enabled, handle, allow, learner, token, call, ours };
 }

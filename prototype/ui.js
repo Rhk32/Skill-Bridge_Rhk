@@ -22,6 +22,8 @@
         if (page === 'journey.html') return h.startsWith('career=') ? { view: 'career', art: h.slice(7), group: groupOf(h.slice(7)) } : { view: VIEW[h] ? h : 'home', art: VIEW[h] || 'bridge' };
         if (page === 'sectors.html') return id && has(id) ? { view: 'sector', art: id, group: groupOf(id) } : { view: 'sectors', art: 'blocks' };
         if (page === 'sector-plan.html') return id && has(id) ? { view: h.endsWith('/check') ? 'check' : 'sector-plan', art: id, group: groupOf(id) } : { view: 'plans', art: 'target' };
+        if (page === 'courses.html') return id && has(id) ? { view: 'courses', art: id, group: groupOf(id) } : { view: 'shelves', art: 'blocks' };
+        if (page === 'admin.html') return { view: 'admin', art: 'data-science' };
         if (page === 'sector-lesson.html') return { view: 'sector-lesson', art: has(id) ? id : 'blocks', group: groupOf(id) };
         if (page === 'lab.html') return { view: 'lab', art: has(id) ? id : 'blocks', group: groupOf(id) };
         if (page === 'syllabus.html') return { view: 'syllabus', art: 'steps', args: [4] };
@@ -65,7 +67,7 @@
         heroArt(now);
         for (const c of document.querySelectorAll('.sector-card')) { const id = (c.getAttribute('href') || '').replace('#', ''); cardArt(c, has(id) ? id : 'software-engineer'); }
         for (const c of document.querySelectorAll('.career-card')) { const id = c.querySelector('.card-link')?.getAttribute('href')?.split('career=')[1]; if (id) cardArt(c, id); }
-        for (const c of document.querySelectorAll('.home-more > .page-card')) cardArt(c, c.dataset.art);
+        for (const c of document.querySelectorAll('.home-more > .page-card,.partner-door')) cardArt(c, c.dataset.art);
         document.querySelectorAll('.home-choices > .journey-card').forEach((c, i) => cardArt(c, ['blocks', 'steps', 'target'][i] || 'blocks', { group: ['software', 'data', 'security'][i], args: i === 1 ? [4, 2] : undefined }));
         for (const c of document.querySelectorAll('.phase-card,.subject-card')) { const q = new URLSearchParams((c.querySelector('a.button')?.getAttribute('href') || '#').split('#')[1]); cardArt(c, q.has('stage') ? stageScene(q.get('stage')) : SUBJECT[q.get('subject')] || 'software-engineer'); }
         for (const c of document.querySelectorAll('.optional-path-card')) cardArt(c, stageScene((c.getAttribute('href') || '').split('stage=')[1] || ''));
@@ -84,8 +86,8 @@
         }, { threshold: .4 }).observe(list);
     }
     /* ---- like a feed: words and cards below the screen arrive one after another, each time the learner scrolls down to them ---- */
-    const UNIT = 'h1,h2,h3,h4,p,li,dt,dd,tr,summary,figure,form,fieldset,pre,.button,.bar-fill,.ui-card-art,.sector-card,.page-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.plan-row,.skill-card,.impact-tile,.topic-detail,.chart-card';
-    const CARD = '.sector-card,.page-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.skill-card,.impact-tile,.topic-detail,.chart-card', watched = new WeakSet();
+    const UNIT = 'h1,h2,h3,h4,p,li,dt,dd,tr,summary,figure,form,fieldset,pre,.button,.bar-fill,.ui-card-art,.sector-card,.page-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.plan-row,.skill-card,.impact-tile,.topic-detail,.chart-card,.partner-door,.course-bay,.course-ticket';
+    const CARD = '.partner-door,.course-bay,.course-ticket,.sector-card,.page-card,.journey-card,.career-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.skill-card,.impact-tile,.topic-detail,.chart-card', watched = new WeakSet();
     const eye = calm.matches || !('IntersectionObserver' in window) || !body.animate ? null : new IntersectionObserver(list => {
         const come = []; for (const e of list) { const n = e.target; if (e.isIntersecting) { if (n.classList.contains('ui-wait')) come.push(e); } else if (e.boundingClientRect.height && e.boundingClientRect.top >= innerHeight - 1) n.classList.add('ui-wait'); }
         come.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left).forEach((e, i) => {
@@ -102,12 +104,12 @@
     let queued = 0; const soon = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; decorate(); }); };
     if (main) new MutationObserver(soon).observe(main, { childList: true, subtree: true });
     // A new view inside the same page slides in, like a page change.
-    addEventListener('hashchange', () => { if (view().view === 'lesson') return soon(); body.classList.remove('ui-enter'); requestAnimationFrame(() => { decorate(); body.classList.add('ui-enter'); }); });
+    addEventListener('hashchange', () => { if (view().view === 'lesson' || page === 'courses.html') return soon(); body.classList.remove('ui-enter'); requestAnimationFrame(() => { decorate(); body.classList.add('ui-enter'); }); });
     decorate();
 
     /* ---- hover: light that follows the pointer, a slight tilt, and the picture in the card wakes up ---- */
-    const LIT = '.sector-card,.page-card,.journey-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.syllabus-stages a,.plan-row,.skill-card,.impact-tile,.next-step-bar,.topic-detail,.syllabus-hero';
-    const TILT = '.sector-card,.page-card,.home-choices .journey-card,.optional-path-card,.syllabus-stages a,.sector-lab,.impact-tile';
+    const LIT = '.partner-door,.sector-card,.page-card,.journey-card,.phase-card,.subject-card,.optional-path-card,.path-node,.syllabus-module,.sector-lab,.syllabus-stages a,.plan-row,.skill-card,.impact-tile,.next-step-bar,.topic-detail,.syllabus-hero';
+    const TILT = '.partner-door,.sector-card,.page-card,.home-choices .journey-card,.optional-path-card,.syllabus-stages a,.sector-lab,.impact-tile';
     let card = null, spot = null, touched = false, wait = 0, at = null;
     const dots = mouse.matches && !calm.matches ? el('div', 'ui-dots', body) : null; dots?.setAttribute('aria-hidden', 'true');
     function follow() {

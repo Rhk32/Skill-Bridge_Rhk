@@ -11,6 +11,8 @@ These files hold the design. They change how pages look and move, never what the
 | `prototype/scenes.js` | The live view of the bridge above each page and the way from one menu page to the next, or back, by scrolling on. |
 | `prototype/glow.js` | The light both bridges share: glowing ropes, a pulse of light along the main cables, cars and northern lights. |
 | `prototype/account.js`, `account.css` | The sign in window, the account button in the menu, and progress that follows the learner. |
+| `prototype/courses.html`, `courses.js`, `partner-door.js`, `courses.css` | The shelf of partner courses of each career and the door to it. Door, card and page top share one view transition name, so one grows into the other. |
+| `prototype/admin.html`, `admin.js` | The page of the owner. It holds no sums; the server sends them to an admin account only. |
 | `prototype/art/` | The pictures. |
 
 Base colours for light and dark are the variables at the top of `prototype/cpp-platform.css`.

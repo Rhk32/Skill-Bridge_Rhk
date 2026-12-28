@@ -187,6 +187,7 @@
         const nameToggle = stages(progress);
         root.querySelectorAll('.syllabus-module').forEach(d => { d.open = open.has(d.id); });
         nameToggle();
+        PartnerDoor.add(root, 'software-engineer', lang === 'bn');
         sources();
     }
     // A link such as syllabus.html#module-databases opens that module.

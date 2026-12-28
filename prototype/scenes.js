@@ -10,7 +10,7 @@ const SkillScenes = (() => {
     const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.append(e); return e; };
     const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
     // View of the page (ui.js) and its scene.
-    const SCENE = { explore: 'explore', career: 'explore', compare: 'explore', discover: 'explore', guide: 'industry', academic: 'plan', industry: 'industry', gaps: 'gaps', plan: 'plan', impact: 'impact', sectors: 'sectors', sector: 'sectors', plans: 'plans', 'sector-plan': 'plans', syllabus: 'plan', roadmap: 'plans', assessment: 'gaps' };
+    const SCENE = { explore: 'explore', career: 'explore', compare: 'explore', discover: 'explore', guide: 'industry', academic: 'plan', industry: 'industry', gaps: 'gaps', plan: 'plan', impact: 'impact', sectors: 'sectors', sector: 'sectors', plans: 'plans', 'sector-plan': 'plans', syllabus: 'plan', roadmap: 'plans', assessment: 'gaps', courses: 'plan', shelves: 'sectors', admin: 'impact' };
     const picture = (name, lit) => artFile(name === 'home' ? 'bridge-wide.webp' : `page-${name}${lit ? '' : '-dim'}.webp`);
     function pair(name, parent) { // the two pictures, the lit one on top
         const box = el('span', 'scene-pictures', parent); box.setAttribute('aria-hidden', 'true');
@@ -203,5 +203,5 @@ const SkillScenes = (() => {
         html.classList.remove('is-travelling'); await c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.catch(() => {}); done();
     }
     addEventListener('pageshow', e => { if (e.persisted) done(); });
-    return { dress, ahead, land, covers: view => !!SCENE[view], alone: view => !['career', 'sector', 'sector-plan'].includes(view) && !!SCENE[view] };
+    return { dress, ahead, land, covers: view => !!SCENE[view], alone: view => !['career', 'sector', 'sector-plan', 'courses'].includes(view) && !!SCENE[view] };
 })();

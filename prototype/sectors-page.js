@@ -156,6 +156,7 @@
             }
             moduleCard(sector, m, i, p, root, plan, check, teach[m.id] || []);
         });
+        PartnerDoor.add(root, sector.id, lang === 'bn');
         const project = add('section', '', root, 'syllabus-pick sector-project'); add('h2', t('Build this for your portfolio', 'পোর্টফোলিওর জন্য এটি বানান'), project); add('p', pick(sector.project), project);
         const ask = add('section', '', root, 'panel'); add('h2', t('Practise interview questions', 'ইন্টারভিউয়ের প্রশ্ন অনুশীলন করুন'), ask); add('p', t('Answer aloud first, then open the answer. These questions are our own.', 'আগে জোরে জোরে উত্তর দিন, তারপর উত্তরটি খুলে দেখুন। প্রশ্নগুলো আমাদের নিজেদের বানানো।'), ask, 'syllabus-part');
         for (const { q, a } of sector.questions) { const d = add('details', '', ask, 'syllabus-question'); add('summary', pick(q), d); add('p', pick(a), d); }

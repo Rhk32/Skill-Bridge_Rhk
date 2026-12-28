@@ -23,7 +23,7 @@ const SkillBridgeNav = (() => {
     let language = 'en';
     function current(page = location.pathname.split('/').pop() || 'journey.html', hash = location.hash.slice(1)) {
         if (page === 'journey.html') return hash.startsWith('career=') || ['compare', 'discover'].includes(hash) ? 'explore' : ['guide', 'academic'].includes(hash) ? null : hash || 'home';
-        if (['sectors.html', 'lab.html', 'sector-lesson.html', 'cpp-roadmap.html', 'cpp-lesson.html', 'syllabus.html'].includes(page)) return 'sectors';
+        if (['sectors.html', 'lab.html', 'sector-lesson.html', 'cpp-roadmap.html', 'cpp-lesson.html', 'syllabus.html', 'courses.html'].includes(page)) return 'sectors';
         if (page === 'sector-plan.html' || page === 'cpp.html') return 'sectorplan';
         return null;
     }
