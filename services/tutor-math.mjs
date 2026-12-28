@@ -70,7 +70,11 @@ function readList(raw){
     return values.length>2&&values.every(Number.isFinite)?values:null;
 }
 // "106/4 = [[= 106/4]] = 26.5" gives the learner the same result twice.
-export const onceEach=text=>text.replace(new RegExp(`([=≈]\\s*)(${NUM})(?:[ \\t]*[=≈][ \\t]*\\2)+(?![\\d.]*\\d|,\\d|[ \\t]*[-+*/×÷^%])`,'g'),'$1$2');
+const twice=text=>text.replace(new RegExp(`([=≈]\\s*)(${NUM})(?:[ \\t]*[=≈][ \\t]*\\2)+(?![\\d.]*\\d|,\\d|[ \\t]*[-+*/×÷^%])`,'g'),'$1$2');
+// "346666.67 ≈ 346 667" is one result, exact and then rounded with a space; "`3 * 2 = 6` = 6" says it behind the code mark.
+const ROUNDED=new RegExp(`(${NUM})[ \\t]*[=≈][ \\t]*(\\d{1,3}(?:[ ,\\u00A0\\u2009\\u202F]\\d{3})+)(?![\\d.,]*\\d)`,'g');
+const BEHIND=new RegExp(`([=≈][ \\t]*(${NUM})[ \\t]*\`)[ \\t]*[=≈][ \\t]*\\2(?![\\d.]*\\d|,\\d|[ \\t]*[-+*/×÷^%])`,'g');
+export const onceEach=text=>twice(text).replace(ROUNDED,(all,exact,rounded)=>Math.round(Number(exact))===Number(rounded.replace(/\D/g,''))?exact:all).replace(BEHIND,'$1');
 // Returns the text with wrong results replaced, and what was wrong. `known` is what the learner or the lesson
 // wrote: a sum quoted from there is left alone.
 export function checkSums(text,known=''){

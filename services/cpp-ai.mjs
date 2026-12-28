@@ -11,6 +11,15 @@ const SKILLS = {
 
 const SKILL_IDS = Object.keys(SKILLS);
 
+// Added to the prompt when the learner reads the site in Bangla.
+const PLAN_BANGLA = `
+LANGUAGE:
+Write summary, title, detail and proof in simple, natural Bangla, the way a kind teacher
+speaks to a student: short full sentences, আপনি, "আর" and not "এবং", "ঠিক" and not "সঠিক".
+Keep real programming words (function, loop, vector, index, test, commit), code and command
+lines in English. Never translate word by word and never write a sentence in English.
+`;
+
 const PLAN_SCHEMA = {
     type: "object",
     additionalProperties: false,
@@ -57,6 +66,7 @@ const PLAN_SCHEMA = {
 };
 
 function validateInput(data) {
+    if (data?.language !== undefined && !['en', 'bn'].includes(data.language)) return false;
 
     if (data?.assessment !== undefined) {
         if(data.assessment?.assessmentVersion===3)return CppAdaptive.valid(data.assessment,true)&&CppAssessment.validRatings(data.ratings);
@@ -149,7 +159,7 @@ export async function generateCppPlan(data, beforeRequest = () => {}) {
     const response = await chatCompletion({
                 reasoning_effort: "low",
 
-                max_completion_tokens: 1500,
+                max_completion_tokens: 1500 * (data.language === 'bn' ? 2 : 1),
 
                 response_format: {
                     type: "json_schema",
@@ -253,7 +263,7 @@ Keep details under 700 characters.
 Keep proof descriptions under 300 characters.
 
 Do not claim the learner is job-ready or has mastered a skill.
-`
+${data.language === 'bn' ? PLAN_BANGLA : ''}`
                     },
                     {
                         role: "user",

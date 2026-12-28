@@ -61,7 +61,11 @@ const SkillBridgeNav = (() => {
         }
         const row = document.querySelector('.career-pages'); if (row) { row.setAttribute('aria-label', careerPages.label[i]); mark(row, 'career-page', careerPages.items, currentCareerPage()); }
     }
-    function setLanguage(value) { language = value === 'bn' ? 'bn' : 'en'; paint(); }
+    function setLanguage(value) {
+        language = value === 'bn' ? 'bn' : 'en'; paint();
+        const menu = document.querySelector('.mobile-menu-toggle'); if (menu) menu.textContent = language === 'bn' ? 'মেনু' : 'Menu';
+        window.themeWords?.();
+    }
     if (typeof document !== 'undefined') {
         const header = document.querySelector('.topbar');
         let nav = document.querySelector('.platform-nav');

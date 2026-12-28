@@ -123,7 +123,7 @@
     });
     document.addEventListener('cpp-solution-saved',event=>{if(event.target.matches('textarea'))dirty.delete(event.target);});
     document.addEventListener('click',event=>{
-        if(event.target.closest('#save-cpp-ratings') && document.querySelector('#cpp-rating-status')?.textContent.includes('saved successfully'))document.querySelectorAll('#cpp-skills-list input').forEach(input=>dirty.delete(input));
+        if(event.target.closest('#save-cpp-ratings') && document.querySelector('#cpp-rating-status')?.textContent.match(/saved successfully|সেভ হয়েছে/))document.querySelectorAll('#cpp-skills-list input').forEach(input=>dirty.delete(input));
     });
     window.addEventListener('beforeunload',event=>{if(dirty.size){event.preventDefault();event.returnValue='';}});
 })();

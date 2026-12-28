@@ -336,7 +336,7 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
             await until(()=>evaluate(`document.querySelector('#practice-language').value==='en'`),'Keyboard switch back failed');
             assert.equal(await text('.practice-exercise-title'),'Increase a Score Using a Function');
-            assert.equal(await text('#lesson-exercise-output button'),'Save My Solution');
+            await until(async()=>await text('#lesson-exercise-output button')==='Save My Solution','The rest of the page must follow the language');
             assert.equal(await evaluate(`document.querySelector('#lesson-exercise-output textarea').value`),expectedCode);
             await evaluate(`location.hash='#activity=think'`);await activity('think');
             assert.equal(await evaluate(`document.querySelector('#interactive-language').value`),'en');
@@ -401,6 +401,16 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             await evaluate(`(()=>{const input=document.querySelector('[data-tutor-input]');input.value=${JSON.stringify(question)};input.dispatchEvent(new Event('input',{bubbles:true}));input.form.requestSubmit()})()`);
             await until(()=>evaluate(`document.querySelector('.tutor-transcript').textContent.includes(${JSON.stringify(question)})&&!document.querySelector('[data-tutor-send]').disabled`),'Tutor request did not settle');
         };
+        await test('the career pages are fully in Bangla in Bangla mode and return to English, with the reason for the check first',async()=>{
+            const left=()=>evaluate(`(()=>{document.querySelectorAll('details').forEach(d=>d.open=true);const w=document.createTreeWalker(document.body,4),out=[];while(w.nextNode()){const e=w.currentNode.parentElement,t=w.currentNode.data.trim();if(e.closest('script,style,pre,code,textarea,.brand')||!e.getClientRects().length||/[\\u0980-\\u09ff]/.test(t))continue;if((t.match(/[a-z]{3,}/gi)||[]).length>3)out.push(t.slice(0,90))}return out})()`);
+            for(const page of ['/cpp.html#assessment','/cpp.html#practice','/cpp.html#progress','/cpp-roadmap.html','/cpp-roadmap.html#stage=backend','/cpp-roadmap.html#topic=backend.rest','/cpp-roadmap.html#project=project.console','/cpp-lesson.html?skill=dsa']){
+                await evaluate(`localStorage.setItem('skillbridge.cpp.lessonLanguage.v1','bn')`);await load(origin+page);await pause(150);
+                assert.deepEqual(await left(),[],page);assert.match(await text('.platform-nav a'),/[\u0980-\u09ff]/);assert.match(await text('[data-theme-toggle]'),/মোড/);
+                await click('#syllabus-language [data-language="en"]');await pause(60);assert.deepEqual(await evaluate(`(()=>{const w=document.createTreeWalker(document.querySelector('main'),4),o=[];while(w.nextNode())if(/[\\u0980-\\u09ff]/.test(w.currentNode.data)&&w.currentNode.data.trim()!=='বাংলা')o.push(w.currentNode.data.trim().slice(0,120));return o})()`),[],page+' back to English');assert.match(await text('[data-theme-toggle]'),/mode/);
+            }
+            await load(origin+'/cpp.html#assessment');assert.match(await text('.check-why'),/before you read anything/);assert.equal(await evaluate(`document.querySelector('.check-why').compareDocumentPosition(document.querySelector('#skill-ratings'))&4`),4);
+            await load(origin+'/sector-plan.html#frontend/check');await until(()=>evaluate(`!!document.querySelector('.check-why')`),'reason missing');assert.match(await text('.check-why'),/not an exam/);
+        });
         await test('conversation opens before attempts, generates contextual replies and remembers follow-ups beyond three turns',async()=>{
             await prepareTutor(1);await send('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
             await evaluate(`sessionStorage.removeItem(CppTutorSession.key)`);await load(origin+'/cpp-lesson.html?skill=cpp_basics#activity=challenge-1');await activity('challenge-1');
@@ -416,6 +426,9 @@ async function until(fn,message,tries=120){for(let i=0;i<tries;i++){if(await fn(
             assert.equal(tutorBodies.at(-1).activityId,'challenge-1');assert.equal(tutorBodies.at(-1).interaction.attemptCount,0);
             await askChat('Then why does the original variable change?');assert.equal(tutorBodies.at(-1).history.length,2);assert.match(tutorBodies.at(-1).history[0].content,/int&/);
             for(const question of ['Explain it with a simpler analogy.','Show the idea step by step.','How is it different from a pointer?'])await askChat(question);
+            // The box stays at the newest question with its answer below it, and the two sides cannot be mixed up.
+            await pause(900);const chat=await evaluate(`(()=>{const log=document.querySelector('.tutor-transcript'),mine=[...log.querySelectorAll('.chat-learner')].at(-1),reply=[...log.querySelectorAll('.chat-tutor')].at(-1),l=log.getBoundingClientRect(),m=mine.getBoundingClientRect(),r=reply.getBoundingClientRect(),color=n=>(s=>s.backgroundColor+s.color)(getComputedStyle(n));return {top:Math.round(m.top-l.top),end:log.scrollTop+log.clientHeight>=log.scrollHeight-2,seen:m.top>=0&&m.top<innerHeight,below:r.top>=m.bottom-1,right:m.right-r.right,left:m.left-r.left,mine:color(mine),reply:color(reply)}})()`);
+            assert.ok(chat.seen&&chat.below&&(Math.abs(chat.top)<40||chat.end),'newest question stays in view '+JSON.stringify(chat));assert.notEqual(chat.mine,chat.reply);assert.ok(chat.left>20,'learner on the right '+JSON.stringify(chat));
             assert.equal(tutorRequests,before+5,'No permanent three-question limit');
             const summary=await evaluate(`CppLessonEvidence.read().lessons.cpp_basics.challenges['cpp.copy-reference.coins.v1'].summary`);
             assert.equal(summary.tutor.successfulResponses,5);assert.equal(summary.firstAttemptCorrect,null);assert.equal(summary.completed,false);

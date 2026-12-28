@@ -14,8 +14,8 @@ function render(storage,hash=''){
     const elements=new Map();const events={};
     const element=selector=>{if(!elements.has(selector))elements.set(selector,{textContent:'',innerHTML:'',querySelectorAll:()=>[],focus(){}});return elements.get(selector);};
     const context=vm.createContext({console,URLSearchParams,Date,Math,localStorage:storage,
-        document:{querySelector:element,title:''},location:{hash},window:{addEventListener:(type,fn)=>events[type]=fn}});
-    for(const file of ['careers/cpp-curriculum.js','careers/cpp-diagnostic-bank.js','cpp-assessment.js','careers/cpp-lessons.js','careers/cpp-topic-lessons.js','cpp-tree-model.js','cpp-tree.js'])vm.runInContext(read('prototype/'+file),context,{filename:file});
+        document:{querySelector:element,title:'',addEventListener(){}},location:{hash},window:{addEventListener:(type,fn)=>events[type]=fn}});
+    for(const file of ['careers/cpp-curriculum.js','careers/path-topics.js','careers/path-projects.js','careers/cpp-diagnostic-bank.js','cpp-assessment.js','careers/cpp-lessons.js','careers/cpp-topic-lessons.js','cpp-tree-model.js','cpp-tree.js'])vm.runInContext(read('prototype/'+file),context,{filename:file});
     return {html:()=>element('#tree-content').innerHTML,warning:()=>element('#tree-warning').textContent,context,events};
 }
 test('career overview renders five phases without assessments; all curriculum references resolve',()=>{
@@ -23,14 +23,14 @@ test('career overview renders five phases without assessments; all curriculum re
     assert.ok(!r.html().includes('class="path-node"'));assert.ok(!r.html().includes('class="subject-card"'));
     const topics=T.topics(C);assert.equal(new Set(topics.map(t=>t.id)).size,topics.length);
     for(const t of topics){assert.ok(C.subjects.some(s=>s.id===t.subjectId));for(const id of t.prerequisites)assert.ok(topics.some(t=>t.id===id));}
-    for(const m of C.milestones){assert.equal(m.availability,'planned');assert.match(render(memory(),'#project='+m.id).html(),new RegExp(m.title));}
+    for(const m of C.milestones){assert.equal(m.availability,'available');assert.match(render(memory(),'#project='+m.id).html(),new RegExp(m.title));}
 });
 test('all eight diagnostic priorities personalize tree and focused topic pages',()=>{
     const storage=memory();const ratings={cpp_basics:3,dsa:1,debugging:1,git:1};
     const answers=Object.fromEntries(A.bank.baseline.map(q=>[q.id,(q.correctIndex+1)%3]));
     const base=A.score('baseline',answers,ratings);A.append(base,storage);
     const r=render(storage);const subjectHTML=C.careerPath.phases.flatMap(p=>p.subjectIds).map(id=>render(storage,'#subject='+id).html()).join('');assert.equal((subjectHTML.match(/class="node-badge priority"/g)||[]).length,8);
-    for(const t of C.topics){const detail=render(storage,'#topic='+t.id).html();assert.match(detail,/0\/2 correct/);assert.match(detail,/Two answers do not establish mastery/);if(t.lessonId)assert.ok(detail.includes('skill='+t.lessonId));else assert.match(detail,/Planned content/);}
+    for(const t of C.topics){const detail=render(storage,'#topic='+t.id).html();assert.match(detail,/0\/2 correct/);assert.match(detail,/Two answers do not establish mastery/);if(t.lessonId)assert.ok(detail.includes('skill='+t.lessonId));else assert.match(detail,/Your lessons, in order|path-lessons/);}
     assert.match(render(storage,'#topic=cpp.references').html(),/confidence is high/);
     const positive=A.score('baseline',Object.fromEntries(A.bank.baseline.map(q=>[q.id,q.correctIndex])),ratings);A.append(positive,storage);
     assert.equal((C.careerPath.phases.flatMap(p=>p.subjectIds).map(id=>render(storage,'#subject='+id).html()).join('').match(/Optional revision/g)||[]).length,8);
@@ -60,7 +60,7 @@ test('malformed records preserve data, unknown routes show general journey, plan
     const storage=memory();for(const key of [A.key,T.stateKey,'skillbridge.cpp.learning.v1'])storage.setItem(key,'{');
     const before=[...storage.map];const r=render(storage);assert.match(r.warning(),/kept/);assert.match(r.html(),/Software <em>Engineer/g);assert.deepEqual([...storage.map],before);
     assert.match(render(memory(),'#topic=missing').html(),/Software <em>Engineer/);
-    for(const t of T.topics(C).filter(t=>!t.lessonId)){const html=render(memory(),'#topic='+t.id).html();assert.match(html,/Planned content/);assert.ok(!html.includes('cpp-lesson.html'));}
+    for(const t of T.topics(C).filter(t=>!t.lessonId)){const html=render(memory(),'#topic='+t.id).html();assert.match(html,/path-lesson"/);assert.doesNotMatch(html,/planned|coming later|No lesson/i);}
     assert.throws(()=>T.saveState(storage,{currentTopic:'cpp.references'}));assert.deepEqual([...storage.map],before);
 });
 test('new page assets and existing lesson targets exist; themes/navigation are scoped to C++ pages',()=>{
@@ -92,7 +92,7 @@ test('unassessed subjects get no invented results, and lesson IDs and old diagno
     for(const id of ['java-oop','linux','sql','networking','llm']){
         const html=render(storage,'#subject='+id).html();assert.ok(!html.includes('Optional revision'));assert.ok(!html.includes('Recommended'));
         const lessons=T.subjectTopics(C,id).filter(t=>t.lessonId).length;assert.equal(T.subjectProgress(C,{},[id]).total,lessons);
-        if(id==='llm'){assert.equal(lessons,0);assert.match(html,/No implemented activities yet/);}else assert.ok(lessons>0&&!html.includes('No implemented activities yet'));
+        assert.equal(lessons>0,id!=='llm');assert.doesNotMatch(html,/No implemented activities yet|No lessons in this part/);
     }
     assert.deepEqual(C.topics.find(t=>t.id==='cpp.references').prerequisites,['cpp.flow']);
     assert.equal(C.topics.length,8);assert.deepEqual(T.subjectProgress(C,{},C.careerPath.phases.flatMap(p=>p.subjectIds)),{completed:0,inProgress:0,total:45});

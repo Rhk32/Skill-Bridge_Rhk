@@ -177,6 +177,8 @@ const bad400 = e => e.statusCode === 400;
             // Copied from the live replies of version 5.1.
             assert.equal(onceEach('mean = 106/4 = 26.5 = 26.5; 3 * 2 = 6 = 6. x = 2 = 20'), 'mean = 106/4 = 26.5; 3 * 2 = 6. x = 2 = 20');
             const left = checkSums('- **Left-skewed:** mean < median, e.g., 0, 1, 2, 3.\n- **Right:** mean > median, e.g., 1, 2, 3, 100.'); assert.equal(left.text, '- **Left-skewed:** mean < median.\n- **Right:** mean > median, e.g., 1, 2, 3, 100.'); assert.ok(left.spread);
+            assert.equal(onceEach('1020000 ÷ 3 = 346666.67 ≈ 346 667'), '1020000 ÷ 3 = 346666.67'); assert.equal(onceEach('`3 * 2 = 6` = 6'), '`3 * 2 = 6`'); assert.equal(onceEach('26.5 ≈ 346 700'), '26.5 ≈ 346 700');
+            assert.equal(spokenBangla('গড় ও মধ্যক। বেতন ডেটা বিকৃত হলে'), 'গড় আর মধ্যক। বেতন ডেটা একদিকে হেলে থাকলে');
             assert.equal(spokenBangla('নিজেই নিজেরকে কল করা, রিকর্শিভ, recursionের `aের`'), 'নিজেই নিজেকে কল করা, recursive, recursion-এর `aের`'.replace('নিজেই নিজেকে', 'নিজেকে'));
             const list = [['answer', 'The **mean** shares the total equally; the **median** is the middle value.'], ['names', 'Mean | Median'], ['row', 'How | add and divide | sort, take the middle'], ['row', 'One huge value | pulls it | hardly moves it'], ['example', '2, 3, 4: mean [[= mean(2, 3, 4)]]. With 100 instead of 4 it is [[= mean(2, 3, 100)]].'], ['cases', '- **Salaries:** median.'], ['exceptions', '- 5, 5, 5 gives 5 for both.']].map(([part, text]) => ({ part, text }));
             mock({ kind: 'compare', sections: list }); const { reply } = await ask(question, { sector: 'data-science' });

@@ -13,7 +13,8 @@ const CppAiTutorUI={
         const repaint=()=>session.redraw?.();
         const focus=selector=>{if(host.isConnected)host.querySelector(selector)?.focus({preventScroll:true});};
         const updatePolicy=()=>{if(host.isConnected){const input=host.querySelector('[data-tutor-input]');if(input){input.maxLength=CppAiTutorUI.policy.inputChars;host.querySelector('label').textContent=t.question+' ('+input.maxLength+')';}}};
-        function render(){
+        const render=()=>TutorChat.draw(session,()=>host.querySelector('.tutor-transcript'),build);
+        function build(){
             host.replaceChildren();host.setAttribute('aria-label',t.title);
             const open=button(t.ask,'open',host,()=>{session.open=true;session.save();render();focus('[data-tutor-input]');CppAiTutorUI.configure().then(updatePolicy);});open.dataset.tutorAsk='true';open.setAttribute('aria-expanded',String(session.open));
             if(!session.open)return;
@@ -26,7 +27,8 @@ const CppAiTutorUI={
                 const b=button(label,'suggest',suggestions,()=>{session.draft=value;session.save();const input=host.querySelector('[data-tutor-input]');input.value=value;resize(input);input.focus();});b.disabled=!!session.busy;
             }
             const transcript=el('div',undefined,panel,'tutor-transcript');transcript.setAttribute('role','log');transcript.setAttribute('aria-label',t.title);
-            for(const m of session.messages){const row=el('article',undefined,transcript);el('strong',m.role==='user'?t.student:t.tutor,row);const message=el('div',undefined,row,'tutor-message');if(m.role==='assistant')CppTutorMarkdown.render(m.content,message);else message.textContent=m.content;}
+            for(const m of session.messages){const message=TutorChat.row(transcript,m.role,m.role==='user'?t.student:t.tutor,'tutor-message');if(m.role==='assistant')CppTutorMarkdown.render(m.content,message);else message.textContent=m.content;}
+            if(session.busy)TutorChat.waiting(transcript,t.tutor);
             const newest=session.messages.at(-1);
             if(newest?.role==='assistant'&&!session.busy&&!newest.content.startsWith('**'+t.guided)&&typeof TutorPanel!=='undefined')TutorPanel.deeper(panel,language,question=>{session.draft=question;submit(false);});
             const status=el('p',session.busy?t.loading:session.error?t[session.error]:'',panel);status.dataset.tutorStatus='true';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.tabIndex=-1;

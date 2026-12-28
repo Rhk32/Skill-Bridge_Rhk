@@ -117,6 +117,8 @@ test('authored C++ predictions compile and match expected outputs where a compil
         global.fetch=async(_,o)=>{calls++;body=JSON.parse(o.body);return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({summary:'Mock',tasks:['cpp_basics','dsa','git'].map(skill_id=>({skill_id,title:'Practice',detail:'Text task',proof:'Text submission'}))})}}]})};};
         const record=complete(ratings(3),()=>false);await generateCppPlan({ratings:ratings(3),assessment:record});const context=JSON.parse(body.messages[1].content).learnerSkills;
         assert.equal(context.assessmentType,'adaptive-v3');assert.equal(context.questionResults.length,16);assert.equal(context.incorrectAnswers.length,16);assert.equal(context.evidence.competencies[0].byTier.advanced.attempted,1);assert.match(body.messages[0].content,/advanced miss does not imply weak fundamentals/);
+        assert.doesNotMatch(body.messages[0].content,/simple, natural Bangla/);await generateCppPlan({ratings:ratings(3),assessment:record,language:'bn'});assert.match(body.messages[0].content,/simple, natural Bangla/);
+        await assert.rejects(()=>generateCppPlan({ratings:ratings(3),assessment:record,language:'fr'}),e=>e.statusCode===400);
         const count=calls;await assert.rejects(()=>generateCppPlan({ratings:ratings(3),assessment:{...record,score:16}}),e=>e.statusCode===400);assert.equal(calls,count);
         console.log('PASS existing AI plan accepts validated adaptive evidence without Boolean compression or extra calls');groups++;
     }finally{global.fetch=oldFetch;if(oldKey===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=oldKey;}

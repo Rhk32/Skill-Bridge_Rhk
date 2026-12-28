@@ -30,11 +30,11 @@ const CPP_CURRICULUM = {
         { id: 'cpp.references', competencyId: 'cpp_basics', subjectId: 'cpp-language', title: 'Values, references, and parameter passing', prerequisites: ['cpp.flow'], lessonId: 'cpp_basics', coverage: 'introductory', availability: 'implemented', estimateMinutes: { study: 15, check: 5, practice: 25 } },
         { id: 'cpp.flow', competencyId: 'cpp_basics', subjectId: 'cpp-language', title: 'Control flow and function logic', prerequisites: [], lessonId: null, coverage: 'none', availability: 'planned', estimateMinutes: { study: 30, check: 5, practice: 30 } },
         { id: 'dsa.search', competencyId: 'dsa', subjectId: 'algorithms', title: 'Binary search and sorted-order assumptions', prerequisites: ['cpp.flow'], lessonId: 'dsa', coverage: 'introductory', availability: 'implemented', estimateMinutes: { study: 15, check: 5, practice: 30 } },
-        { id: 'dsa.structures', competencyId: 'dsa', subjectId: 'algorithms', title: 'Data structures and time complexity', prerequisites: ['cpp.flow'], lessonId: 'dsa', coverage: 'partial', coverageNote: 'The lesson explains binary-search complexity; general collection selection is not taught.', availability: 'partial', estimateMinutes: { study: 30, check: 5, practice: 30 } },
+        { id: 'dsa.structures', competencyId: 'dsa', subjectId: 'algorithms', title: 'Data structures and time complexity', prerequisites: ['cpp.flow'], lessonId: 'dsa', coverage: 'partial', coverageNote: 'The lesson explains binary-search complexity; choosing a collection has its own lesson.', availability: 'partial', estimateMinutes: { study: 30, check: 5, practice: 30 } },
         { id: 'debug.bounds', competencyId: 'debugging', subjectId: 'quality', title: 'Array/vector bounds and undefined behavior', prerequisites: ['cpp.flow'], lessonId: 'debugging', coverage: 'introductory', availability: 'implemented', estimateMinutes: { study: 15, check: 5, practice: 25 } },
-        { id: 'debug.tests', competencyId: 'debugging', subjectId: 'quality', title: 'Edge cases and test design', prerequisites: ['debug.bounds'], lessonId: 'debugging', coverage: 'partial', coverageNote: 'The lesson covers empty, single-element and typical vector tests; broader test design is planned.', availability: 'partial', estimateMinutes: { study: 20, check: 5, practice: 30 } },
+        { id: 'debug.tests', competencyId: 'debugging', subjectId: 'quality', title: 'Edge cases and test design', prerequisites: ['debug.bounds'], lessonId: 'debugging', coverage: 'partial', coverageNote: 'The lesson covers empty, single-element and typical vector tests; broader test design has its own lesson.', availability: 'partial', estimateMinutes: { study: 20, check: 5, practice: 30 } },
         { id: 'git.snapshots', competencyId: 'git', subjectId: 'version-control', title: 'Working directory, staging, and commits', prerequisites: [], lessonId: 'git', coverage: 'introductory', availability: 'implemented', estimateMinutes: { study: 15, check: 5, practice: 25 } },
-        { id: 'git.branches', competencyId: 'git', subjectId: 'version-control', title: 'Branching and collaboration', prerequisites: ['git.snapshots'], lessonId: 'git', coverage: 'partial', coverageNote: 'Local branch creation is taught; pull requests, merging and remote collaboration are planned.', availability: 'partial', estimateMinutes: { study: 30, check: 5, practice: 30 } }
+        { id: 'git.branches', competencyId: 'git', subjectId: 'version-control', title: 'Branching and collaboration', prerequisites: ['git.snapshots'], lessonId: 'git', coverage: 'partial', coverageNote: 'The lesson teaches local branches; pull requests and work in a team have their own lesson.', availability: 'partial', estimateMinutes: { study: 30, check: 5, practice: 30 } }
     ],
     stageDescriptions: {
         foundations: 'Build a clear mental model of code, data and program structure.',
@@ -57,12 +57,12 @@ const CPP_CURRICULUM = {
         {id:'career.portfolio',subjectId:'portfolio',title:'Portfolio and interview preparation',prerequisites:['backend.delivery'],summary:'Explain design decisions, demonstrate projects and practise interviews.',estimateMinutes:{study:90,check:15,practice:180}}
     ].map(topic=>({...topic,availability:'planned',coverage:'none',lessonId:null})),
     milestones: [
-        { id: 'project.search', title: 'Search application', description: 'Design and test a searchable collection with documented complexity.', prerequisites:['dsa.search','dsa.collections'],stageId:'algorithms-design',availability:'planned',estimateHours:[4,8] },
-        { id: 'project.console', title: 'Tested console utility', prerequisites: ['cpp.flow', 'cpp.references', 'debug.tests', 'git.snapshots'], stageId: 'reliable-development', availability: 'planned', estimateHours: [3, 5] },
-        { id: 'project.task-manager', title: 'Searchable task manager', prerequisites: ['dsa.search', 'dsa.structures', 'git.branches'], stageId: 'algorithms-design', availability: 'planned', estimateHours: [6, 10] },
-        { id:'project.database',title:'Database-backed application',description:'Store and retrieve application data with a relational schema.',prerequisites:['data.sql'],stageId:'data-networking',availability:'planned',estimateHours:[8,12] },
-        { id:'project.capstone',title:'Capstone and portfolio project',description:'Plan a useful software application with tests, documentation and a clear design story; choose its specialization later.',prerequisites:['testing.general','career.portfolio'],stageId:'career',availability:'planned',estimateHours:[25,40] },
-        { id: 'project.backend', title: 'Database-backed API portfolio project', prerequisites: [], requiredSubjectIds: ['oop', 'sql', 'networking', 'apis'], stageId: 'backend', availability: 'planned', estimateHours: [20, 40] }
+        { id: 'project.search', title: 'Search application', description: 'Search a large list in two ways and compare the work each one needs.', prerequisites:['dsa.search','dsa.collections'],stageId:'algorithms-design',availability:'available',estimateHours:[4,8] },
+        { id: 'project.console', title: 'Tested console utility', prerequisites: ['cpp.flow', 'cpp.references', 'debug.tests', 'git.snapshots'], stageId: 'reliable-development', availability: 'available', estimateHours: [3, 5] },
+        { id: 'project.task-manager', title: 'Searchable task manager', prerequisites: ['dsa.search', 'dsa.structures', 'git.branches'], stageId: 'algorithms-design', availability: 'available', estimateHours: [6, 10] },
+        { id:'project.database',title:'Database-backed application',description:'Store and retrieve application data with a relational schema.',prerequisites:['data.sql'],stageId:'data-networking',availability:'available',estimateHours:[8,12] },
+        { id:'project.capstone',title:'Capstone and portfolio project',description:'Plan a useful software application with tests, documentation and a clear design story; choose its specialization later.',prerequisites:['testing.general','career.portfolio'],stageId:'career',availability:'available',estimateHours:[25,40] },
+        { id: 'project.backend', title: 'Database-backed API portfolio project', prerequisites: [], requiredSubjectIds: ['oop', 'sql', 'networking', 'apis'], stageId: 'backend', availability: 'available', estimateHours: [20, 40] }
     ]
 };
 // Career presentation groups existing subjects without changing diagnostic topic IDs or prerequisites.
@@ -174,7 +174,7 @@ CPP_CURRICULUM.subjectTopicIds = {
     'java-oop':['java.objects','java.collections']
 };
 CPP_CURRICULUM.projectSubjects = {'project.console':'cpp-language','project.task-manager':'java-oop','project.search':'algorithms','project.database':'sql','project.backend':'spring','project.capstone':'portfolio'};
-CPP_CURRICULUM.milestones.push({id:'project.ai-backend',title:'AI-enhanced backend application',description:'Plan a backend feature using a model API, validated outputs and reviewable behavior.',prerequisites:['backend.rest','ai.apis','ai.responsibility'],stageId:'ai-integration',availability:'planned',estimateHours:[12,20]});
+CPP_CURRICULUM.milestones.push({id:'project.ai-backend',title:'AI-enhanced backend application',description:'Plan a backend feature using a model API, validated outputs and reviewable behavior.',prerequisites:['backend.rest','ai.apis','ai.responsibility'],stageId:'ai-integration',availability:'available',estimateHours:[12,20]});
 CPP_CURRICULUM.projectSubjects['project.ai-backend']='llm';
 // Portfolio preparation follows the shared release workflow, not a backend specialization.
 CPP_CURRICULUM.futureTopics.find(t=>t.id==='career.portfolio').prerequisites=['delivery.releases'];
@@ -183,11 +183,11 @@ CPP_CURRICULUM.topics.forEach(topic=>{
         'cpp.references':'Distinguish independent values from aliases and explain when a function modifies its caller.',
         'cpp.flow':'Trace conditions, loops and return values to explain a function’s behavior.',
         'dsa.search':'Use sorted order and shrinking ranges to reason about binary search.',
-        'dsa.structures':'Choose collections for a task and reason about time complexity; the available lesson covers only binary-search complexity.',
+        'dsa.structures':'Choose collections for a task and reason about time complexity.',
         'debug.bounds':'Identify invalid indices and explain why undefined behavior has no guaranteed output.',
         'debug.tests':'Choose edge cases that expose boundary and initialization errors.',
         'git.snapshots':'Distinguish working edits, staged snapshots and local commits.',
-        'git.branches':'Use local branches and understand how publishing and review support collaboration; remote collaboration content is planned.'
+        'git.branches':'Use local branches and understand how publishing and review support collaboration.'
     };
     topic.summary=summaries[topic.id];
 });

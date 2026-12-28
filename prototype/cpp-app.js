@@ -428,8 +428,9 @@ function updateCppAiControls() {
     aiPlanOutput.setAttribute?.("aria-busy", String(cppAiRequestPending));
 }
 function scrollCppExercisesIntoView() {
-    const header = document.querySelector(".sticky-platform-header");
-    aiPlanOutput.style.scrollMarginTop = ((header?.getBoundingClientRect?.().height || 80) + 20) + "px";
+    // On a wide window the header is a column at the side, as high as the window: it covers nothing.
+    const box = document.querySelector(".sticky-platform-header")?.getBoundingClientRect?.(), bar = !box ? 80 : box.height > 300 ? 0 : box.height;
+    aiPlanOutput.style.scrollMarginTop = (bar + 20) + "px";
     aiPlanOutput.focus?.({preventScroll:true});
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     aiPlanOutput.scrollIntoView?.({behavior:reduced ? "instant" : "smooth",block:"start"});
@@ -506,6 +507,7 @@ async function generateCppAiExercises(regenerate) {
         const requestData = [2,3].includes(baselineData.assessmentVersion)
             ? {ratings:ratingsData.ratings,assessment:baselineData}
             : {ratings:ratingsData.ratings,results:baselineData.results.map(result=>({skillId:result.skillId,isCorrect:result.isCorrect}))};
+        try { if (localStorage.getItem('skillbridge.cpp.lessonLanguage.v1') === 'bn') requestData.language = 'bn'; } catch { /* English then. */ }
         const response = await fetch("/api/cpp/plan", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(requestData)});
         const data = await response.json();
         if (!response.ok) throw Error(data.error || "AI exercise generation failed.");

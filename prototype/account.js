@@ -32,6 +32,7 @@ const SkillAccountData = (() => {
             if (x.player && y.player) out.player = { ...(time(y.player.updatedAt) > time(x.player.updatedAt) ? y.player : x.player), completed: set(x.player.completed, y.player.completed) }; else if (x.player || y.player) out.player = x.player || y.player;
             return out;
         }) },
+        'skillbridge.cpp.projectSteps.v1': (a, b) => join(a, b, (x, y) => isMap(x) && isMap(y) ? { ...y, ...x } : x),
         'skillbridge.cpp.assessments.v2': (a, b) => byId(a, b, 'id', 'completedAt'),
         'skillbridge.cpp.adaptiveAssessments.v3': (a, b) => byId(a, b, 'id', 'completedAt'),
         // Half a skills check: the one with more answers.

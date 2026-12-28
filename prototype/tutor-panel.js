@@ -17,20 +17,21 @@ const TutorPanel = (() => {
         const el = (tag, text, parent, className) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (className) n.className = className; parent.appendChild(n); return n; };
         const press = (text, parent, run) => { const b = el('button', text, parent, 'button button-secondary'); b.type = 'button'; b.disabled = state.busy; b.addEventListener('click', run); return b; };
         let shown = language();
-        function render() {
+        const render = () => TutorChat.draw(state, () => host.querySelector('.lesson-tutor-log'), build);
+        function build() {
             shown = language(); state.render = render;
             const t = UI[shown], own = texts[shown];
             host.replaceChildren(); host.lang = shown; host.setAttribute('aria-label', t.title);
             el(heading, t.title, host); el('p', own.intro, host, 'muted');
             if (!state.messages.length) { const quick = el('div', undefined, host, 'tutor-quick'); quick.setAttribute('role', 'group'); quick.setAttribute('aria-label', t.start); own.quick.forEach(q => press(q, quick, () => ask(q))); }
-            const log = el('div', undefined, host, 'lesson-tutor-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-label', t.title); let lastRow = null;
+            const log = el('div', undefined, host, 'lesson-tutor-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-label', t.title);
             for (const m of state.messages) {
-                const row = lastRow = el('article', undefined, log); el('strong', m.role === 'user' ? t.you : t.tutor, row);
-                const body = el('div', undefined, row, 'lesson-tutor-msg');
+                const body = TutorChat.row(log, m.role, m.role === 'user' ? t.you : t.tutor);
                 // The choices are buttons under the newest reply, so they are not listed twice.
                 const content = m === state.messages.at(-1) && m.options?.length ? m.content.replace(m.options.map(o => '- ' + o).join('\n'), '').trim() : m.content;
                 if (m.role === 'assistant' && typeof CppTutorMarkdown !== 'undefined') CppTutorMarkdown.render(content, body); else body.textContent = content;
             }
+            if (state.busy) TutorChat.waiting(log, t.tutor);
             const last = state.messages.at(-1);
             if (last?.options?.length && !state.busy) { const choices = el('div', undefined, host, 'tutor-quick'); choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', t.choose); el('p', t.choose, choices, 'muted'); last.options.forEach(o => press(o, choices, () => ask(o))); }
             else if (last?.role === 'assistant' && last.more && !state.busy) deeper(host, shown, ask);
@@ -40,8 +41,6 @@ const TutorPanel = (() => {
             const send = el('button', state.busy ? t.loading : t.send, form, 'button button-primary'); send.type = 'submit'; send.disabled = state.busy;
             form.addEventListener('submit', e => { e.preventDefault(); ask(state.draft); });
             el('p', t.privacy, host, 'muted');
-            // Start reading at the top of the newest reply, not at its end.
-            if (lastRow && last.role === 'assistant') log.scrollTop = lastRow.offsetTop - log.offsetTop; else log.scrollTop = log.scrollHeight;
         }
         async function ask(text) {
             const question = text.trim(); if (!question || state.busy) return;

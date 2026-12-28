@@ -19,7 +19,7 @@
         main.append(host);
         const panel = TutorPanel.mount(host, { key: 'lesson:' + id, texts: TEXTS, inputId: 'lesson-tutor-question',
             request: (question, history, language) => ({ version: 2, lessonId: id, activityId: 'lesson-content', language, question, history, interaction: null }) });
-        document.addEventListener('cpp-lesson-language', panel.sync);
+        for (const name of ['cpp-lesson-language', 'skillbridge-language']) document.addEventListener(name, panel.sync);
         document.addEventListener('change', () => setTimeout(panel.sync, 0));   // the core lesson's language selector
         window.addEventListener('storage', e => { if (e.key === TutorPanel.LANG_KEY) panel.sync(); });
     }

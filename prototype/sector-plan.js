@@ -78,6 +78,7 @@
         if (!step) { const m = claimed && mine().find(open); step = m ? { module: m.id, deep: need(m).some(q => q.deep) } : 'claims'; }
         const hero = heading(sector, meta, t('Skills check', 'দক্ষতা যাচাই'), attempt > 0 || Boolean(now.start)); hero.classList.add('check-hero');
         if (step === 'claims') {
+            SkillCheckWhy.draw(root, lang, 'sector', home(sector));
             add('p', t(`Step 1 of 2. These are the ${check.skills.length} essential skills of this work. Say honestly what you have done with each one. Step 2 tests only what you say you know.`, `ধাপ ১/২। এই কাজের জন্য যে ${num(check.skills.length)}টি দক্ষতা দরকার, সেগুলো এখানে আছে। প্রতিটি নিয়ে আসলে কতটা কাজ করেছেন, সত্যি করে বলুন। যেগুলো জানেন বলবেন, ধাপ ২-এ শুধু সেগুলো নিয়েই প্রশ্ন আসবে।`), hero, 'syllabus-lead');
             add('p', t('“Never done it” costs you nothing. It only makes your roadmap right. Saved as you go, on this device only.', '“কখনো করিনি” বললে কোনো ক্ষতি নেই। বরং তাতে আপনার রোডম্যাপ ঠিক হয়। আপনার উত্তর সঙ্গে সঙ্গে সেভ হয়, শুধু এই ডিভাইসেই।'), hero, 'syllabus-part'); warn(hero);
             const h = add('h2', t('What have you done so far?', 'এখন পর্যন্ত কতটা করেছেন?'), root, 'sector-heading'); h.tabIndex = -1; h.id = 'check-part';
@@ -263,7 +264,7 @@
         problem = ''; root.replaceChildren(); if (view !== 'check') step = null;
         if (!meta) list();
         else if (check && sector) (view === 'check' ? checkView : view === 'result' ? resultView : planView)(sector, meta, check);
-        else { add('p', t('This did not load. Check your connection and try again.', 'পাতাটি খোলেনি। ইন্টারনেট ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'), root).setAttribute('role', 'alert'); button(t('Try again', 'আবার চেষ্টা করুন'), () => render(), root, true); }
+        else { add('p', t('This did not load. Check your connection and try again.', 'পেজটি খোলেনি। ইন্টারনেট ঠিক আছে কি না দেখে আবার চেষ্টা করুন।'), root).setAttribute('role', 'alert'); button(t('Try again', 'আবার চেষ্টা করুন'), () => render(), root, true); }
         if (scroll) window.scrollTo(0, 0);
     }
     document.querySelectorAll('#syllabus-language [data-language]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.language; try { localStorage.setItem(LANG_KEY, lang); } catch { /* This page only. */ } render(); }));

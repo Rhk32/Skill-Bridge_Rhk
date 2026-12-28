@@ -9,11 +9,11 @@
             const parts=String(text).split(/<br\s*\/?>/i);
             if(parts.length>1){parts.forEach((part,i)=>{if(i)node('br',undefined,target);inline(part,target,depth);});return;}
             if(depth>4){target.appendChild(doc.createTextNode(text));return;}
-            const tokens=/(`{1,2})([^`\n]+?)\1|\*\*([^\n]+?)\*\*/g;let last=0,match;
+            const tokens=/(`{1,2})([^`\n]+?)\1|\*\*([^\n]+?)\*\*|(?<![*\w])\*(?![\s*])([^*\n]+?)(?<!\s)\*(?![*\w])/g;let last=0,match;
             while((match=tokens.exec(text))){
                 target.appendChild(doc.createTextNode(text.slice(last,match.index)));
                 if(match[1])node('code',match[2],target);
-                else inline(match[3],node('strong',undefined,target),depth+1);
+                else inline(match[3]||match[4],node(match[3]?'strong':'em',undefined,target),depth+1);
                 last=tokens.lastIndex;
             }
             target.appendChild(doc.createTextNode(text.slice(last)));

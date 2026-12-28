@@ -1,9 +1,9 @@
 function renderCppTopicRecommendations(baseline, output, status) {
     let progress={};
     try { progress=readCppLearning(); } catch { /* Preserve malformed lesson storage; lesson UI reports it. */ }
-    status.textContent='Recommended topics from your latest saved expanded baseline. Prerequisites appear before dependent topics; confidence breaks otherwise similar priorities. Planned topics remain visible.';
+    status.textContent='Recommended topics from your latest saved expanded baseline. Prerequisites appear before dependent topics; confidence breaks otherwise similar priorities.';
     const ranked=baseline.assessmentVersion===3?CppAdaptive.recommendations(baseline):CppAssessment.recommendations(baseline);
-    if(baseline.assessmentVersion===3)status.textContent='Adaptive evidence: recommendations reflect observed difficulty and gaps. Unseen topics remain unassessed. No assessment result marks a lesson completed. Planned content remains visible.';
+    if(baseline.assessmentVersion===3)status.textContent='Adaptive evidence: recommendations reflect observed difficulty and gaps. Unseen topics remain unassessed. No assessment result marks a lesson completed.';
     ranked.forEach(topic=>{
         const card=document.createElement('article'); card.className='skill-card';
         const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;card.appendChild(el);return el;};
@@ -16,7 +16,7 @@ function renderCppTopicRecommendations(baseline, output, status) {
             add('p','Linked lesson progress: '+cppLearningState(progress[topic.lessonId])+'. This does not certify the whole topic.');
             const link=add('a',topic.coverage==='partial'?'Open related introductory lesson':'Open guided lesson');
             link.href='cpp-lesson.html?skill='+topic.lessonId; link.className='button button-primary';
-        } else add('p','Learning content planned — no lesson is implemented for this topic yet.');
+        } else { const link=add('a','Open topic'); link.href='cpp-roadmap.html#topic/'+topic.id; link.className='button button-primary'; }
         output.appendChild(card);
     });
 }

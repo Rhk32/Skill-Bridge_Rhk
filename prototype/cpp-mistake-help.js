@@ -31,7 +31,8 @@ const CppMistakeHelp = (() => {
         parent.appendChild(host);
         const thread = () => { if (!threads.has(key)) threads.set(key, { messages: [], sent: null, draft: '', status: '', busy: false }); return threads.get(key); };
         const el = (tag, text, target, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; target.appendChild(n); return n; };
-        function render() {
+        const render = () => TutorChat.draw(thread(), () => host.querySelector('.mistake-log'), build);
+        function build() {
             const state = thread(), t = UI[language()];
             state.render = render;
             host.replaceChildren(); host.lang = language();
@@ -44,11 +45,10 @@ const CppMistakeHelp = (() => {
             const log = el('div', undefined, host, 'mistake-log'); log.setAttribute('role', 'log'); log.setAttribute('aria-label', t.explain);
             state.messages.forEach((m, i) => {
                 if (!i) return; // The first message is the button press itself.
-                const row = el('article', undefined, log);
-                el('strong', m.role === 'user' ? t.you : t.tutor, row);
-                const body = el('div', undefined, row, 'lesson-tutor-msg');
+                const body = TutorChat.row(log, m.role, m.role === 'user' ? t.you : t.tutor);
                 if (m.role === 'assistant' && typeof CppTutorMarkdown !== 'undefined') CppTutorMarkdown.render(m.content, body); else body.textContent = m.content;
             });
+            if (state.busy) TutorChat.waiting(log, t.tutor);
             if (state.messages.length < 2) return;
             const form = el('form', undefined, host);
             const label = el('label', t.follow, form), input = el('textarea', undefined, form);
@@ -79,9 +79,11 @@ const CppMistakeHelp = (() => {
             } catch { state.status ||= 'error'; state.messages = before; if (followUp) state.draft = question; }
             finally { state.busy = false; state.render(); }
         }
-        render();
+        host.redraw = render; render();
         return render;
     }
+    // The language buttons of the page: every box on it follows.
+    if (typeof document !== 'undefined') document.addEventListener?.('skillbridge-language', () => document.querySelectorAll('.mistake-help').forEach(box => box.redraw?.()));
     // A practice attempt: anything shorter than a few words is not an attempt yet.
     const attempt = text => { const value = text.trim(); return value.replace(/\s/g, '').length < 15 ? { problem: 'short' } : value.length > 6000 ? { problem: 'long' } : { submission: value }; };
     return { mount, attempt, limitedText };
