@@ -2,7 +2,7 @@
 // compile, promised a crash that need not happen and gave the correction away. So the debugging exercise always comes
 // from here, and another exercise of the AI is replaced when it shows one of these mistakes.
 // scripts/test-plan-exercises.cjs compiles and runs each program: `shows` is what it really prints.
-import {spokenBangla} from './tutor-format.mjs';
+import {spokenBangla,plainTerms} from './tutor-format.mjs';
 
 const AVERAGE=`#include <iostream>
 #include <vector>
@@ -75,12 +75,14 @@ export function taskProblem({detail,proof}){
     if(program&&!/#include\s*</.test(detail))return 'program without #include';
     if(/(?:\bcrash(?:es)?\b|ক্র্যাশ (?:করে|করবে|হয়|হয়|হবে))/i.test(text)&&!/\b(?:may|might|could|can|without|not|no|never)\b[^.]{0,40}\bcrash|করতে পারে|হতে পারে|ছাড়া|ছাড়া|না করে/i.test(text))return 'promises a crash';
     if(/(?:correct|fixed) (?:code|loop|version|line) (?:will |should )?(?:use|be|is)\b|(?:সঠিক|ঠিক) কোডে/i.test(text))return 'gives the correction away';
+    // std::cout prints 7 and not 7.0, so a learner with a right program would think it is wrong.
+    if(/(?<![\d.])\d+\.0(?!\d)/.test(digits(text)))return 'wrong form of a whole number';
     return null;
 }
 const digits=s=>s.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
 // Our debugging exercise in place of the AI's, our own exercise where the AI's has a mistake, and spoken Bangla.
 export function finishPlan(plan,{level=0,language='en'}={}){
-    const say=s=>language==='bn'?spokenBangla(digits(s)):s;
+    const say=s=>language==='bn'?spokenBangla(plainTerms(digits(s))):s;
     return {...plan,summary:say(plan.summary),tasks:plan.tasks.map(task=>{
         if(task.skill_id==='debugging')return debuggingTask(level,language);
         if(taskProblem(task)||language==='bn'&&!/[\u0980-\u09FF]/.test(task.title+task.detail))return {skill_id:task.skill_id,...ownTasks[task.skill_id][language]};

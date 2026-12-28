@@ -58,7 +58,7 @@ const keepAlive = setInterval(() => {}, 1000);
             const { reply } = await createConversationalTutor({ env, prepared: false }).help(page('What is a loop?'));
             const order = ['### What it is', '### Think of it like this', '### Why it matters at work', '### In theory: how it works', '### In practice: where you use it'].map(h => reply.indexOf(h));
             assert.ok(order.every((n, i) => n >= 0 && (!i || n > order[i - 1])), reply);
-            assert.match(system(), /precise, not long and not thin/); assert.equal(sent[0].body.reasoning_effort, 'medium');
+            assert.match(system(), /precise, not long and not thin/); assert.equal(sent[0].body.reasoning_effort, 'high');
             mock({ kind: 'concept', answer: '', what: 'লুপ একই ধাপ বারবার চালায়।', basis: 'এটি শর্তের ওপর চলে।', importance: 'অনেক তথ্য নিয়ে কাজ করতে লাগে।', theory: 'শর্ত দেখা, কাজ করা, মান বদলানো।', practice: 'দোকানের অর্ডার গোনা।' });
             assert.match((await createConversationalTutor({ env, prepared: false }).help(page('লুপ কী?'))).reply, /### এটি কী[\s\S]*### আসল কাজে কোথায় ব্যবহার করবেন/);
         });

@@ -9,13 +9,14 @@ import web from './answers/web.mjs';
 import security from './answers/security.mjs';
 import systems from './answers/systems.mjs';
 import work from './answers/work.mjs';
+import more from './answers/more.mjs';
 import {readMarked,readQuestionAnswer,preparedEnd} from './tutor-format.mjs';
 import {codeLanguage} from './sector-content.mjs';
 
-export const topics=[...programming,...data,...web,...security,...systems,...work];
+export const topics=[...programming,...data,...web,...security,...systems,...work,...more];
 
 // Bangla spellings of the terms, and the words around a term that do not change what is asked.
-const SAME=[[/গড়/g,' mean '],[/মধ্যক|মধ্যমা/g,' median '],[/লুপ/g,' loop '],[/ফাংশন/g,' function '],[/পয়েন্টার/g,' pointer '],[/রেফারেন্স/g,' reference '],[/রিকার্শন|রিকারশন|রিকর্শন/g,' recursion '],[/ক্লাস/g,' class '],[/অবজেক্ট/g,' object '],[/ফিশিং/g,' phishing '],[/স্ট্যাক/g,' stack '],[/কিউ(?![\u0980-\u09FF])/g,' queue '],[/এনক্রিপশন/g,' encryption '],[/হ্যাশিং/g,' hashing '],[/ইনডেক্স/g,' index '],[/ওভারফিটিং/g,' overfitting '],[/স্মার্ট কন্ট্রাক্ট/g,' smart contract '],[/ডকার/g,' docker '],[/এপিআই/g,' api '],[/ডেটাবেজ|ডাটাবেজ|ডেটাবেস|ডাটাবেস/g,' database ']];
+const SAME=[[/গড়/g,' mean '],[/মধ্যক|মধ্যমা/g,' median '],[/লুপ/g,' loop '],[/ফাংশন/g,' function '],[/পয়েন্টার/g,' pointer '],[/রেফারেন্স/g,' reference '],[/রিকার্শন|রিকারশন|রিকর্শন/g,' recursion '],[/ক্লাস/g,' class '],[/অবজেক্ট/g,' object '],[/ফিশিং/g,' phishing '],[/স্ট্যাক/g,' stack '],[/কিউ(?![\u0980-\u09FF])/g,' queue '],[/এনক্রিপশন/g,' encryption '],[/হ্যাশিং/g,' hashing '],[/ইনডেক্স/g,' index '],[/ওভারফিটিং/g,' overfitting '],[/স্মার্ট কন্ট্রাক্ট/g,' smart contract '],[/ডকার/g,' docker '],[/এপিআই/g,' api '],[/প্রচুরক|একই মান বারবার|একই মান বার বার/g,' mode '],[/ক্যাশিং|ক্যাশ/g,' caching '],[/রাউটার/g,' router '],[/সুইচ/g,' switch '],[/থ্রেড/g,' thread '],[/প্রসেস/g,' process '],[/ডেটা|ডাটা/g,' data '],[/ডেটাবেজ|ডাটাবেজ|ডেটাবেস|ডাটাবেস/g,' database ']];
 const words=s=>new Set(s.split(/\s+/));
 const FILL=words('the a an is are was do does did what whats which when where why how who and or vs versus between of in on to for with from into difference differences different differ compare comparison explain describe define definition meaning mean? tell me give show please can could you i we use used using should would work works it its them they one two short simple simply small quick example examples words term about basically exactly actually really understand want know need have has be concept idea beginner beginners detail details ki kake bole keno kivabe kibhabe kokhon konta kon bujhiye bolo bolun dao din ektu amake sohoj sohojbhabe bhasay er ar o moddhe parthokko partokko udahoron shoho mane kaj kore kora hoy lage bangla banglay');
 const FILL_BN=words('কী কি কাকে বলে বলা মানে বোঝায় বুঝায় বুঝিয়ে বুঝান বোঝান দিন দাও বলুন বলো আর ও এবং এর র ের ে তে কে টি টা টির টার এ এই একটি একটা একটু ছোট সহজ সহজে ভাষায় ভাবে সহজভাবে করে মধ্যে মাঝে পার্থক্য পার্থক্যটা তফাত তফাৎ কখন কোনটি কোনটা কোন কেন কীভাবে কিভাবে কোথায় কাজ করব করবো করা করি হয় হয়ে লাগে দরকার ব্যবহার উদাহরণ উদাহরণসহ সহ দিয়ে আমাকে আমি হলো হল জিনিসটা বিষয়টি বিষয়টা সম্পর্কে জানতে চাই নিয়ে বাংলায় আসলে');
@@ -24,7 +25,7 @@ const SAME_NFC=SAME.map(([from,to])=>[new RegExp(nfc(from.source),from.flags),to
 // The terms of a question, or null when it holds a word that asks for something more.
 function terms(question,known){
     if(question.length>160||/[;{}`\n]/.test(question.trim()))return null;
-    const text=SAME_NFC.reduce((t,[from,to])=>t.replace(from,to),nfc(question)).toLowerCase().replace(/c\+\+/g,' cpp ').replace(/one[- ]to[- ]many/g,' ');
+    const text=SAME_NFC.reduce((t,[from,to])=>t.replace(from,to),nfc(question)).toLowerCase().replace(/c\+\+/g,' cpp ').replace(/one[- ]to[- ]many/g,' ').replace(/\bwhat (?:does|do) (.+?) mean\b/,' $1 ');
     const left=[];
     for(const w of text.match(/[a-z][a-z0-9]*|[\u0980-\u09FF]+|\d+/g)||[]){
         if(known.has(w)){left.push(w);continue;}

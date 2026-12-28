@@ -133,6 +133,20 @@ const bad400 = e => e.statusCode === 400;
             assert.doesNotMatch(solved.reply, /countPassing/); assert.match(sent[0].messages.map(m => m.content).join(' '), /must write these functions alone: countPassing, label/); assert.match(solved.reply, /Check yourself/);
             assert.match((await teach('```cpp\nint countEven(const std::vector<int>& v) {\n    return 0;\n}\n```')).reply, /countEven/);
         });
+        await test('an idea on a lesson page keeps its text when only the example uses a name of the exercise', async () => {
+            // The good answer about const was lost like this in the live test of 28 Dec 2026.
+            mock({ kind: 'concept', sections: parts({ what: 'A **static** variable keeps its value between calls.', importance: 'It counts calls.', example: '```cpp\nint addBonus(int v) {\n    return v;\n}\n```', cases: '- **Count:** calls.', exceptions: '- **Threads:** protect it.', practice: 'A visit counter.' }) });
+            const { reply } = await tutor().help({ version: 2, lessonId: 'cpp_basics', activityId: 'lesson-content', language: 'en', question: 'What is a static variable?', history: [], interaction: null });
+            assert.doesNotMatch(reply, /addBonus/); assert.match(reply, /keeps its value between calls/); assert.match(reply, /A visit counter/); assert.equal(sent.length, 1, 'no second try by the smaller model');
+        });
+        await test('a follow-up asks for a decision, a new idea for a concept, and Bangla keeps terms in English and stays polite', async () => {
+            const { questionRules, plainTerms, finalCheck } = await import('../services/tutor-format.mjs');
+            const kinds = (q, talking) => /and the kind: ([^.]*)\./.exec(questionRules('en', true, false, q, talking))[1];
+            assert.equal(kinds('Which one should I take for my shop?', true), 'answer, off_topic'); assert.equal(kinds('What is a queue?', false), 'concept, off_topic'); assert.match(kinds('Please teach me loops', true), /lesson/); assert.match(kinds('Is my plan good?', false), /feedback.*ask_first/);
+            assert.equal(plainTerms('ক্যাশে পুরোনো মান থাকে, সার্ভারের রেসপন্স ধীর। মেমোরির `ক্যাশ`।'), 'cache-এ পুরোনো মান থাকে, server-এর response ধীর। memory-র `ক্যাশ`।');
+            assert.equal(plainTerms('মানগুলো সাজাও, তারপর যোগ কর।'), 'মানগুলো সাজান, তারপর যোগ করুন।'); assert.equal(plainTerms('ভুল নাও হতে পারে।'), 'ভুল নাও হতে পারে।');
+            assert.doesNotMatch(finalCheck(false, 'What is a queue?'), /recursion|A\/B/); assert.match(finalCheck(false, 'recursion'), /explicit stack/);
+        });
         await test('an example the learner asked for is never left out, and numbers use one kind of digits', async () => {
             const { missesExample, compares } = await import('../services/tutor-format.mjs');
             // The real questions and the real first sentence of 28 Dec 2026.

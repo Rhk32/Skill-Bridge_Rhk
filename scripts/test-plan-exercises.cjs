@@ -36,6 +36,7 @@ const Adaptive=require('../prototype/cpp-adaptive.js');
     assert.equal(taskProblem({detail:'Reading v[5] may crash or seem to work.',proof:''}),null);
     assert.equal(taskProblem({detail:'Repair the loop. The correct code will use i < 5.',proof:''}),'gives the correction away');
     assert.equal(taskProblem({detail:'Write int calculate(int a, int b, char op). Test 10+5 and 9/0.',proof:'Paste the code.'}),null);
+    assert.equal(taskProblem({detail:'Print the average of 6, 7 and 8. Expected: 7.0',proof:''}),'wrong form of a whole number');assert.equal(taskProblem({detail:'Print 7.05 and 7.5.',proof:''}),null);
     const plan=finishPlan({summary:'৩টি কাজ ও সঠিক ধাপ',tasks:[live,{skill_id:'debugging',title:'x',detail:'y',proof:'z'},{skill_id:'dsa',title:'stack দিয়ে ১টি কাজ',detail:'একটি function ইম্প্লিমেন্ট করুন এবং চালান।',proof:'কোড দিন।'}]},{level:9,language:'bn'});
     assert.equal(plan.summary,'3টি কাজ আর ঠিক ধাপ');assert.equal(plan.tasks[0].title,ownTasks.cpp_basics.bn.title);assert.equal(plan.tasks[1].title,debuggingTasks[2].bn.title);assert.equal(plan.tasks[2].detail,'একটি function তৈরি করুন আর চালান।');assert.equal(plan.tasks[2].title,'stack দিয়ে 1টি কাজ');
     // Through the service, with an easier exercise after a wrong answer about debugging.

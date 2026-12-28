@@ -61,7 +61,10 @@ const assert=require('node:assert/strict'),{execFileSync,spawnSync}=require('nod
         'vector-raster':['What is the difference between vector and raster images?'],
         git:['What is the difference between git commit and git push?','commit আর push এর পার্থক্য কী?'],
         mvp:['What is an MVP?','MVP কী?'],seo:['What is SEO?'],rag:['What is RAG?','RAG কী আর কেন লাগে?'],hallucination:['What is an LLM hallucination?'],'unit-test':['What is a unit test?'],'frame-rate':['What is frame rate?'],
-        pointer:['What is a pointer?','পয়েন্টার কী?'],phishing:['What is phishing?'],docker:['What is Docker?']};
+        pointer:['What is a pointer?','পয়েন্টার কী?'],phishing:['What is phishing?'],docker:['What is Docker?'],
+        'base-case':['What happens if I forget the base case in recursion?','What is a base case?','And without a base case?','base case কী?'],caching:['What is caching?','Caching কী, আর কখন ব্যবহার করা উচিত না?','ক্যাশিং কী?'],
+        'router-switch':['What is the difference between a router and a switch?','Router আর switch-এর পার্থক্য কী?','রাউটার আর সুইচের মধ্যে পার্থক্য কী?'],cpc:['How do I calculate cost per click?','What is CPC?','CPC কী?'],const:['What does const mean in C++?','const কী?'],
+        mode:['What is the mode in statistics?','একই মান বারবার থাকলে কোনটা নেব?','প্রচুরক কী?'],'process-thread':['What is the difference between a process and a thread?','process আর thread এর পার্থক্য কী?'],'get-post':['What is the difference between GET and POST?','GET আর POST এর পার্থক্য কী?']};
     for(const [id,questions] of Object.entries(same))for(const q of questions){
         const language=/[\u0980-\u09FF]/.test(q)?'bn':'en',reply=preparedAnswer(turn(q),language);
         assert(reply,'no prepared answer for: '+q);
@@ -92,7 +95,7 @@ const assert=require('node:assert/strict'),{execFileSync,spawnSync}=require('nod
     try{
         marked('@@kind answer\n@@answer\nWithout a base case the function calls itself until the stack is full.\n@@reason\nNothing stops it.\n@@cases\n- **Tree:** stop at null.\n@@exceptions\n- **Endless input:** use a loop.\n@@work\nReading folders.');
         const first=await tutor.help({...base,question:'What is recursion?'});assert.equal(bodies.length,0);assert.equal(first.source,undefined);assert.match(first.reply,/SkillBridge prepared this answer beforehand/);
-        const next=await tutor.help({...base,question:'And without a base case?',history:[{role:'user',content:'What is recursion?'},{role:'assistant',content:first.reply}]});
+        const next=await tutor.help({...base,question:'And is that slower than counting with a loop?',history:[{role:'user',content:'What is recursion?'},{role:'assistant',content:first.reply}]});
         assert.equal(bodies.length,1);assert.equal(bodies[0].response_format,undefined);assert.match(bodies[0].messages.map(m=>m.content).join('\n'),/reviewed\. Agree with its facts/);assert.match(next.reply,/^Without a base case[\s\S]*### Why[\s\S]*- \*\*Tree:\*\*/);
         // On a lesson page too, in every lesson and language, and nothing of its exercise is given away.
         const lessons={...require('../prototype/careers/cpp-lessons.js').lessons,...require('../prototype/careers/cpp-topic-lessons.js').lessons};marked('@@kind answer\n@@answer\nx');let shown=0;

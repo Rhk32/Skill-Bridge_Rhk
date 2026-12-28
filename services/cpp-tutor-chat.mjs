@@ -70,11 +70,13 @@ export function createConversationalTutor({env=process.env,now=Date.now,prepared
                 ...(withNote&&resolved.history.length<3?[{role:'system',content:'From SkillBridge\'s own lesson, reviewed. Agree with its facts, say them in your own words, use the same terms, and use a new example. Leave out what does not answer the question: '+note.material}]:[]),
                 ...(resolved.page&&!attempt?[{role:'system',content:pageProtection(resolved.mode,resolved.exerciseFunctions)}]:[]),
             ],history:resolved.history,after:[{role:'user',content:resolved.question},
-                ...(explainMistake?[]:[{role:'system',content:finalCheck(compare)}])
+                ...(explainMistake?[]:[{role:'system',content:finalCheck(compare,JSON.stringify([resolved.question,resolved.sectorId||'',resolved.history.slice(-2)]),language)}])
             ]});
             // The answer itself needs its room: without it the lesson text stays out.
             const full=note&&build(true),{messages,outputTokens}=full&&full.outputTokens>=2400?full:build(false);
-            const request={reasoning_effort:'medium',max_completion_tokens:outputTokens,...(explainMistake?{response_format:{type:'json_schema',json_schema:mistakeSchema(attempt.type)}}:{}),messages};
+            // The answers of 5.5 were written almost without thinking first, and five of eleven held a wrong fact. The model may
+            // think longer when there is room for it (Bangla needs more of it for the text); a second try after a reply without text keeps to the shorter way.
+            const request={reasoning_effort:!explainMistake&&outputTokens>=(language==='bn'?3400:2600)?'high':'medium',max_completion_tokens:outputTokens,...(explainMistake?{response_format:{type:'json_schema',json_schema:mistakeSchema(attempt.type)}}:{}),messages};
             const started=now();
             try{return await once(request,policy.timeoutMs);}
             catch(error){
@@ -83,7 +85,7 @@ export function createConversationalTutor({env=process.env,now=Date.now,prepared
                 const refused=error.aiFailureCategory==='upstream_http'&&error.upstreamStatus===400;
                 if(!refused&&!['output_validation','invalid_json'].includes(error.aiFailureCategory)||left<4000){if(error.usable)return error.usable;throw error;}
                 // A correct answer that only lacks a part is kept in case the second try fails.
-                const again=error.usable?{...request,max_completion_tokens:Math.max(1700,request.max_completion_tokens-80),messages:[...request.messages,{role:'system',content:lacksNote(error.lacking)}]}:refused&&explainMistake?{...request,response_format:undefined,messages:[...request.messages,{role:'system',content:'Reply with only one JSON object of this form: '+JSON.stringify(request.response_format.json_schema.schema)}]}:request;
+                const again=error.usable?{...request,max_completion_tokens:Math.max(1700,request.max_completion_tokens-80),messages:[...request.messages,{role:'system',content:lacksNote(error.lacking)}]}:refused&&explainMistake?{...request,response_format:undefined,messages:[...request.messages,{role:'system',content:'Reply with only one JSON object of this form: '+JSON.stringify(request.response_format.json_schema.schema)}]}:{...request,reasoning_effort:'medium'};
                 try{return await once(again,Math.min(policy.timeoutMs,left),true);}catch(second){if(error.usable)return error.usable;throw second;}
             }
         };
@@ -98,6 +100,10 @@ export function createConversationalTutor({env=process.env,now=Date.now,prepared
             const polished=polish(value,{known,sums:!explainMistake&&value?.kind!=='feedback'});value=polished.value;
             // A lesson whose example gives the practice task away is still useful without that example.
             if(value?.kind==='lesson'&&Array.isArray(value.sections)&&value.sections.some(s=>s?.part==='example'&&typeof s.text==='string'&&leaksTutorAnswer(s.text,resolved)))value.sections=value.sections.filter(s=>s?.part!=='example');
+            // The same for an idea on a lesson page: the good answer was thrown away on 28 Dec 2026 because its example used the
+            // name of an exercise function, and the smaller model then wrote a worse one.
+            let taken=false;
+            if(value?.kind==='concept'&&resolved.mode==='lesson'&&Array.isArray(value.sections)){const kept=value.sections.filter(s=>!(s?.part==='example'&&typeof s.text==='string'&&leaksTutorAnswer(s.text,resolved)));taken=kept.length<value.sections.length;value.sections=kept;}
             const answer=explainMistake?readMistakeAnswer(value,attempt):readQuestionAnswer(value,mayAsk(resolved),compare);
             if(!answer)throw reject();
             if(answer.kind==='off_topic')return {reply:scopeReply('off_topic',language),source:'guided'};
@@ -105,7 +111,7 @@ export function createConversationalTutor({env=process.env,now=Date.now,prepared
             if(reply.length>policy.outputChars||leaksTutorAnswer(answer.prose,resolved)||!matchesTutorLanguage(answer.prose,language))throw reject();
             if(teachesRetired(answer.prose,known)||mixesBangla(answer.prose,language,known))throw reject();
             const shown={reply,...(answer.options?{options:answer.options}:{})};
-            const lacking=second||explainMistake||answer.kind==='ask_first'?[]:[...lacks(resolved.question,answer),...(polished.spread?polished.wrong.map(w=>`the right result: ${w.what} is ${w.right}, not ${w.said}`):[])];
+            const lacking=second||explainMistake||answer.kind==='ask_first'?[]:[...lacks(resolved.question,answer).filter(x=>!(taken&&/example/.test(x))),...(polished.spread?polished.wrong.map(w=>`the right result: ${w.what} is ${w.right}, not ${w.said}`):[])];
             if(lacking.length)throw Object.assign(reject(),{usable:shown,lacking});
             return shown;
         };
