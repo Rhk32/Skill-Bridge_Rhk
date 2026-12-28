@@ -31,12 +31,18 @@ const test = async (name, fn) => { await fn(); console.log('PASS', name); };
         const bad = change => ({ version: 1, adverts: [{ ...list[0], ...change }] });
         for (const change of [{ url: 'http://x.com/a' }, { collectedAt: null }, { must: ['made-up'] }, { review: 'verified' }, { status: 'live' }]) assert.throws(() => Match.validate(bad(change)));
     });
-    await test('matching is strict: untested skills never count, a wrong answer is worse than no proof, and old adverts are left out', () => {
-        const state = id => ({ git: 'proven', sql: 'some', dsa: 'wrong', english: 'untested' })[id] || 'none';
-        const m = Match.match({ must: ['git', 'sql', 'dsa', 'docker', 'english'], nice: ['react'] }, state);
-        assert.equal(m.asked, 4); assert.equal(m.shown, 2); assert.equal(m.share, 1.5 / 4); assert.equal(Match.verdict(m).id, 'not-ready'); assert.deepEqual(m.missing, ['dsa', 'docker']); assert.equal(m.rows[0].id, 'dsa');
-        assert.equal(Match.verdict(Match.match({ must: ['git', 'english'], nice: [] }, state)).id, 'unclear', 'one testable skill is not enough for a verdict');
-        assert.equal(Match.verdict(Match.match({ must: ['git', 'git'], nice: [] }, () => 'proven')).id, 'apply');
+    await test('every skill has a colour, and every skill that can be learned leads to a real lesson, module or official guide', () => {
+        const lessons = Registry.resources, soft = ['portfolio', 'stakeholders', 'communication', 'english', 'problem-solving', 'degree'];
+        for (const s of Skills.skills) {
+            assert.ok(Skills.KINDS[Skills.kindOf(s.id)], s.id);
+            const ways = [lessons[s.registry], Skills.MODULE[s.id], Skills.GUIDE[s.id]].filter(Boolean);
+            assert.equal(ways.length > 0, !soft.includes(s.id), s.id + ' has a place to learn it');
+        }
+        for (const id of [...Object.keys(Skills.MODULE), ...Object.keys(Skills.GUIDE), ...Object.values(Skills.KINDS).flatMap(k => k[2].split(' ').filter(Boolean))]) assert.ok(Skills.byId.has(id), 'unknown skill ' + id);
+        for (const place of Object.values(Skills.MODULE)) { const [sector, module] = place.split('/'); assert.match(fs.readFileSync(path.join(__dirname, '../prototype/careers/sectors', sector + '.js'), 'utf8'), new RegExp(`id: ?['"]${module}['"]`), place); }
+        for (const url of Object.values(Skills.GUIDE)) assert.equal(new URL(url).protocol, 'https:');
+    });
+    await test('counting: old adverts are left out, and a skill is ticked only when the learner has shown it', () => {
         const now = Date.parse('2026-12-23'), a = { ...adverts.adverts[0], sectors: ['qa'], market: 'BD' }, pick = posted => Match.select([{ ...a, posted }], { sector: 'qa', market: 'BD', now });
         assert.equal(pick('2026-12-01').recent.length, 1); assert.equal(pick('2026-05-01').old, 1); assert.equal(pick('2026-05-01').recent.length, 0); assert.equal(Match.select([a], { sector: 'game', market: 'BD', now }).recent.length, 0);
         const proof = Match.proof({ evidence: new Map([['version-control.git', { state: 'gap' }]]), labTexts: ['Write SQL joins'] });

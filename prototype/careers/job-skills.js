@@ -1,5 +1,5 @@
 // Skills and tools that job adverts name, and the words we look for. Used by the live job feed (server),
-// the saved adverts and "Check any advert" (browser), so all three count skills in the same way.
+// and the Industry page (browser), so both count skills in the same way.
 // [id, English, Bangla, skill id in skill-registry.js or null, words]. A word that starts with = keeps its capital letters.
 const JobSkills = (() => {
     const rows = [
@@ -143,6 +143,38 @@ const JobSkills = (() => {
         return null;
     }
     const fromRegistry = id => skills.find(s => s.registry === id) || null;
-    return { skills, byId, detect, quote, fromRegistry };
+    // What kind of skill it is. The page gives each kind its own colour.
+    const KINDS = {
+        language: ['Programming languages', 'প্রোগ্রামিং ভাষা', 'python java javascript typescript cpp c-embedded csharp php golang html-css sql solidity shell'],
+        ai: ['Data and AI', 'ডেটা আর AI', 'postgresql oracle nosql query-tuning excel bi statistics data-cleaning etl airflow warehouse data-modeling streaming ml deep-learning mlops model-eval llm rag prompting ai-agents ai-tools analytics'],
+        systems: ['Systems and security', 'সিস্টেম আর নিরাপত্তা', 'backup replication linux docker kubernetes cicd iac cloud monitoring networking routing mikrotik-cisco firewall windows-server siem incident-response pentest burp owasp scanners security-certs auth contract-security microcontrollers protocols pcb rtos mqtt'],
+        design: ['Design and media', 'ডিজাইন আর মিডিয়া', 'figma wireframes ux-research design-system photoshop-illustrator typography canva premiere after-effects colour-audio three-d shaders portfolio'],
+        people: ['Business and people', 'ব্যবসা আর মানুষের সঙ্গে কাজ', 'storytelling seo paid-ads social-media content crm requirements process-modeling agile jira stakeholders communication english problem-solving degree'],
+        tool: ['Tools and methods', 'টুল আর কাজের পদ্ধতি', '']
+    };
+    const kindOf = id => Object.keys(KINDS).find(k => KINDS[k][2].split(' ').includes(id)) || 'tool';
+    // Where to learn a skill that has no lesson of its own: the module that teaches it best...
+    const MODULE = {
+        python: 'data-science/clean', javascript: 'frontend/javascript', 'c-embedded': 'embedded/firmware', react: 'frontend/react', nextjs: 'fullstack/connect', responsive: 'frontend/css', postgresql: 'database/design', nosql: 'database/beyond-one-server',
+        'query-tuning': 'database/performance', backup: 'database/backup', replication: 'database/beyond-one-server', 'test-automation': 'qa/ui-automation', 'api-testing': 'qa/api-testing', 'load-testing': 'qa/speed-and-attack', shell: 'networking/linux-server',
+        kubernetes: 'cloud/kubernetes', iac: 'cloud/iac', cloud: 'cloud/cloud-basics', monitoring: 'cloud/reliability', routing: 'networking/switching-routing', firewall: 'networking/firewalls', siem: 'soc-forensics/siem', 'incident-response': 'soc-forensics/response',
+        pentest: 'cybersecurity/engagement', burp: 'web-pentesting/recon', owasp: 'web-pentesting/access-control', scanners: 'cybersecurity/scanning', flutter: 'mobile/choose-path', 'native-mobile': 'mobile/choose-path', 'react-native': 'mobile/choose-path',
+        'state-management': 'mobile/lifecycle', 'app-store': 'mobile/test-release', unity: 'game/first-game', unreal: 'game/first-game', 'game-performance': 'game/vr-and-release', solidity: 'blockchain/solidity', 'contract-security': 'blockchain/security',
+        excel: 'data-science/clean', bi: 'data-science/visualise', statistics: 'data-science/statistics', 'data-cleaning': 'data-science/clean', etl: 'data-engineering/loading', airflow: 'data-engineering/orchestration', warehouse: 'data-engineering/warehouse',
+        'data-modeling': 'database/design', streaming: 'data-engineering/streaming', ml: 'ai-ml/linear-models', 'deep-learning': 'ai-ml/neural-networks', mlops: 'ai-ml/ship-and-care', 'model-eval': 'ai-ml/metrics', llm: 'llm-engineering/how-llms-work', rag: 'llm-engineering/rag',
+        prompting: 'llm-engineering/prompting', 'ai-agents': 'llm-engineering/tools-and-agents', 'ai-tools': 'llm-engineering/prompting', 'automation-tools': 'ai-automation/build-workflows', webhooks: 'ai-automation/webhooks', microcontrollers: 'embedded/circuits',
+        protocols: 'embedded/buses-rtos', rtos: 'embedded/buses-rtos', mqtt: 'embedded/iot', figma: 'ui-ux/interface', wireframes: 'ui-ux/interface', 'ux-research': 'ui-ux/research', 'design-system': 'ui-ux/systems', 'photoshop-illustrator': 'graphic-design/tools',
+        typography: 'graphic-design/type', canva: 'graphic-design/tools', premiere: 'video-editing/cutting', 'after-effects': 'video-editing/motion', 'colour-audio': 'video-editing/colour', storytelling: 'video-editing/story', seo: 'digital-marketing/search-words',
+        analytics: 'digital-marketing/measure', 'paid-ads': 'digital-marketing/paid-ads', 'social-media': 'digital-marketing/content-social-email', content: 'digital-marketing/audience-and-message', crm: 'digital-marketing/growth-plan',
+        requirements: 'product/requirements', 'process-modeling': 'ai-automation/find-the-work', agile: 'product/agile', jira: 'product/agile'
+    };
+    // ...or, where SkillBridge has no lesson yet, the free guide by the makers.
+    const GUIDE = {
+        typescript: 'https://www.typescriptlang.org/docs/', csharp: 'https://learn.microsoft.com/dotnet/csharp/', php: 'https://www.php.net/manual/en/tutorial.php', laravel: 'https://laravel.com/docs', golang: 'https://go.dev/tour/', django: 'https://docs.djangoproject.com/en/stable/intro/',
+        spring: 'https://spring.io/quickstart', nodejs: 'https://nodejs.org/en/learn', 'angular-vue': 'https://vuejs.org/guide/introduction.html', graphql: 'https://graphql.org/learn/', oracle: 'https://docs.oracle.com/en/database/', firebase: 'https://firebase.google.com/docs',
+        'windows-server': 'https://learn.microsoft.com/windows-server/', 'mikrotik-cisco': 'https://manual.mikrotik.com/', 'security-certs': 'https://www.comptia.org/en-us/certifications/security/', shaders: 'https://thebookofshaders.com/', pcb: 'https://docs.kicad.org/',
+        'three-d': 'https://docs.blender.org/manual/en/latest/', wordpress: 'https://learn.wordpress.org/'
+    };
+    return { skills, byId, detect, quote, fromRegistry, KINDS, kindOf, MODULE, GUIDE };
 })();
 if (typeof module !== 'undefined') module.exports = JobSkills;

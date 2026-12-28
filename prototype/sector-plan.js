@@ -60,7 +60,7 @@
         for (const s of [...own.filter(begun), ...own.filter(s => !begun(s))]) {
             const a = link('', '#' + s.id, grid, 'sector-card'), last = begun(s) ? state(s.id).checks.at(-1) : null; add('strong', pick(s.name), a);
             const skills = s.page ? 16 : s.modules * 2, on = last && SectorPlan.localDay(new Date(last.at));
-            add('span', last ? t(`Last check: ${day(on)}`, `শেষ যাচাই: ${day(on)}`) : begun(s) ? t('Plan started, no check yet', 'পরিকল্পনা শুরু হয়েছে, যাচাই এখনো দেননি') : t(`${skills} essential skills`, `${num(skills)}টি দরকারি দক্ষতা`) + (s.days ? t(` · ${s.days} study days`, ` · পড়তে ${num(s.days)} দিন লাগবে`) : ''), a, 'sector-count');
+            add('span', last ? t(`Last check: ${day(on)}`, `শেষ যাচাই: ${day(on)}`) : begun(s) ? t('Plan started, no check yet', 'পরিকল্পনা শুরু হয়েছে, যাচাই এখনো দেননি') : t(`${skills} essential skills`, `${num(skills)}টি দরকারি দক্ষতা`), a, 'sector-count');
         }
     }
 
@@ -175,7 +175,7 @@
         const s = state(sector.id), p = progress(sector), today = SectorPlan.localDay(), last = s.checks.at(-1), now = SectorPlan.level(sector, check, last), plan = SectorPlan.roadmap(sector, check, s, p, today), begun = Boolean(last || s.start);
         const hero = heading(sector, meta, t('My roadmap', 'আমার রোডম্যাপ')), proved = plan.rows.filter(r => r.proof.proved).length; warn(hero);
         add('p', !plan.totalDays ? sector.syllabus ? t('Every lesson is passed. Now finish a project of your own and ask a professional to criticise it.', 'আপনি সব পাঠ পাস করেছেন। এবার নিজের একটি প্রজেক্ট শেষ করুন, আর এই পেশার কাউকে ভুল ধরিয়ে দিতে বলুন।') : t('Every module is proved. Keep the project alive and ask a professional to criticise it.', 'সব মডিউলের প্রমাণ দেওয়া হয়েছে। প্রজেক্টের কাজ চালিয়ে যান, আর এই পেশার কাউকে ভুল ধরিয়ে দিতে বলুন।')
-            : t(`${plan.totalDays} study days are left. At ${s.hours} hours a day, ${s.daysPerWeek} days a week, you finish around ${day(plan.end)}.`, `আরও ${num(plan.totalDays)} দিন পড়া বাকি। দিনে ${num(s.hours)} ঘণ্টা করে সপ্তাহে ${num(s.daysPerWeek)} দিন পড়লে ${day(plan.end)}-এর দিকে শেষ হবে।`), hero, 'syllabus-lead').id = 'plan-summary';
+            : t(`At ${s.hours} ${s.hours === 1 ? 'hour' : 'hours'} a day, ${s.daysPerWeek} ${s.daysPerWeek === 1 ? 'day' : 'days'} a week, you finish around ${day(plan.end)}. Set your own time below.`, `দিনে ${num(s.hours)} ঘণ্টা করে সপ্তাহে ${num(s.daysPerWeek)} দিন পড়লে ${day(plan.end)}-এর দিকে শেষ হবে। নিচে সময়টি নিজের মতো করে বদলে নিন।`), hero, 'syllabus-lead').id = 'plan-summary';
         if (plan.target && plan.end && plan.end > plan.target) add('p', t(`When you started, the plan ended on ${day(plan.target)}.`, `শুরুতে হিসাব ছিল, শেষ হবে ${day(plan.target)} তারিখে।`), hero, 'syllabus-part');
         if (now) { const p = add('p', t('Your level now: ', 'আপনার এখনকার লেভেল: '), hero, 'plan-level'); add('strong', pick(now.name), p); }
         const label = sector.syllabus ? t(`${proved} of ${plan.rows.length} modules finished`, `${num(plan.rows.length)}টির মধ্যে ${num(proved)}টি মডিউল শেষ`) : t(`${proved} of ${plan.rows.length} modules proved`, `${num(plan.rows.length)}টির মধ্যে ${num(proved)}টি মডিউলের প্রমাণ দেওয়া হয়েছে`), status = add('div', '', hero, 'syllabus-progress'); add('strong', label, status); const track = add('span', '', status, 'syllabus-bar'); track.setAttribute('role', 'img'); track.setAttribute('aria-label', label); add('span', '', track).style.width = 100 * proved / plan.rows.length + '%';
@@ -205,7 +205,7 @@
             add('span', r.proof.proved ? '✓' : num(i + 1), li, 'syllabus-number' + (r.proof.proved ? ' is-done' : '')); const body = add('div', '', li);
             link(pick(r.module.title), moduleURL(sector, r.module), add('h4', '', body));
             const facts = add('p', '', body, 'plan-facts'); add('span', pick(STATES[r.state]), facts, 'plan-state state-' + r.state);
-            add('span', r.proof.proved ? sector.syllabus ? t('Finished', 'শেষ') : t('Proved', 'প্রমাণ আছে') : dates(r.startDate, r.endDate) + ' · ' + t(`${r.days} ${r.days === 1 ? 'day' : 'days'}`, `${num(r.days)} দিন`), facts);
+            add('span', r.proof.proved ? sector.syllabus ? t('Finished', 'শেষ') : t('Proved', 'প্রমাণ আছে') : dates(r.startDate, r.endDate), facts);
             if (r.proof.proved) continue;
             if (r.skills.length) { const ul = add('ul', '', body, 'plan-skills'); for (const x of r.skills) { const item = add('li', '', ul); chip(x, item); add('strong', pick(x.skill.text), item); mustTag(x.skill, item); add('span', pick(adviceFor(x)), item, 'syllabus-part'); } }
             else if (r.state === 'strong') add('p', t('Shortened, because you answered both questions right. Go straight to the labs and the build task.', 'আপনার দুটি উত্তরই ঠিক, তাই এখানে সময় কম ধরা হয়েছে। সরাসরি ল্যাব ও বানানোর কাজে চলে যান।'), body, 'syllabus-part');

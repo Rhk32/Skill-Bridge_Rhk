@@ -1,10 +1,9 @@
-// Compares what job adverts ask for with what the learner has proved in SkillBridge. No AI, no network, no praise by default.
+// Counts what job adverts ask for, and knows what the learner has already shown in SkillBridge. No AI, no network.
 // A state is one of: proven, some, lab, wrong, none, untested.
 const JobMatch = (() => {
     const Skills = typeof module !== 'undefined' ? require('./careers/job-skills.js') : JobSkills;
     const DAY = 86400000;
     const RECENT_DAYS = 180;
-    const POINTS = { proven: 1, some: 0.5, lab: 0.5, wrong: 0, none: 0 };
     const ORDER = ['wrong', 'none', 'some', 'lab', 'proven', 'untested'];
     // evidence: Map from CareerJourney.skillEvidence. passed: lesson ids with a passed check. labTexts: text of modules whose labs are all solved.
     function proof({ evidence = new Map(), resources = {}, passed = new Set(), labTexts = [] } = {}) {
@@ -18,25 +17,6 @@ const JobMatch = (() => {
             return labTexts.some(text => Skills.detect(text).includes(id)) ? 'lab' : 'none';
         };
     }
-    function match(advert, stateOf) {
-        const rows = [...advert.must.map(id => ({ id, must: true })), ...advert.nice.filter(id => !advert.must.includes(id)).map(id => ({ id, must: false }))]
-            .map(r => ({ ...r, state: stateOf(r.id) }));
-        const tested = rows.filter(r => r.must && r.state !== 'untested');
-        const points = tested.reduce((n, r) => n + POINTS[r.state], 0);
-        const share = tested.length ? points / tested.length : null;
-        return { rows: rows.sort((a, b) => b.must - a.must || ORDER.indexOf(a.state) - ORDER.indexOf(b.state)), asked: tested.length,
-            shown: tested.filter(r => POINTS[r.state] > 0).length, proven: tested.filter(r => r.state === 'proven').length, share,
-            missing: tested.filter(r => POINTS[r.state] === 0).map(r => r.id) };
-    }
-    // One plain sentence per result. It talks about the proof, never about the person, and never predicts a job offer.
-    function verdict(m) {
-        if (m.share === null || m.asked < 2) return { level: 'warn', id: 'unclear', text: ['We found too few skills we can test here to give you an honest answer.', 'এই বিজ্ঞাপনে এমন দক্ষতা খুব কম, যা আমরা এখানে যাচাই করতে পারি। তাই ঠিকভাবে কিছু বলা যাচ্ছে না।'] };
-        const n = m.asked, s = m.shown;
-        if (m.share >= 0.75) return { level: 'good', id: 'apply', text: [`You have some proof for ${s} of the ${n} skills it needs. Worth applying. Expect questions on every one of them.`, `এই কাজে ${bn(n)}টি দক্ষতা লাগে, তার ${bn(s)}টিতে আপনার কিছু প্রমাণ আছে। আবেদন করতে পারেন। তবে প্রতিটি দক্ষতা নিয়েই প্রশ্ন আসতে পারে, তৈরি থাকুন।`] };
-        if (m.share >= 0.4) return { level: 'warn', id: 'close', text: [`Partly ready: some proof for ${s} of ${n}. Close the missing ones first, or be ready to say honestly that you are still learning them.`, `আপনি কিছুটা তৈরি: ${bn(n)}টির মধ্যে ${bn(s)}টিতে কিছু প্রমাণ আছে। আগে বাকিগুলো শিখুন। না হলে সোজা বলে দিন যে সেগুলো এখনো শিখছেন।`] };
-        return { level: 'bad', id: 'not-ready', text: [`Not ready on this evidence: proof for only ${s} of the ${n} skills it needs. If you know more than this, prove it with a check or a lab.`, `যতটুকু প্রমাণ আছে, তাতে আপনি এখনো তৈরি নন। ${bn(n)}টি দক্ষতা লাগে, প্রমাণ আছে মাত্র ${bn(s)}টির। এর চেয়ে বেশি জানলে যাচাই দিয়ে বা ল্যাব করে দেখান।`] };
-    }
-    const bn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
     const dateOf = a => Date.parse(a.posted || a.collectedAt);
     function validate(data) {
         const text = (v, max = 200) => typeof v === 'string' && v.trim() && v.length <= max, day = v => v === null || /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v));
@@ -71,6 +51,6 @@ const JobMatch = (() => {
         return [...count].map(([id, n]) => ({ id, count: n, total: adverts.length, state: stateOf(id) })).filter(r => r.state !== 'untested')
             .sort((a, b) => b.count - a.count || (needed.get(b.id) || 0) - (needed.get(a.id) || 0) || ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
     }
-    return { RECENT_DAYS, proof, match, verdict, validate, fromEvidence, select, demand };
+    return { RECENT_DAYS, proof, validate, fromEvidence, select, demand };
 })();
 if (typeof module !== 'undefined') module.exports = JobMatch;

@@ -227,7 +227,7 @@ const SectorPlan = (() => {
             if (should > proved) say('bad', `By your own plan, ${should} module${should === 1 ? '' : 's'} should be proved by today. You have ${proved}. Study more hours, or set an honest new start date.`, `আপনার নিজের পরিকল্পনা অনুযায়ী আজকের মধ্যে ${bnum(should)}টি মডিউলের প্রমাণ থাকার কথা। আছে ${bnum(proved)}টির। হয় পড়ার সময় বাড়ান, না হয় নতুন একটি শুরুর তারিখ দিন।`, page);
             else if (proved && map.totalDays) say('good', `You are keeping up with your plan: ${proved} of ${rows.length} modules proved.`, `আপনি পরিকল্পনা অনুযায়ী এগোচ্ছেন: ${bnum(rows.length)}টির মধ্যে ${bnum(proved)}টি মডিউলের প্রমাণ আছে।`);
         }
-        if (state.hours < 3) say('warn', `At ${state.hours} hour${state.hours === 1 ? '' : 's'} a day this takes much longer than the 2 to 3 months it is planned for. Three to four hours is the pace we planned.`, `দিনে ${bnum(state.hours)} ঘণ্টা পড়লে ২ থেকে ৩ মাসের চেয়ে অনেক বেশি সময় লাগবে। আমরা দিনে ৩ থেকে ৪ ঘণ্টা ধরে হিসাব করেছি।`);
+        if (state.hours < 3) say('warn', `At ${state.hours} hour${state.hours === 1 ? '' : 's'} a day each module takes longer. That is fine, as long as you study regularly and finish the labs.`, `দিনে ${bnum(state.hours)} ঘণ্টা পড়লে প্রতিটি মডিউলে সময় একটু বেশি লাগবে। তাতে সমস্যা নেই, শুধু নিয়মিত পড়ুন আর ল্যাবগুলো শেষ করুন।`);
         if (proved === rows.length) say('good', 'Every module has proof. Now ask someone who works in this field to criticise your project, and fix what they find.', 'সব মডিউলের প্রমাণ আছে। এবার এই পেশার কাউকে আপনার প্রজেক্টের ভুল ধরিয়ে দিতে বলুন, তারপর সেগুলো ঠিক করুন।');
         return out;
     }

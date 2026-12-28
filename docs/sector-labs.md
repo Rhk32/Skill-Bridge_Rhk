@@ -18,7 +18,7 @@ downloaded only when it is opened. `sectors.html` shows it, `lab.html#<sector>/<
 `SkillSectors.add({ id, checkedOn, intro, jobs, start, rules?, university:{buet:[],du:[]}, resources, modules, project, questions, labs })`
 
 - `resources`: `{ key: { name, by, kind, access, url, note? } }`. kind: course, lab, book, docs, tool, cert, video. Every resource is used by a module.
-- A sector is a full skill, not a taster: 60 to 90 study days of 3 to 4 hours, from beginner to advanced. The days are our estimate, and the page says so.
+- A sector is a full skill, not a taster: 60 to 90 study days of 3 to 4 hours, from beginner to advanced. The days are our estimate. The plan uses them for its dates, and the pages do not show them, because the time depends on the person.
 - `modules` (5 to 10), levels never go down: `{ id, level (1 beginner, 2 intermediate, 3 advanced), title, why, plan:[{days (1-5), text}] (2+), build, done:[pairs] (3+), concepts:[{name,text}] (3-8), labs:[lab ids], practice:[{key, do}] (2+, at least one free) }`. A lab belongs to one module and has its level.
   A `plan` step says what to study and what to have in hand at the end. `build` is a piece of real work outside the site. `done` lists what the learner can now do without help.
 - Labs must need thought. A lab solved by common sense alone is not kept. At most one `triage` lab in a sector, near the start.

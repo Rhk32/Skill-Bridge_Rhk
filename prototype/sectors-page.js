@@ -38,7 +38,7 @@
                 for (const s of hit) {
                     const a = link('', s.page || '#' + s.id, grid, 'sector-card'), done = labsDone(s.id, p);
                     add('strong', pick(s.name), a); add('span', pick(s.line), a, 'sector-line');
-                    add('span', t(`${s.modules} modules`, `${num(s.modules)}টি মডিউল`) + ' · ' + SkillSectors.holds(s, lang === 'bn') + (s.days ? t(` · ${s.days} study days`, ` · পড়তে ${num(s.days)} দিন`) : ''), a, 'sector-count');
+                    add('span', t(`${s.modules} modules`, `${num(s.modules)}টি মডিউল`) + ' · ' + SkillSectors.holds(s, lang === 'bn'), a, 'sector-count');
                     if (done && !s.page) { const text = t(`${done} of ${s.labs} labs finished`, `${num(s.labs)}টির মধ্যে ${num(done)}টি ল্যাব শেষ`); bar(done, s.labs, text, a); }
                 }
             }
@@ -67,13 +67,12 @@
             add('span', r.by + '. ' + pick(what), li, 'syllabus-part');
         }
     }
-    const span = (from, count) => count === 1 ? t(`Day ${from}`, `দিন ${num(from)}`) : t(`Days ${from}–${from + count - 1}`, `দিন ${num(from)}–${num(from + count - 1)}`);
-    function moduleCard(sector, m, index, p, parent, first, plan, quiz, lessons) {
+    function moduleCard(sector, m, index, p, parent, plan, quiz, lessons) {
         const card = add('details', '', parent, 'syllabus-module'), key = sector.id + '/' + m.id; card.id = 'module-' + m.id;
         const summary = add('summary', '', card), learned = Boolean(p.modules[key]);
         const number = add('span', learned ? '✓' : num(index + 1), summary, 'syllabus-number' + (learned ? ' is-done' : ''));
         const head = add('span', '', summary, 'syllabus-head'); add('strong', pick(m.title), head);
-        add('span', span(first, SkillSectors.days(m)) + (lessons.length ? ' · ' + t(`${lessons.length} lessons`, `${num(lessons.length)}টি পাঠ`) : '') + (m.labs.length ? ' · ' + t(`${m.labs.length} ${m.labs.length === 1 ? 'lab' : 'labs'}`, `${num(m.labs.length)}টি ল্যাব`) : ''), head, 'syllabus-meta');
+        add('span', [lessons.length && t(`${lessons.length} lessons`, `${num(lessons.length)}টি পাঠ`), m.labs.length && t(`${m.labs.length} ${m.labs.length === 1 ? 'lab' : 'labs'}`, `${num(m.labs.length)}টি ল্যাব`)].filter(Boolean).join(' · '), head, 'syllabus-meta');
         const level = quiz && plan ? SectorPlan.moduleState(quiz, plan.checks.at(-1), m.id) : 'unknown';
         if (level !== 'unknown') add('span', pick(CHECKED[level]), head, 'syllabus-meta');
         add('span', '+', summary, 'syllabus-expand').setAttribute('aria-hidden', 'true');
@@ -83,8 +82,8 @@
         const ideas = add('dl', '', body, 'sector-ideas');
         for (const c of m.concepts) { const d = add('div', '', ideas); add('dt', pick(c.name), d); add('dd', pick(c.text), d); }
         if (lessons.length) { add('h4', t('Lessons', 'পাঠগুলো'), body); const box = add('div', '', body, 'sector-labs'); lessons.forEach((l, i) => lessonCard(sector, l, i, p, box)); }
-        add('h4', t('Day by day, 3 to 4 hours a day', 'কোন দিন কী করবেন (দিনে ৩ থেকে ৪ ঘণ্টা)'), body); const days = add('ol', '', body, 'sector-days');
-        for (const step of m.plan) { const li = add('li', '', days); add('strong', span(first, step.days), li); add('span', pick(step.text), li); first += step.days; }
+        add('h4', t('Step by step, at your own pace', 'ধাপে ধাপে, নিজের গতিতে'), body); const steps = add('ol', '', body, 'sector-days');
+        m.plan.forEach((step, i) => { const li = add('li', '', steps); add('strong', t(`Step ${i + 1}`, `ধাপ ${num(i + 1)}`), li); add('span', pick(step.text), li); });
         if (m.labs.length) { add('h4', t('Labs: do it here', 'ল্যাব: এখানেই করুন'), body); const labs = add('div', '', body, 'sector-labs'); m.labs.forEach(id => labCard(sector, id, p, labs)); }
         add('h4', t('Practise more on these sites', 'এই সাইটগুলোতে আরও অনুশীলন করুন'), body); practice(sector, m.practice, body);
         const build = add('section', '', body, 'sector-build'); add('h4', t('Build this before you move on', 'পরের মডিউলে যাওয়ার আগে এটি বানান'), build); add('p', pick(m.build), build);
@@ -147,24 +146,22 @@
         if (next && !read) link((done ? t('Next lab: ', 'পরের ল্যাব: ') : t('Start with this lab: ', 'এই ল্যাবটি দিয়ে শুরু করুন: ')) + pick(sector.labs.find(l => l.id === next).title), 'lab.html#' + sector.id + '/' + next, actions, 'button ' + (checked ? 'button-primary' : 'button-secondary')).id = 'sector-next';
         const go = link(checked ? t('My roadmap', 'আমার রোডম্যাপ') : t(`Check my skills first (${check ? check.skills.length : sector.modules.length * 2} essential skills)`, `আগে আমার দক্ষতা যাচাই করি (${num(check ? check.skills.length : sector.modules.length * 2)}টি দরকারি দক্ষতা)`), 'sector-plan.html#' + sector.id + (checked ? '' : '/check'), actions, 'button ' + (checked ? 'button-secondary' : 'button-primary')); go.id = 'sector-check'; if (!checked) { actions.prepend(go); link(t('See the roadmap', 'রোডম্যাপ দেখুন'), 'sector-plan.html#' + sector.id, actions).id = 'sector-roadmap'; }
         const facts = add('dl', '', hero, 'sector-facts');
-        for (const [name, value] of [[t('Jobs this leads to', 'এটি শিখলে যেসব কাজ পাওয়া যায়'), sector.jobs], [t('Time you need', 'কত সময় লাগবে'), t(`${meta.days} study days of 3 to 4 hours. With one day off a week, that is about ${Math.round(meta.days / 6)} weeks.`, `দিনে ৩ থেকে ৪ ঘণ্টা করে পড়লে ${num(meta.days)} দিন। সপ্তাহে এক দিন ছুটি রাখলে প্রায় ${num(Math.round(meta.days / 6))} সপ্তাহ।`)], [t('Know this first', 'আগে যা জানা থাকতে হবে'), sector.start]]) { const d = add('div', '', facts); add('dt', name, d); add('dd', pick(value), d); }
+        for (const [name, value] of [[t('Jobs this leads to', 'এটি শিখলে যেসব কাজ পাওয়া যায়'), sector.jobs], [t('Know this first', 'আগে যা জানা থাকতে হবে'), sector.start]]) { const d = add('div', '', facts); add('dt', name, d); add('dd', pick(value), d); }
         if (sector.rules) { const box = add('section', '', root, 'sector-rules'); add('h2', t('Stay legal and safe', 'আইন মেনে নিরাপদে শিখুন'), box); const ul = add('ul', '', box); sector.rules.forEach(r => add('li', pick(r), ul)); }
         if (check) { const box = add('section', '', root, 'sector-pro'); add('h2', t('What separates a professional from a beginner here', 'এই কাজে নতুন আর অভিজ্ঞ মানুষের তফাত কোথায়'), box); const ul = add('ul', '', box); check.pro.forEach(x => add('li', pick(x), ul)); }
         add('h2', t('Modules, in order', 'মডিউলগুলো, পরপর'), root, 'sector-heading');
-        let day = 1;
         sector.modules.forEach((m, i) => {
             if (m.level !== sector.modules[i - 1]?.level) {
-                const same = sector.modules.filter(x => x.level === m.level), count = same.reduce((sum, x) => sum + SkillSectors.days(x), 0);
-                const h = add('h3', pick(SkillSectors.LEVELS[m.level - 1]), root, 'sector-level'); h.append(' '); add('span', span(day, count), h);
+                add('h3', pick(SkillSectors.LEVELS[m.level - 1]), root, 'sector-level');
             }
-            moduleCard(sector, m, i, p, root, day, plan, check, teach[m.id] || []); day += SkillSectors.days(m);
+            moduleCard(sector, m, i, p, root, plan, check, teach[m.id] || []);
         });
         const project = add('section', '', root, 'syllabus-pick sector-project'); add('h2', t('Build this for your portfolio', 'পোর্টফোলিওর জন্য এটি বানান'), project); add('p', pick(sector.project), project);
         const ask = add('section', '', root, 'panel'); add('h2', t('Practise interview questions', 'ইন্টারভিউয়ের প্রশ্ন অনুশীলন করুন'), ask); add('p', t('Answer aloud first, then open the answer. These questions are our own.', 'আগে জোরে জোরে উত্তর দিন, তারপর উত্তরটি খুলে দেখুন। প্রশ্নগুলো আমাদের নিজেদের বানানো।'), ask, 'syllabus-part');
         for (const { q, a } of sector.questions) { const d = add('details', '', ask, 'syllabus-question'); add('summary', pick(q), d); add('p', pick(a), d); }
         tutorBox(root, sector);
         const src = add('section', '', root, 'panel syllabus-sources'); add('h2', t('Where this comes from', 'এসব আমরা কোথা থেকে নিয়েছি'), src);
-        add('p', t('We compared the outlines of the courses and guides below and grouped the shared topics. The choice of links is our own opinion, and no site or university has endorsed this page. The study days are our own estimate for a beginner who practises 3 to 4 hours a day. You may need more or less. The free and paid labels were collected in December 2026 and can change, so look at the page before you pay.', 'নিচের কোর্স ও গাইডগুলোতে কী কী পড়ানো হয়, তা আমরা মিলিয়ে দেখেছি। যে বিষয়গুলো সবখানে আছে, সেগুলো এখানে সাজিয়েছি। কোন লিংক দেব, তা আমাদের নিজেদের মত। কোনো সাইট বা বিশ্ববিদ্যালয় এই পাতাকে অনুমোদন দেয়নি। কত দিন লাগবে, সেটিও আমাদের আন্দাজ: একজন নতুন শিক্ষার্থী দিনে ৩ থেকে ৪ ঘণ্টা অনুশীলন করবেন ধরে নিয়ে। আপনার কম বা বেশি লাগতে পারে। কোনটি ফ্রি আর কোনটিতে টাকা লাগে, সেই তথ্য ২০২৬ সালের ডিসেম্বরে নেওয়া। পরে তা বদলাতে পারে। তাই টাকা দেওয়ার আগে সাইটটি নিজে দেখে নিন।'), src);
+        add('p', t('We compared the outlines of the courses and guides below and grouped the shared topics. The choice of links is our own opinion, and no site or university has endorsed this page. The free and paid labels were collected in December 2026 and can change, so look at the page before you pay.', 'নিচের কোর্স ও গাইডগুলোতে কী কী পড়ানো হয়, তা আমরা মিলিয়ে দেখেছি। যে বিষয়গুলো সবখানে আছে, সেগুলো এখানে সাজিয়েছি। কোন লিংক দেব, তা আমাদের নিজেদের মত। কোনো সাইট বা বিশ্ববিদ্যালয় এই পাতাকে অনুমোদন দেয়নি। কোনটি ফ্রি আর কোনটিতে টাকা লাগে, সেই তথ্য ২০২৬ সালের ডিসেম্বরে নেওয়া। পরে তা বদলাতে পারে। তাই টাকা দেওয়ার আগে সাইটটি নিজে দেখে নিন।'), src);
         const uni = sector.university || {}, names = { buet: ['BUET', 'https://cse.buet.ac.bd/academics/ug_courses'], du: ['University of Dhaka', 'https://ssl.du.ac.bd/fontView/images/syllabus/1726402653CSEDU_UG_Curriculum_Web_VERSION_26Pages.pdf'] };
         const ul = add('ul', '', src, 'syllabus-uni');
         for (const [k, [name, url]] of Object.entries(names)) { const li = add('li', '', ul); link(name + ', CSE', url, li); add('span', uni[k]?.length ? uni[k].join('; ') : t('We found no CSE course title for this sector.', 'এই সেক্টরের জন্য CSE-র কোনো কোর্সের নাম আমরা পাইনি।'), li); }
