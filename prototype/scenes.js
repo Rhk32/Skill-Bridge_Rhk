@@ -85,7 +85,8 @@ const SkillScenes = (() => {
         const now = { x: .5, y: .5, r: 1.6, g: 0 }, aim = { ...now }; let run = from, goal = to, rush = 0, clock = 20 + Math.random() * 40, raf = 0, last = 0, seen = false, ready = false, over = false, odd = 0, beat = -9999, fine = 1, tick = 0, slow = 0;
         const file = (kind, unit) => { const i = kind ? new Image() : null, has = i || box.querySelector(unit ? '.is-lit' : '.is-dim'); if (i) i.src = artFile(`page-${name}-${kind}.webp`); return has.decode().then(() => { if (over) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, has); for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v); }); };
         Promise.all([file('', 0), file('', 1), file('depth', 2), file('air', 3)]).then(() => { if (!over) { ready = true; wake(); } }, () => { box.classList.add('is-plain'); end(); });
-        const wake = () => { if (!raf && seen && ready && !over) { last = performance.now(); tick = 0; raf = requestAnimationFrame(frame); } };
+        const behind = () => document.documentElement.classList.contains('account-open'), wake = () => { if (!raf && seen && ready && !over && !behind()) { last = performance.now(); tick = 0; raf = requestAnimationFrame(frame); } };
+        document.addEventListener('skillbridge:awake', wake);
         function size() { const k = Math.min(devicePixelRatio || 1, 1.5) * fine, w = box.clientWidth || 1, h = box.clientHeight || 1, s = Math.min(1, 1500 / (w * k)); canvas.width = Math.round(w * k * s); canvas.height = Math.round(h * k * s); if (ready) draw(); wake(); }
         function draw() {
             const w = canvas.width, h = canvas.height, r = 1 / TALL, q = w / h, fw = .955 * (q > r ? 1 : q / r), fh = .955 * (q > r ? r / q : 1), fit = [(1 - fw) * .6 + (now.x - .5) * -.022, (1 - fh) * .45 + (now.y - .5) * .013, fw, fh], look = [0, 0], /* the picture follows the pointer in one piece: moved by depth, thin ropes near the camera would tear */ port = q < 1 ? 1 : 0;
@@ -95,7 +96,7 @@ const SkillScenes = (() => {
             gl.drawArrays(gl.TRIANGLES, 0, 3); lights(cam, { look, fit, here: run, rush, beat, time: clock, port, page: [w, h], unit: 2, pick: [1, 0, 0], cars: 1 - now.g * .35 }); if (!canvas.dataset.ready) canvas.dataset.ready = '';
         }
         function frame(time) {
-            raf = 0; if (over) return; if (!box.isConnected) return end(); const quick = rush > .05 || Math.abs(goal - run) > 2 || Math.abs(aim.x - now.x) + Math.abs(aim.y - now.y) + Math.abs(aim.g - now.g) > .004;
+            raf = 0; if (over) return; if (!box.isConnected) return end(); if (behind()) return; const quick = rush > .05 || Math.abs(goal - run) > 2 || Math.abs(aim.x - now.x) + Math.abs(aim.y - now.y) + Math.abs(aim.g - now.g) > .004;
             // A computer that cannot keep up gets a coarser picture, and if that is not enough a still one that wakes for the pointer.
             slow += (Math.min(400, tick ? time - tick : 16) - slow) * .06; tick = time;
             if (slow > 75) { slow = 0; if (fine === 1) { fine = .6; size(); return; } if (!quick) { run = goal; rush = 0; beat = -9999; draw(); tick = 0; return; } }
@@ -105,7 +106,7 @@ const SkillScenes = (() => {
             beat = goal === FULL && run > FULL - 60 ? -160 + (clock * 150) % 1500 : -9999; draw(); raf = requestAnimationFrame(frame);
         }
         const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) { cancelAnimationFrame(raf); raf = 0; } wake(); }), sized = new ResizeObserver(size); eye.observe(box); sized.observe(box);
-        function end() { if (over) return; over = true; cancelAnimationFrame(raf); eye.disconnect(); sized.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); }
+        function end() { if (over) return; over = true; document.removeEventListener('skillbridge:awake', wake); cancelAnimationFrame(raf); eye.disconnect(); sized.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.remove(); }
         canvas.addEventListener('webglcontextlost', () => { if (!over) { box.classList.add('is-plain'); end(); } });
         return { end, light(k) { goal = -150 + k * (FULL + 150); wake(); }, point(x, y) { aim.x = clamp(x); aim.y = clamp(y); aim.r = .5; aim.g = 1; wake(); }, rest() { aim.x = aim.y = .5; aim.r = 1.6; aim.g = 0; wake(); } };
     }

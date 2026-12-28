@@ -33,6 +33,11 @@ const CASES=[
     place('module-en','Teach me this module step by step','cybersecurity',{module:'foundations'}),
     place('module-bn','এই মডিউলটি আমাকে ধাপে ধাপে শেখান','digital-marketing',{module:'measure',language:'bn'}),
     place('lab-help-en','I am stuck. Where do I start?','data-science',{lab:'clean-rows'}),
+    // The questions of the comparison with a plain AI (28 Dec 2026).
+    place('compare-mean-en','What is the difference between mean and median? Give one short example.','data-science'),
+    place('compare-mean-bn','গড় আর মধ্যকের পার্থক্য কী? ছোট একটি উদাহরণ দিন।','data-science',{language:'bn'}),
+    place('compare-recursion-en','What is recursion?','backend'),
+    place('compare-recursion-bn','Recursion কী?','backend',{language:'bn'}),
     ask('concept-en','What is a reference in C++?',{lessonId:'cpp_basics'}),
     ask('concept-sql','I do not understand JOIN. Teach me.',{lessonId:'sql_basics'}),
     ask('concept-bn','লুপ কী? বুঝিয়ে দিন।'),

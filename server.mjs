@@ -353,7 +353,7 @@ async function serveStatic(pathname, response, { version = null, ifNoneMatch = '
   }
 }
 
-const server = createServer(async (request, response) => {
+export async function handle(request, response) {
   let pathname, version;
   try {
     const url = new URL(request.url, 'http://127.0.0.1');
@@ -504,9 +504,11 @@ const server = createServer(async (request, response) => {
   }
 
   await serveStatic(pathname, response, caching);
-});
+}
 
-server.listen(PORT, HOST, () => {
+// On Vercel there is no port to listen on: api/index.mjs hands each request to handle().
+const server = process.env.VERCEL ? null : createServer(handle);
+server?.listen(PORT, HOST, () => {
   void runAiConnectivityProbe();
   console.log(`SkillBridge is running at http://${HOST}:${server.address().port}`);
   console.log(`C++ and career AI (Groq): ${process.env.GROQ_API_KEY?.trim() ? 'configured' : 'not configured (set GROQ_API_KEY)'}`);

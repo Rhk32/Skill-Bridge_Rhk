@@ -69,7 +69,7 @@ async function start(env={}){
             const first=await tutor.help(request());assert.equal(first.reply,'A reference is another name.');
             const second={...request(),language:'bn',question:'Then why does it change?',history:[{role:'user',content:request().question},{role:'assistant',content:first.reply}]};assert.match((await tutor.help(second)).reply,/ভেরিয়েবলের/);
             assert.equal(sent[1].body.messages.at(-4).content,request().question);assert.match(sent[1].body.messages[0].content,/natural Bangla/);assert.match(sent[1].body.messages[0].content,/DIFFERENT analogy/);assert.match(sent[1].body.messages[0].content,/UNTRUSTED DATA/);
-            assert.equal(sent[0].body.model,'openai/gpt-oss-120b');assert.equal(sent[0].body.max_completion_tokens,3072);assert.equal(sent[0].body.response_format.json_schema.schema.properties.hintId,undefined);
+            assert.equal(sent[0].body.model,'openai/gpt-oss-120b');assert.equal(sent[0].body.max_completion_tokens,3500);assert.equal(sent[0].body.response_format.json_schema.schema.properties.hintId,undefined);
         });
         await test('exact requests coalesce/cache but new questions, history, languages, activities and mistakes produce new calls',async()=>{
             let calls=0,reserves=0;global.fetch=async(url,options)=>{calls++;await new Promise(r=>setTimeout(r,10));return response(JSON.parse(options.body).messages[0].content.includes('natural Bangla')?'ভেরিয়েবলের মানের পরিবর্তন দেখুন। অন্য একটি ছোট উদাহরণ নিয়ে চেষ্টা করুন।':'Trace the variable and try a smaller example.');};const tutor=createConversationalTutor({env});

@@ -12,7 +12,7 @@ const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v,names)=>object(v)&&Object.keys(v).sort().join(',')===[...names].sort().join(',');
 export function tutorPolicy(env=process.env){
     const setting=(key,fallback,min,max)=>{const raw=env[key]??String(fallback),value=Number(raw);if(!/^\d+$/.test(raw)||!Number.isInteger(value)||value<min||value>max)throw Error('Invalid tutor policy: '+key);return value;};
-    return {inputChars:setting('TUTOR_INPUT_CHARS',3000,100,6000),historyMessages:setting('TUTOR_HISTORY_MESSAGES',16,2,32),historyChars:setting('TUTOR_HISTORY_CHARS',16000,2000,32000),outputTokens:setting('TUTOR_OUTPUT_TOKENS',3072,256,4096),timeoutMs:setting('TUTOR_TIMEOUT_MS',25000,1000,60000),outputChars:16000,bodyBytes:131072};
+    return {inputChars:setting('TUTOR_INPUT_CHARS',3000,100,6000),historyMessages:setting('TUTOR_HISTORY_MESSAGES',16,2,32),historyChars:setting('TUTOR_HISTORY_CHARS',16000,2000,32000),outputTokens:setting('TUTOR_OUTPUT_TOKENS',3500,256,4096),timeoutMs:setting('TUTOR_TIMEOUT_MS',25000,1000,60000),outputChars:16000,bodyBytes:131072};
 }
 export function resolveTutor(data,policy){
     if(isSectorRequest(data))return resolveSectorTutor(data,policy,{invalid:tutorInvalid,keys});

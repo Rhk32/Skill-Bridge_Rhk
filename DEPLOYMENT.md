@@ -71,3 +71,13 @@ Ordinary local startup remains `node --env-file=.env server.mjs` (Node 22); `.en
 Run `node scripts/test-deployment.cjs` for mocked limit/binding/security checks, and the existing `test-cpp-*.cjs` suites for assessments, guided learning, tree and browser regression coverage. The browser suite needs an already installed Chrome/Edge. None of these automated suites needs live provider credentials. Do not run `scripts/test-groq.mjs` as part of deployment preparation; that is a live-provider test.
 
 After the owner authorizes publishing and deployment, manually smoke-test the actual HTTPS URL, mobile navigation, one intentional generation and one review. A real Render deployment and live AI availability are not proven by local mocked tests.
+
+## Vercel (free Hobby plan)
+
+`vercel.json` and `api/index.mjs` run the same request handler as one Vercel Function; the pictures in `/art` come from Vercel's own network. Nothing else in the repository is public: only `.site/art`, made during the build, is served as files.
+
+1. Import the GitHub repository. The production branch is `main`. Leave the framework and build settings as they are; `vercel.json` sets them.
+2. Add `GROQ_API_KEY`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (and `GEMINI_API_KEY`, if there is one) for Production.
+3. Deploy, then open `/api/status` and `/api/account`.
+
+Every push to `main` publishes a new version. The request limits live in the memory of one running copy. Vercel may start several copies, so there they are weaker than on Render; Groq's and Supabase's own limits still apply. The Hobby plan is for personal, non-commercial use.

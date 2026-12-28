@@ -5,6 +5,9 @@ const T={
     bn:{note:'AI এখন উত্তর দিতে পারছে না। হয় ফ্রি ব্যবহারের সীমা শেষ, না হয় সংযোগ নেই। বিষয়টি নিয়ে SkillBridge-এর নিজের লেখা নিচে দেওয়া হলো। আপনার নিজের প্রশ্নের উত্তর পেতে কয়েক মিনিট পরে আবার জিজ্ঞেস করুন।',ideas:'মূল কথাগুলো',mistakes:'যেসব ভুল করবেন না',remember:'মনে রাখুন',why:'কেন দরকার',plan:'কোনটির পর কোনটি পড়বেন',done:'এগুলো পারলে সামনে এগোন',lab:'এই ল্যাবে যা শিখবেন',goal:'শেষে যা হতে হবে',next:'এখান থেকে শুরু করুন',step:'প্রথম কাজটি পড়ুন। সবচেয়ে ছোট একটি বদল করুন, তারপর চালিয়ে দেখুন। আটকে গেলে হিন্ট খুলুন।',about:'এই সেক্টর নিয়ে',modules:'এগুলো পরপর শিখুন'}
 };
 const list=items=>items.map(i=>'- '+i).join('\n'),numbered=items=>items.map((x,i)=>`${i+1}. ${x}`).join('\n');
+// A limit that is used up and a reply that went wrong need different advice, so the first line says which it was.
+const AGAIN={en:'The AI could not finish a good answer this time. Send your question once more, that usually works. Until then, this is what SkillBridge itself says about the topic.',bn:'এবার AI ভালো একটি উত্তর শেষ করতে পারেনি। প্রশ্নটি আরেকবার পাঠান, বেশির ভাগ সময় তাতেই কাজ হয়। ততক্ষণ বিষয়টি নিয়ে SkillBridge-এর নিজের লেখাটি দেখুন।'};
+export const ownMaterialNote=(text,error,language)=>['output_validation','invalid_json'].includes(error?.aiFailureCategory)||error?.upstreamStatus===400?text.replace(T[language].note,AGAIN[language]):text;
 export function ownMaterial(resolved,language){
     const t=T[language],c=resolved.context,parts=[],add=(title,body)=>{if(body)parts.push(`### ${title}\n\n${body}`);};
     if(resolved.mode==='lesson'){

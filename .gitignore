@@ -11,3 +11,7 @@ redteam-results-*.json
 
 tutor-live-results.json
 __pycache__/
+
+# Vercel builds
+.vercel/
+.site/

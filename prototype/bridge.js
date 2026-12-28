@@ -7,6 +7,7 @@ const SkillBridgeScene = (() => {
     if (typeof document === 'undefined') return null;
     const DECK = SkillGlow.DECK, calm = matchMedia('(prefers-reduced-motion: reduce)'), saver = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType || '');
     const UP = { imageOrientation: 'flipY', colorSpaceConversion: 'none' };   // WebGL counts rows from the bottom.
+    const behind = () => document.documentElement.classList.contains('account-open');   // the sign in window covers the page
     const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), STOP = [0, 1, 2, 3, 4].map(k => .03 + k * .235);
     const bangla = () => document.documentElement.lang === 'bn', t = (en, bn) => bangla() ? bn : en, num = n => bangla() ? String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
     const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; parent?.append(e); return e; };
@@ -214,9 +215,10 @@ const SkillBridgeScene = (() => {
             pond.setTransform(1, 0, 0, -1, 0, h); pond.drawImage(from, x, Math.max(0, end - sh), sw, Math.min(sh, end), 0, 0, w, h);
         }
         on(poster, 'load', () => { if (!canvas.dataset.ready) mirror(poster); });
-        function wake() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+        on(document, 'skillbridge:awake', () => wake());
+        function wake() { if (!raf && visible && !behind()) { last = performance.now(); raf = requestAnimationFrame(frame); } }
         function frame(now) {
-            raf = 0; if (!box.isConnected) return end(); const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt;
+            raf = 0; if (!box.isConnected) return end(); if (behind()) return; const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt;
             const ease = r => calm.matches ? 1 : 1 - Math.exp(-dt * r), gap = goal - s, most = drag ? 9 : .34;
             const move = calm.matches ? gap : clamp(gap * ease(drag ? 14 : 3.4), -most * dt, most * dt); s += move;
             const pace = calm.matches || !dt ? 0 : clamp(Math.abs(move) / dt / .16); rush += (pace - rush) * ease(pace > rush ? 9 : 1.5); lit += (litGoal - lit) * ease(7);
@@ -330,14 +332,14 @@ const SkillBridgeScene = (() => {
     async function small(view, { fx = .2, fy = .5 } = {}) {
         if (calm.matches || saver) return null; const canvas = el('canvas'); canvas.setAttribute('aria-hidden', 'true'); view.append(canvas); await prepare(canvas); const S = canvas.isConnected && stage(canvas); if (!S) { canvas.remove(); return null; }
         const life = new AbortController(), pics = [], extra = {};
-        let index = null, ready = null, s = STOP[0], goal = s, pace = .34, look = [0, 0], want = [0, 0], spot = null, lit = 0, litGoal = 0, rush = 0, city = 0, clock = 0, last = 0, raf = 0, rings = [], w = 1, h = 1, r = 1, resized = true; const uploads = [], wide = view.parentNode;
+        let index = null, ready = null, s = STOP[0], goal = s, pace = .34, look = [0, 0], want = [0, 0], spot = null, lit = 0, litGoal = 0, rush = 0, city = 0, clock = 0, last = 0, raf = 0, held = false, rings = [], w = 1, h = 1, r = 1, resized = true; const uploads = [], wide = view.parentNode;
         // The picture follows the mouse in one piece. Moved by depth, the ropes near the camera would tear at their edges.
         const fit = () => { const q = w / h, r = index.ratio, a = .95 * (q > r ? 1 : q / r), b = .95 * (q > r ? r / q : 1); return [clamp((1 - a) * fx + look[0], 0, 1 - a), clamp((1 - b) * fy + look[1], 0, 1 - b), a, b]; };
         const metres = () => { const p = index.path, m = index.cam, T = m.turn, i = Math.min(p.length - 2, Math.max(0, p.findIndex(q => q[0] >= s) - 1)), k = clamp((s - p[i][0]) / (p[i + 1][0] - p[i][0])), x = p[i][1] + (p[i + 1][1] - p[i][1]) * k; let y = -80; for (; y < 380; y += 3) { const d = [-m.at[0], y - m.at[1], DECK + 6.6 - m.at[2]], c = [0, 3, 6].map(j => T[j] * d[0] + T[j + 1] * d[1] + T[j + 2] * d[2]); if (c[0] / -c[2] / m.fov[0] + .5 >= x) break; } return y; };
         // The canvas has its largest size from the start and only the visible corner is drawn, so the window can grow without a single empty frame.
         const size = () => { resized = false; const W = wide.clientWidth || 1, H = Math.max(view.clientHeight || 1, view.clientWidth >= W - 2 ? Math.min(420, innerHeight * .56) : 0); r = Math.min(devicePixelRatio || 1, 1.75, 1700 / W); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; canvas.width = Math.round(W * r); canvas.height = Math.round(H * r); };
         function frame(now) {
-            if (!canvas.isConnected) { end(); return; } raf = requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt; uploads.shift()?.(); if (!index) return;   // one picture a frame goes to the graphics card
+            raf = 0; if (!canvas.isConnected || held) return; raf = requestAnimationFrame(frame); const dt = clamp((now - last) / 1000, 0, .05); last = now; clock += dt; uploads.shift()?.(); if (!index) return;   // one picture a frame goes to the graphics card
             const ease = k => 1 - Math.exp(-dt * k), move = clamp((goal - s) * ease(3.2), -dt * pace, dt * pace), fast = dt ? clamp(Math.abs(move) / dt / .16) : 0; s += move; rush += (fast - rush) * ease(fast > rush ? 9 : 1.5); lit += (litGoal - lit) * ease(6); look = look.map((v, i) => v + (want[i] - v) * ease(3.5));
             if (ready) city = clamp(city + (s >= STOP[4] - .1 ? dt / 1.5 : -dt / .7));
             const have = pics.filter(p => p?.x); if (!have.length) return; let a = have[0], b = have.at(-1); for (const p of have) { if (p.s <= s && p.s >= a.s) a = p; if (p.s >= s && p.s <= b.s) b = p; } if (a.s > s) a = b; if (b.s < s) b = a;
@@ -354,7 +356,7 @@ const SkillBridgeScene = (() => {
         }, life.signal).catch(() => {});
         function end() { life.abort(); sized.disconnect(); cancelAnimationFrame(raf); S.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
         last = performance.now(); raf = requestAnimationFrame(frame);
-        return { end, to: (n, all) => { const before = goal; goal = all ? 1 : STOP[clamp(n, 0, 4)]; pace = all ? .62 : .34; if (goal > before && index) { rings.unshift([0, metres(), clock, 1]); rings.length = Math.min(5, rings.length); } },
+        return { end, hold: () => { held = true; }, to: (n, all) => { const before = goal; goal = all ? 1 : STOP[clamp(n, 0, 4)]; pace = all ? .62 : .34; if (goal > before && index) { rings.unshift([0, metres(), clock, 1]); rings.length = Math.min(5, rings.length); } },
             see: (x, y) => { want = [(x - .5) * -.05, (y - .5) * .03]; }, rest: () => { want = [0, 0]; } };
     }
     return { mount, small };

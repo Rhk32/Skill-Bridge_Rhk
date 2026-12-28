@@ -11,7 +11,7 @@ The server reads these optional environment settings at startup. No setting need
 | `TUTOR_INPUT_CHARS` | 3000 | 100–6000 |
 | `TUTOR_HISTORY_MESSAGES` | 16 | 2–32 |
 | `TUTOR_HISTORY_CHARS` | 16000 | 2000–32000 |
-| `TUTOR_OUTPUT_TOKENS` | 3072 | 256–4096 |
+| `TUTOR_OUTPUT_TOKENS` | 3500 | 256–4096 |
 | `TUTOR_TIMEOUT_MS` | 25000 | 1000–60000 |
 
 Tutor JSON requests are limited to 128 KiB and accepted replies to 16000 characters. Other existing API body limits remain unchanged. Public `GET /api/cpp/tutor/config` exposes only input/history/display/timeout numbers, never credentials. There is no fixed number of educational questions. The existing `AI_REQUEST_BUDGET`, `AI_RATE_LIMIT_MAX_REQUESTS`, `AI_RATE_LIMIT_WINDOW_MS`, and `AI_MAX_CONCURRENT_REQUESTS` apply to tutor inference as well as the older AI routes.

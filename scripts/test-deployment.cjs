@@ -129,6 +129,14 @@ async function start(env={}) {
             for(const file of fs.readdirSync(path.join(root,'prototype')).filter(f=>f.endsWith('.js')))assert.doesNotMatch(fs.readFileSync(path.join(root,'prototype',file),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),/['"`]art\/(?!\$\{name\}\?v=)/,file+' asks for pictures through artFile()');
         }finally{await s.close();}
     });
+    await test('on Vercel the same handler answers without opening a port, private files stay private, and only pictures are plain files',async()=>{
+        const config=JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8'));
+        assert.equal(config.outputDirectory,'.site');assert.match(config.buildCommand,/^rm -rf \.site && mkdir -p \.site && cp -r prototype\/art \.site\/art$/);assert.equal(config.functions['api/index.mjs'].includeFiles,'{prototype,data}/**');
+        const code=`process.env.VERCEL='1';process.env.NODE_ENV='production';delete process.env.GROQ_API_KEY;const http=await import('node:http'),{default:handle}=await import('./api/index.mjs');
+            const s=http.createServer(handle).listen(0,'127.0.0.1',async()=>{const out={};for(const p of ['/','/journey.html','/api/status','/data/assessment_rubric.md','/server.mjs','/vercel.json','/.env']){const r=await fetch('http://127.0.0.1:'+s.address().port+p,{redirect:'manual'});out[p]=[r.status,!!r.headers.get('content-security-policy')];}console.log(JSON.stringify(out));process.exit(0);});`;
+        const out=execFileSync(process.execPath,['--input-type=module','-e',code],{cwd:root,encoding:'utf8',env:{...process.env,PORT:''}});assert.doesNotMatch(out,/is running at/);
+        assert.deepEqual(JSON.parse(out.trim().split('\n').at(-1)),{'/':[302,true],'/journey.html':[200,true],'/api/status':[200,true],'/data/assessment_rubric.md':[404,true],'/server.mjs':[404,true],'/vercel.json':[404,true],'/.env':[404,true]});
+    });
     await test('tracked files and publishable frontend contain no credentials or hardcoded local request URLs',()=>{
         const tracked=execFileSync('git',['ls-files','-z'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean);
         assert.ok(!tracked.some(f=>/(^|\/)\.env($|\.)/.test(f)&&!f.endsWith('.env.example')));

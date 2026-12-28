@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "true",
+  "buildCommand": "rm -rf .site && mkdir -p .site && cp -r prototype/art .site/art",
+  "outputDirectory": ".site",
+  "regions": ["sin1"],
+  "functions": { "api/index.mjs": { "includeFiles": "{prototype,data}/**", "maxDuration": 60 } },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
+  "headers": [{ "source": "/art/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }, { "key": "X-Content-Type-Options", "value": "nosniff" }] }]
+}

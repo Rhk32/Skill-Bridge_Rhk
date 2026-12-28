@@ -93,8 +93,8 @@ async function start() {
         assert.match(html, /<td>100<\/td>/); assert.match(html, /<td>10 per 60 s<\/td>/); assert.match(html, /<td>2<\/td>/);
         const {tutorPolicy} = await import('../services/cpp-tutor-context.mjs');
         const policy = tutorPolicy({});
-        assert.deepEqual([policy.inputChars, policy.historyMessages, policy.historyChars, policy.outputTokens, policy.outputChars, policy.bodyBytes], [3000, 16, 16000, 3072, 16000, 131072]);
-        has('16 recent messages (16,000 characters)'); has('3,072 tokens'); has('128 KiB for the tutor'); has('up to 3,000');
+        assert.deepEqual([policy.inputChars, policy.historyMessages, policy.historyChars, policy.outputTokens, policy.outputChars, policy.bodyBytes], [3000, 16, 16000, 3500, 16000, 131072]);
+        has('16 recent messages (16,000 characters)'); has('3,500 tokens'); has('128 KiB for the tutor'); has('up to 3,000');
         const caps = {'cpp-review.mjs': 5000, 'cpp-ai.mjs': 1500, 'career-guide.mjs': 2000, 'cpp-tutor.mjs': 1024, 'assessment-candidates.mjs': 3000, 'industry-authoring.mjs': 1800};
         for (const [file, cap] of Object.entries(caps)) {
             assert.match(read('services/' + file), new RegExp(`(?:max_completion_tokens\\s*:|MAX_OUTPUT_TOKENS =)\\s*${cap}\\b`), file);

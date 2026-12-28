@@ -18,7 +18,7 @@ export function resolveSectorTutor(data,policy,{invalid,keys}){
     const context={sector:sectorName(data.sector,l),...(s.intro?{about:pick(s.intro,l)}:{}),language:l,...(s.rules?{legalRules:s.rules.map(r=>pick(r,l))}:{})};
     if(mod)context.module=moduleContext(mod,l);
     else context.modules=s.modules.map(m=>pick(m.title,l));
-    const base={context,challenge:null,page:true,checkAnswers:[],sector:sectorName(data.sector,'en'),question:data.question,history:data.history.map(m=>({role:m.role,content:m.content}))};
+    const base={context,challenge:null,page:true,checkAnswers:[],sector:sectorName(data.sector,'en'),sectorId:data.sector,question:data.question,history:data.history.map(m=>({role:m.role,content:m.content}))};
     if(i===null){
         if(lab)context.lab=labTask(lab,l);
         return {...base,mode:lab?'lab':'sector',protectedTask:!!lab,pasted:bank.some(q=>[q.q].flat().some(text=>pastedPrompt(text,data.question)))};

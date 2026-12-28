@@ -22,7 +22,7 @@ export const passwordProblem = (password, email = '') => {
 export function createAccounts({ env = process.env, fetcher = fetch, now = Date.now } = {}) {
   const base = env.SUPABASE_URL?.trim().replace(/\/+$/, ''), key = env.SUPABASE_PUBLISHABLE_KEY?.trim(), enabled = Boolean(base && key);
   if (enabled && !/^https:\/\//.test(base) && !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error('SUPABASE_URL must start with https://');
-  const secure = env.RENDER === 'true' || env.NODE_ENV === 'production';
+  const secure = env.RENDER === 'true' || env.NODE_ENV === 'production' || !!env.VERCEL;
   const people = new Map(), renewing = new Map(), tries = new Map();
   let options = null, optionsUntil = 0;
 
@@ -97,7 +97,8 @@ export function createAccounts({ env = process.env, fetcher = fetch, now = Date.
 
   // ---- limits against guessing passwords and filling the database
   // On Render the first proxy writes cf-connecting-ip itself. The start of x-forwarded-for can be invented by the visitor, so it never counts.
-  const address = request => (secure && (String(request.headers['cf-connecting-ip'] || '').trim() || String(request.headers['x-forwarded-for'] || '').split(',').at(-1).trim())) || request.socket?.remoteAddress || '?';
+  // On Vercel x-forwarded-for is written by Vercel, and cf-connecting-ip would be the visitor's own invention.
+  const address = request => (secure && (env.VERCEL ? String(request.headers['x-vercel-forwarded-for'] || request.headers['x-forwarded-for'] || '').split(',')[0].trim() : String(request.headers['cf-connecting-ip'] || '').trim() || String(request.headers['x-forwarded-for'] || '').split(',').at(-1).trim())) || request.socket?.remoteAddress || '?';
   function limit(name, most, span) {
     const time = now(); if (tries.size > 5000) for (const [k, list] of tries) if (!list.some(t => time - t < 60 * MINUTE)) tries.delete(k);
     const list = (tries.get(name) || []).filter(t => time - t < span);

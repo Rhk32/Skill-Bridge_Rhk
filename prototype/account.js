@@ -237,10 +237,9 @@ const SkillAccount = (() => {
         const body = el('div', '', side, 'account-body'), result = new Promise(done => { finish = done; });
         // The light on the picture goes one lamp further for every part that is ready.
         let steps = 0; const light = n => { steps = n; road.style.setProperty('--at', n); [...road.querySelectorAll('i')].forEach((lamp, i) => lamp.toggleAttribute('data-on', i < n)); box?.bridge?.to(n); };
-        alive(box, art, () => steps);
         const ctx = { body, light, topic, link, back, note, words, art };
         box.addEventListener('cancel', e => { e.preventDefault(); close(false); }); box.addEventListener('pointerdown', e => { if (e.target === box) close(false); });
-        ({ auth, forgot, newPassword, profile })[view](ctx); box.showModal(); document.documentElement.classList.add('account-open');
+        ({ auth, forgot, newPassword, profile })[view](ctx); page(true); box.showModal(); alive(box, art, () => steps);
         // When the form gets longer or shorter, everything glides to its new place instead of jumping. offsetTop is the place without running animations.
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const here = box; let top = body.offsetTop, tall = here.offsetHeight, inner = body.offsetHeight; new ResizeObserver(() => {
             const flat = matchMedia('(max-width:760px)').matches, by = body.offsetHeight === inner ? 0 : flat ? here.offsetHeight - tall : top - body.offsetTop; top = body.offsetTop; tall = here.offsetHeight; inner = body.offsetHeight;
@@ -249,14 +248,21 @@ const SkillAccount = (() => {
         // On a phone the keyboard would cover half the window at once, so there the learner taps first.
         if (matchMedia('(hover:hover)').matches) (body.querySelector('[data-first]') || shut).focus(); else shut.focus(); return result.finally(() => { if (back?.isConnected) back.focus?.({ preventScroll: true }); });
     }
-    function close(done) { if (!box?.open) return; const old = box; document.documentElement.classList.remove('account-open'); const end = () => { old.bridge?.end(); old.close(); old.remove(); }; if (matchMedia('(prefers-reduced-motion: reduce)').matches) end(); else { old.classList.add('is-leaving'); setTimeout(end, old.classList.contains('is-in') ? 420 : 210); } box = null; finish?.(done); finish = null; }
+    function close(done) { if (!box?.open) return; const old = box, tell = finish; old.bridge?.hold();
+        // What the learner wanted to do starts when the window is gone, not in the middle of its last movement. The graphics card is freed later still.
+        const end = () => { old.close(); old.remove(); if (!box?.open) page(false); tell?.(done); setTimeout(() => old.bridge?.end(), 700); }; if (matchMedia('(prefers-reduced-motion: reduce)').matches) end(); else { old.classList.add('is-leaving'); setTimeout(end, old.classList.contains('is-in') ? 420 : 210); } box = null; finish = null; }
     // The picture becomes the real 3D bridge as soon as its code and pictures are here. Until then, and with less motion, the still picture stays.
     const code = src => new Promise((done, bad) => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = bad; document.head.append(s); });
     let bridgeCode = null;
+    const warm = () => { if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData || typeof SkillGlow === 'undefined') return; if (typeof SkillBridgeScene === 'undefined') bridgeCode ||= code('bridge.js').catch(() => { bridgeCode = null; }); };
+    // Waking the graphics card can stop the page for a tenth of a second. So it happens after the opening movement, when nothing moves: the still picture looks the same.
+    const still = async box => { await Promise.allSettled(box.getAnimations({ subtree: true }).filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished)); await new Promise(done => window.requestIdleCallback ? requestIdleCallback(done, { timeout: 400 }) : setTimeout(done, 60)); };
+    // The pictures of the page behind the window stand still while it is open, so all the power goes to the window.
+    const page = isOpen => { const root = document.documentElement, bar = innerWidth > root.clientWidth; if (isOpen && bar) root.style.scrollbarGutter = 'stable'; root.classList.toggle('account-open', isOpen); if (!isOpen) { root.style.scrollbarGutter = ''; document.dispatchEvent(new Event('skillbridge:awake')); } };
     async function alive(box, art, steps) {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
         try {
-            if (typeof SkillGlow === 'undefined') return; if (typeof SkillBridgeScene === 'undefined') await (bridgeCode ||= code('bridge.js')); if (!box.isConnected) return;
+            if (typeof SkillGlow === 'undefined') return; warm(); await bridgeCode; if (typeof SkillBridgeScene === 'undefined') return; await still(box); if (!box.isConnected || box.classList.contains('is-leaving')) return;
             const flat = matchMedia('(max-width:760px)').matches, bridge = await SkillBridgeScene.small(art, flat ? { fx: .5, fy: .34 } : {}); if (!bridge) return; if (!box.isConnected) { bridge.end(); return; } box.bridge = bridge; art.classList.add('is-alive'); bridge.to(steps());
             box.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const r = box.getBoundingClientRect(); bridge.see((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }); box.addEventListener('pointerleave', () => bridge.rest());
         } catch { bridgeCode = null; }
@@ -410,7 +416,7 @@ const SkillAccount = (() => {
     if (arrived) { const h = new URLSearchParams(location.hash.slice(1)); if (arrived === 'password') link = h.get('access_token') ? { access: h.get('access_token'), refresh: h.get('refresh_token') } : 'old'; query.delete('account'); history.replaceState(null, '', location.pathname + (query.size ? '?' + query : '') + (arrived === 'password' ? '' : location.hash)); }
     const started = check();
     addEventListener('DOMContentLoaded', () => {
-        const theme = document.querySelector('.topbar [data-theme-toggle]'); if (theme) { button = press('', null, 'account-button', () => { if (user) open({ view: 'profile', back: button }); else open({ topic: 'open', back: button }); }); theme.before(button); paintButton(); }
+        const theme = document.querySelector('.topbar [data-theme-toggle]'); if (theme) { button = press('', null, 'account-button', () => { if (user) open({ view: 'profile', back: button }); else open({ topic: 'open', back: button }); }); theme.before(button); paintButton(); for (const e of ['pointerenter', 'focus']) button.addEventListener(e, () => { if (!user) warm(); }, { once: true }); }
         addEventListener('click', e => { if (e.target.closest?.('[data-language]')) setTimeout(paintButton); }); new MutationObserver(paintButton).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
         const typed = load(sessionStorage, TYPED); sessionStorage.removeItem(TYPED); if (typed?.page === location.pathname + location.hash) setTimeout(() => { for (const [id, value] of Object.entries(typed.typed)) { const a = document.getElementById(id); if (a && !a.value.trim()) { a.value = value; a.dispatchEvent(new Event('input', { bubbles: true })); } } }, 600);
         const note = load(sessionStorage, NOTE); sessionStorage.removeItem(NOTE); if (note) toast(t(`Welcome back, ${note.name}. Your progress is here.`, `আবার স্বাগতম, ${note.name}। আপনার অগ্রগতি চলে এসেছে।`));
